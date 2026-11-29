@@ -130,13 +130,13 @@
       else if (s.done_today > 0) L.push(`今天完成 ${s.done_today}／${s.tasks_today || s.done_today} 件。剩下的不用勉強，明天先處理它就好。`, `做了 ${s.done_today} 件，已經比什麼都沒做的自己強。`);
       else L.push("今天沒練到也沒關係。我們想想明天第一件事要做什麼，然後去睡覺。", "有時候一天就這樣過了。明天早上，我們重新來。");
       if (ft >= 120) L.push(`今天專注 ${ft} 分鐘，昊天錘越來越重了。`);
-      if (new Date().getHours() >= 0 && new Date().getHours() < 3) L.push("很晚了。修煉最怕的就是透支，先去睡。");
+      if (new Date().getHours() < 6) L.push("很晚了。修煉最怕的就是透支，先去睡。");
       return pick(L);
     }
     const busy = (() => { try { return !!window.__studyFocus || (typeof focusTimer !== "undefined" && !!focusTimer); } catch (_) { return false; } })();
     if (busy) return pick(["（安靜地在旁邊冥想，陪你一起修煉）", "專心，我在。", "魂力在流動，繼續。"]);
     const h = new Date().getHours();
-    if (h >= 23 || h < 3) return pick(["很晚了，修煉最怕透支。", "大師說過，魂力是穩定累積的，不是一晚爆出來的。去睡吧。"]);
+    if (h >= 23 || h < 6) return pick(["很晚了，修煉最怕透支。", "大師說過，魂力是穩定累積的，不是一晚爆出來的。去睡吧。"]);
     if (raw >= cap && !st.hunt) return `到瓶頸了，${cap} 級。點我，去選魂環。`;
     return pick([`今天專注 ${ft} 分鐘了。`, `第 ${lv} 級，${title(lv)}。`, "要不要一起練一下？", `連續 ${s.streak} 天。`, "唐門的功夫，靠的是每天都練。"]);
   }
@@ -193,7 +193,7 @@
     if (!D.d) return;
     const today = D.d.stats.today, h = new Date().getHours(), lv = D.d.level, ch = chapterOf(lv);
     if (ch > (D.d.state.seen_chapter || 0) || (D.d.state.seen_chapter === 0 && !lsGet("ch0"))) { lsSet("ch0", "1"); chapterIntro(ch); D.after = daily; return; }
-    if (h >= 20 || h < 2) { if (lsGet("eve") !== today) { lsSet("eve", today); return talk("evening"); } }
+    if (h >= 20 || h < 6) { if (lsGet("eve") !== today) { lsSet("eve", today); return talk("evening"); } }
     else if (lsGet("morn") !== today) { lsSet("morn", today); return talk("morning"); }
   }
   function modal(html) {
