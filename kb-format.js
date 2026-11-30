@@ -6,7 +6,7 @@
 (function () {
   const DEF_LV = { flash: 1, cloze: 1, tf: 1, mcq: 2, analogy: 2, match: 3, compare: 3, order: 4, short: 5 };
   const N = s => String(s || "").replace(/：/g, ":").replace(/｜/g, "|").replace(/　/g, " ");
-  const KEY = /^(Q|問|問題|A|答|答案|填空|選擇|是非|配對|排序|排順序|比喻題|比較|簡答|解析|參考|參考答案)\s*(?:\|\s*L?([1-5]))?\s*:\s*(.*)$/i;
+  const KEY = /^(Q|問|問題|A|答|答案|填空|英文選擇|選擇|是非|配對|排序|排順序|比喻題|比較|簡答|解析|參考|參考答案|詞彙|單字|術語)\s*(?:\|\s*L?([1-5]))?\s*:\s*(.*)$/i;
   const FIELD = /^(重點|說明|比喻|關鍵詞|關鍵字|原文)\s*:\s*(.*)$/;
   const TRUE = /\s*(?:⭕|○|✓|✔|[(（]\s*(?:O|對|是|T)\s*[)）]|\s(?:O|T|True))\s*$/, FALSE = /\s*(?:❌|✗|✘|[(（]\s*(?:X|錯|否|F)\s*[)）]|\s(?:X|F|False))\s*$/;
   const MARK = /\s*(?:✓|✔|\(\*\)|（\*）|←\s*正解|\[正解\]|（正解）|\(正解\))\s*$/;
@@ -46,6 +46,15 @@
         if (k === "a" || k === "答" || k === "答案") { if (card && card.type === "flash") { card.data.a = v; lastField = "a"; } else out.warn.push(`第 ${no + 1} 行：「答」前面要先有「Q」`); return; }
         if (k === "填空") { if (!/\{\{.+?\}\}/.test(v)) out.warn.push(`第 ${no + 1} 行：填空要用 {{ }} 把答案包起來`); return void add("cloze", lv, { text: v }); }
         if (k === "選擇") return void add("mcq", lv, { q: v, o: [], ans: -1 });
+        /* 🇬🇧 全英文選擇題：要先把同一個知識點的「英→中」專有名詞考過，才會出現 */
+        if (k === "英文選擇") return void add("mcq", lv || 3, { q: v, o: [], ans: -1, lang: "en" });
+        /* 🔤 專有名詞中英對照：「詞彙：English = 中文｜一句英文定義」→ 英→中 問答卡 */
+        if (k === "詞彙" || k === "單字" || k === "術語") {
+          const [pair2, def] = v.split("|").map(x => x.trim()), [en, zh] = (pair2 || "").split(/\s*=\s*/);
+          if (!en || !zh) { out.warn.push(`第 ${no + 1} 行：詞彙要寫成「English = 中文」`); return; }
+          ensure(); if (!pt.key_terms.includes(en)) pt.key_terms.push(en);
+          return void add("flash", lv || 1, { q: en, a: zh + (def ? "\n" + def : ""), lang: "vocab" });
+        }
         if (k === "是非") { const t = TRUE.test(v) ? true : FALSE.test(v) ? false : null; if (t === null) out.warn.push(`第 ${no + 1} 行：是非題最後要標 ⭕ 或 ❌`); return void add("tf", lv, { s: v.replace(TRUE, "").replace(FALSE, "").trim(), t }); }
         if (k === "配對") { const c = add("match", lv, { q: "", pairs: [] }); v.split("|").forEach(x => pair(c, x)); if (!c.data.pairs.length) c.data.q = v; return; }
         if (k === "排序" || k === "排順序") { const items = v.split(/\s*(?:>|→|➜|->)\s*/).map(x => x.trim()).filter(Boolean); return void add("order", lv, items.length >= 2 ? { q: "", items } : { q: v, items: [] }); }
@@ -113,7 +122,8 @@
         const d = c.data, lv = `｜L${c.level}`, why = d.why ? [`解析：${d.why}`] : [];
         if (c.type === "flash") L.push(`Q${lv}：${d.q}`, `A：${d.a}`);
         if (c.type === "cloze") L.push(`填空${lv}：${d.text}`);
-        if (c.type === "mcq") L.push(`選擇${lv}：${d.q}`, ...d.o.map((o, i) => `- ${o}${i === d.ans ? " ✓" : ""}`), ...why);
+        if (c.type === "flash" && d.lang === "vocab") { const [zh, ...df] = String(d.a || "").split("\n"); return void L.push(`詞彙${lv}：${d.q} = ${zh}${df.length ? "｜" + df.join(" ") : ""}`); }
+        if (c.type === "mcq") L.push(`${d.lang === "en" ? "英文選擇" : "選擇"}${lv}：${d.q}`, ...d.o.map((o, i) => `- ${o}${i === d.ans ? " ✓" : ""}`), ...why);
         if (c.type === "tf") L.push(`是非${lv}：${d.s} ${d.t ? "⭕" : "❌"}`, ...why);
         if (c.type === "match") L.push(`配對${lv}：${d.q || ""}`, ...d.pairs.map(x => `- ${x.l} = ${x.r}`));
         if (c.type === "order") L.push(`排序${lv}：${d.q || ""}`, ...d.items.map((x, i) => `${i + 1}. ${x}`));
@@ -182,7 +192,9 @@ A：後進先出（LIFO）
 2. 每個知識點都要有：重點（2～4 句）、比喻（一個台灣大學生熟悉的生活比喻）、關鍵詞。
 3. 每個知識點出 3～6 張題卡，混合以下題型，簡單的知識點多用問答／填空／是非，難的用比較／排序／應用選擇題／簡答。
 4. 只根據資料內容出題，答案要正確、唯一。用繁體中文，專有名詞可保留英文。
-5. 只輸出格式內容，不要其他說明，不要用程式碼區塊包起來。
+5. 【專有名詞中英對照】每個知識點把出現的專有名詞都列成「詞彙」行（英文原文 = 中文｜一句簡短的英文定義），一個知識點 2～6 個。
+6. 【英文選擇題】每個知識點再出 1～2 題「英文選擇」：題目、選項、解析全部用英文，風格像研究所考試的英文命題（觀念題、情境題），4 個選項、只有一個正解。
+7. 只輸出格式內容，不要其他說明，不要用程式碼區塊包起來。
 
 格式（照抄符號；「｜L數字」可省略）：
 # 科目：科目名稱
@@ -197,6 +209,14 @@ A：答案
 填空：句子裡把答案用 {{答案}} 包起來
 是非：一句敘述 ⭕（對）或 ❌（錯）
 解析：為什麼
+詞彙：English term = 中文名稱｜a short English definition
+詞彙：English term = 中文名稱｜a short English definition
+英文選擇｜L3：An English question?
+- English option ✓
+- English option
+- English option
+- English option
+解析：An English explanation.
 選擇｜L2：題目
 - 選項一 ✓（正解後面加 ✓）
 - 選項二

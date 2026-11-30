@@ -22,7 +22,7 @@
     const [kc, ln] = await Promise.all([
       db.from("kb_cards").select("id, source_id, type, data, reps, lapses, ease, ivl, due").eq("suspended", false).in("type", ["flash", "cloze", "tf", "mcq", "analogy"]).limit(3000),
       db.from("learn_notes").select("id, day, subject, title, note, due, slain_at").eq("user_id", currentUser.id).limit(3000)]);
-    const cards = (kc.data || []).map(c => ({ kind: "kb", c, due: c.due || t })), notes = (ln.data || []).filter(n => !n.slain_at || today() < "2027-01-10").map(n => ({ kind: "ln", n, due: n.due || t }));
+    const cards = (kc.data || []).filter(c => !(c.data && c.data.lang === "en" && !c.reps)).map(c => ({ kind: "kb", c, due: c.due || t })), notes = (ln.data || []).filter(n => !n.slain_at || today() < "2027-01-10").map(n => ({ kind: "ln", n, due: n.due || t }));
     return [...cards, ...notes];
   }
   function choose(items) {
@@ -42,6 +42,8 @@
       /* 不直接給答案：只露出開頭三分之一，其他用底線遮住 */
       return { sub: `📚 ${x.n.subject}・${x.n.day} 學的`, q: t.slice(0, k) + "＿".repeat(Math.min(8, Math.max(2, t.length - k))), full: t, a: x.n.note || "（當時沒有寫重點）", hint: "這是你學過的哪一個重點？先把完整內容在心裡講一遍，再翻開。" }; }
     const d = x.c.data || {};
+    if (x.c.type === "flash" && d.lang === "vocab") return { sub: "🔤 專有名詞・英翻中", q: plain(d.q), a: plain(d.a), hint: "這個英文專有名詞的中文是什麼？" };
+    if (x.c.type === "mcq" && d.lang === "en") return { sub: "🇬🇧 英文選擇題", q: plain(d.q), o: d.o, ans: d.ans, a: d.why || "" };
     if (x.c.type === "mcq") return { sub: "🧠 複習卡・選擇題", q: plain(d.q), o: d.o, ans: d.ans, a: d.why || "" };
     if (x.c.type === "analogy") return { sub: "🧠 複習卡・比喻題", q: plain(d.analogy), o: d.o, ans: d.ans, a: d.why || "" };
     if (x.c.type === "tf") return { sub: "🧠 複習卡・是非題", q: plain(d.s), o: ["⭕ 對", "❌ 錯"], ans: d.t ? 0 : 1, a: d.why || "" };

@@ -12,6 +12,7 @@
   const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const LV = { 1: ["認識", "#3fb950"], 2: ["理解", "#58a6ff"], 3: ["比較", "#d29922"], 4: ["應用", "#f0883e"], 5: ["綜合", "#f85149"] };
+  const TYL = c => (c && c.data && c.data.lang === "vocab" ? "🔤 英→中" : c && c.data && c.data.lang === "en" ? "🇬🇧 英文選擇" : TY[c.type]);
   const TY = { flash: "🃏 問答", cloze: "✂️ 填空", mcq: "✅ 選擇", tf: "⭕ 是非", match: "🔗 配對", order: "🔢 排順序", analogy: "🧩 比喻", compare: "⚖️ 比較表", short: "📝 簡答" };
   const SUBJECTS = ["資料結構", "計概", "MIS", "網路", "資料庫", "作業系統", "多益", "其他"];
   const NEW_PER_DAY = 15, UNIT = 3;
@@ -57,7 +58,9 @@
     const cand = [];
     learned.forEach(p => {
       const cs = cardsOfPt(p.id);
-      cs.filter(c => !c.reps && !c.due).forEach(c => { if (cs.filter(x => x.level < c.level).every(x => x.reps > 0)) cand.push(c); });
+      /* 🇬🇧 全英文選擇題：同一個知識點的「英→中」專有名詞都答對過 2 次以上才解鎖 */
+      const vocabOk = cs.filter(x => x.data && x.data.lang === "vocab").every(x => x.reps >= 2);
+      cs.filter(c => !c.reps && !c.due).forEach(c => { if (c.data && c.data.lang === "en" && !vocabOk) return; if (cs.filter(x => x.level < c.level).every(x => x.reps > 0)) cand.push(c); });
     });
     cand.sort((a, b) => a.level - b.level || (ptById(a.point_id).pos - ptById(b.point_id).pos));
     for (const c of cand) { if (out.length >= n) break; out.push(c); }
@@ -531,7 +534,7 @@
       const it = q[i], c = it.c, p = ptById(c.point_id) || {}, s = srcById(c.source_id) || {};
       m.innerHTML = `<div class="vg-card kb-card"><div class="tc-mh"><b>${esc(opt.title)}</b><span>${i + 1}/${q.length}</span><button type="button" class="tr-x" data-x="1">✕</button></div>
         <div class="tc-bar"><i style="width:${i / q.length * 100}%"></i></div>
-        <p class="kb-meta">${esc(s.title || "")}・${esc(p.title || "")}　${lvTag(c.level)} <span>${TY[c.type] || c.type}</span>${it.mode === "new" ? " <span class='kb-new'>新</span>" : ""}</p>
+        <p class="kb-meta">${esc(s.title || "")}・${esc(p.title || "")}　${lvTag(c.level)} <span>${TYL(c) || c.type}</span>${it.mode === "new" ? " <span class='kb-new'>新</span>" : ""}</p>
         <div class="kb-body">${R[c.type].html(c)}</div>
         <div class="kb-foot"><button type="button" class="btn btn-small" data-hint="1">💡 看這個知識點的重點</button><span><button type="button" class="btn btn-small" data-edit="1" title="修改這張題卡">✏️</button> <button type="button" class="btn btn-small" data-sus="1" title="這張題目有問題，不要再出現">🚩</button></span></div><div class="kb-hintbox"></div></div>`;
       bind(c, m.querySelector(".kb-body"), g => {
@@ -682,7 +685,7 @@
     m.innerHTML = `<div class="vg-card"><div class="vg-title">${esc(p.title)}</div><p class="kb-meta">${esc(p.section || "")}　${lvTag(p.level)}　${p.learned_at ? `熟練度 ${Math.round(ptM(p) * 100)}%` : "還沒學"}</p>${pointCard(p)}
       ${p.excerpt ? `<details class="tr-list"><summary>📄 原始資料這段怎麼寫</summary><p class="kb-ex">${fmt(p.excerpt)}</p></details>` : ""}
       <p class="tr-note">${cs.length} 張題卡：${Object.entries(byT).map(([t, n]) => `${TY[t] || t} ×${n}`).join("、") || "還沒產生"}</p><div class="kb-ai"></div>
-      ${all.length ? `<details class="tr-list"><summary>✏️ 檢視／修改題卡（${all.length}）</summary><div class="kb-clist">${all.map(c => `<div class="kb-crow ${c.suspended ? "off" : ""}"><span>${TY[c.type] || c.type}・L${c.level}${c.suspended ? "・已停用" : ""}<br><small>${esc(cardText(c))}</small></span><button type="button" class="btn btn-small" data-ce="${c.id}">✏️</button><button type="button" class="btn btn-small" data-cs="${c.id}">${c.suspended ? "↩️" : "🚩"}</button></div>`).join("")}</div></details>` : ""}
+      ${all.length ? `<details class="tr-list"><summary>✏️ 檢視／修改題卡（${all.length}）</summary><div class="kb-clist">${all.map(c => `<div class="kb-crow ${c.suspended ? "off" : ""}"><span>${TYL(c) || c.type}・L${c.level}${c.suspended ? "・已停用" : ""}<br><small>${esc(cardText(c))}</small></span><button type="button" class="btn btn-small" data-ce="${c.id}">✏️</button><button type="button" class="btn btn-small" data-cs="${c.id}">${c.suspended ? "↩️" : "🚩"}</button></div>`).join("")}</div></details>` : ""}
       <div class="tr-row"><button type="button" class="btn btn-small" data-exp="1">🤖 換個比喻</button>${cs.length ? `<button type="button" class="btn btn-small btn-primary" data-drill="1">🎯 練這個知識點</button>` : ""}</div><button type="button" class="btn" data-vx="1" style="width:100%;margin-top:6px">關閉</button></div>`;
     m.addEventListener("click", async e => {
       if (e.target === m || e.target.closest("[data-vx]")) return m.remove();
