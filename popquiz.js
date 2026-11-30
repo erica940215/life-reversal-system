@@ -1,6 +1,6 @@
 /* ⚡ 隨時抽考：把「🧠 複習」導入的題卡和「📚 今天學到什麼」合在一起，隔一段時間跳出一題考你
    - 先抽到期的，沒有到期的就從全部隨機抽（隨時都考得到）
-   - 複習卡：答完照原本的遺忘曲線排下次（KB.schedule）；學到什麼：照原本的抽考規則（learn_pop）
+   - 每一題的對錯都記在 quiz_log；複習卡照遺忘曲線排下次（KB.schedule），學到什麼也照遺忘曲線（learn_review）
    - 設定（開關、多久一次、一天最多幾題）在「🧠 複習」頁最上面；專注中、有其他視窗開著時不打擾
    - 不新增資料表 */
 (function () {
@@ -10,8 +10,8 @@
   const today = () => (typeof getToday === "function" ? getToday() : new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10));
   const plain = t => String(t == null ? "" : t).replace(/`/g, "");
   const LS = "popQuiz";
-  const DEF = { on: true, every: 90, max: 6, from: 9, to: 24 };
-  let cfg = DEF; try { cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (_) {}
+  const DEF = { on: true, every: 30, max: 30, from: 9, to: 24, onOpen: true, v: 2 };
+  let cfg = DEF; try { const o = JSON.parse(localStorage.getItem(LS) || "{}"); cfg = Object.assign({}, DEF, o.v === 2 ? o : { on: o.on !== false }); } catch (_) {}
   const st = () => { try { return JSON.parse(localStorage.getItem(LS + "St") || "{}"); } catch (_) { return {}; } };
   const setSt = o => { try { localStorage.setItem(LS + "St", JSON.stringify(o)); } catch (_) {} };
   const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} };
@@ -46,14 +46,15 @@
     if (x.c.type === "cloze") return { sub: "🧠 複習卡・填空", q: String(d.text || "").replace(/\{\{.+?\}\}/g, "＿＿"), a: (String(d.text || "").match(/\{\{(.+?)\}\}/g) || []).map(s => s.slice(2, -2)).join("、"), hint: "想出空格的答案再翻開" };
     return { sub: "🧠 複習卡・問答", q: plain(d.q), a: plain(d.a), hint: "想好答案再翻開" };
   }
-  function open(x, manual) {
+  function open(x, manual, how) {
+    how = how || "auto";
     document.querySelector(".pq-modal")?.remove();
     const Q = q(x); let left = manual ? 0 : 45, tm = null, done = false;
     const m = document.createElement("div"); m.className = "vg-modal pq-modal";
     const draw = (phase, picked) => {
       let body = `<div class="ln-card ${phase === "ans" ? "open" : ""}"><small>${esc(Q.sub)}</small><b>${esc(Q.q)}</b>${phase === "ans" ? `<p>${Q.o ? `正確答案：${esc(Q.o[Q.ans])}<br>` : `<b style="font-size:16px">${esc(Q.a)}</b>`}${Q.o && Q.a ? esc(Q.a) : ""}</p>` : Q.hint ? `<p class="ln-hint">${esc(Q.hint)}</p>` : ""}</div>`;
       if (Q.o && phase === "q") body += `<div class="pq-opts">${Q.o.map((o, i) => `<button type="button" class="btn" data-pqo="${i}">${esc(plain(o))}</button>`).join("")}</div>`;
-      else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
+      else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}　已記錄</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
       else if (phase === "q") body += `<button type="button" class="btn btn-primary" data-pqr="1" style="width:100%;margin-top:10px">翻開答案</button>`;
       else body += `<div class="ln-grades"><button type="button" class="g0" data-pqg="0">😵 忘了<small>明天再考</small></button><button type="button" class="g1" data-pqg="1">🤔 模糊</button><button type="button" class="g2" data-pqg="2">😊 記得</button></div>`;
       m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
@@ -61,12 +62,14 @@
     };
     async function grade(g) {
       if (done) return; done = true; clearInterval(tm);
+      let next = "";
       try {
-        if (x.kind === "kb") { if (window.KB && window.KB.schedule) window.KB.schedule(x.c, g, "pop"); }
-        else { await db.rpc("learn_pop", { p_id: x.n.id, p_ok: g >= 1 }); if (window.LearnBox) window.LearnBox.load(); }
+        if (x.kind === "kb") { if (window.KB && window.KB.schedule) { window.KB.schedule(x.c, g, "pop"); next = x.c.due; } }
+        else { const { data } = await db.rpc("learn_review", { p_id: x.n.id, p_grade: g }); if (data && data.next_days) next = `${data.next_days} 天後`; if (window.LearnBox) window.LearnBox.load(); }
       } catch (_) {}
-      const s = st(); s.n = (s.day === today() ? s.n || 0 : 0) + 1; s.day = today(); setSt(s);
-      toast(g >= 2 ? "😊 記得！" : g === 1 ? "🤔 再熟一點就好" : "😵 沒關係，明天會再考");
+      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.q).slice(0, 300), grade: g, how: manual ? "manual" : how }); } catch (_) {}
+      const s = st(); s.n = (s.day === today() ? s.n || 0 : 0) + 1; s.day = today(); setSt(s); refreshCard();
+      toast((g >= 2 ? "😊 記得！" : g === 1 ? "🤔 再熟一點就好" : "😵 沒關係，很快會再考") + (next ? `　下次：${String(next).length === 10 ? Number(next.slice(5, 7)) + "/" + Number(next.slice(8)) : next}` : ""));
     }
     m.addEventListener("click", async e => {
       if (e.target.closest("[data-pqr]")) { clearInterval(tm); return draw("ans"); }
@@ -79,12 +82,12 @@
     draw("q"); document.body.appendChild(m);
     if (!manual) tm = setInterval(() => { left--; const el = m.querySelector(".ln-timer"); if (el) el.textContent = Math.max(0, left); if (left <= 0) { clearInterval(tm); if (!Q.o) draw("ans"); else { draw("ans", -1); grade(0); } } }, 1000);
   }
-  async function now(manual) {
+  async function now(manual, how) {
     if (!hasDb()) return;
     let items = []; try { items = await pool(); } catch (_) {}
     const x = choose(items);
     if (!x) return manual ? toast("還沒有可以考的內容：先在「🧠 複習」導入資料，或在今日頁寫「📚 今天學到什麼」") : null;
-    open(x, manual);
+    open(x, manual, how);
   }
 
   /* ---------- 自動跳出 ---------- */
@@ -92,20 +95,42 @@
     try { if (typeof focusTimer !== "undefined" && focusTimer) return true; } catch (_) {}
     return !!document.querySelector(".vg-modal, .dl-bg, .ln-popq") || document.hidden;
   }
-  function tick() {
-    if (!cfg.on || !hasDb() || busy()) return;
+  function allowed() {
+    if (!cfg.on || !hasDb() || busy()) return false;
     const h = new Date().getHours(), inWin = cfg.to <= 24 ? h >= cfg.from && h < cfg.to : h >= cfg.from || h < cfg.to - 24;
-    if (!inWin) return;
+    if (!inWin) return false;
     const s = st(), n = s.day === today() ? s.n || 0 : 0;
-    if (n >= cfg.max) return;
-    if (s.last && Date.now() - s.last < cfg.every * 60000) return;
-    setSt(Object.assign(s, { last: Date.now() }));
-    now(false);
+    return n < cfg.max;
   }
+  function tick() {
+    if (!allowed()) return; const s = st();
+    if (s.last && Date.now() - s.last < cfg.every * 60000) return;
+    setSt(Object.assign(s, { last: Date.now() })); now(false, "auto");
+  }
+  /* 每次打開網站（或離開 10 分鐘以上再回來）考一題 */
+  function onOpen() {
+    if (!cfg.onOpen) return;
+    const go = k => { if (allowed()) { setSt(Object.assign(st(), { last: Date.now() })); now(false, "open"); } else if (k < 40 && cfg.on) setTimeout(() => go(k + 1), 15000); };
+    setTimeout(() => go(0), 6000);
+  }
+  let hiddenAt = 0;
   setInterval(tick, 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(tick, 4000); });
-  /* 第一次開網站先等一下，不要一打開就考 */
-  (function boot(k) { if (!hasDb()) { if (k < 60) setTimeout(() => boot(k + 1), 1000); return; } const s = st(); if (!s.last) setSt(Object.assign(s, { last: Date.now() - (cfg.every - 10) * 60000 })); })(0);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt >= 10 * 60000) onOpen(); else setTimeout(tick, 4000); });
+  (function boot(k) { if (!hasDb()) { if (k < 60) setTimeout(() => boot(k + 1), 1000); return; } onOpen(); })(0);
+
+  /* ---------- 紀錄統計 ---------- */
+  let STATS = "";
+  async function stats() {
+    if (!hasDb()) return; const t = today(), from = new Date(new Date(t).getTime() - 6 * 864e5).toISOString().slice(0, 10);
+    const { data, error } = await db.from("quiz_log").select("day, kind, question, grade, created_at").gte("day", from).order("created_at", { ascending: false }).limit(1000);
+    if (error) { STATS = ""; return; }
+    const rate = a => a.length ? Math.round(a.filter(r => r.grade === 2).length / a.length * 100) + "%" : "—";
+    const td = data.filter(r => r.day === t);
+    const last = data.slice(0, 30);
+    STATS = `📊 今天答了 ${td.length} 題・記得 ${rate(td)}　｜　最近 7 天 ${data.length} 題・記得 ${rate(data)}
+      ${last.length ? `<details style="margin-top:4px"><summary>📜 最近的抽考紀錄</summary>${last.map(r => `<div class="pq-log"><span>${r.grade === 2 ? "😊" : r.grade === 1 ? "🤔" : "😵"}</span>${esc(String(r.question || "").slice(0, 40))}<small>${new Date(r.created_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}・${r.kind === "kb" ? "複習卡" : "學到什麼"}</small></div>`).join("")}</details>` : ""}`;
+  }
+  async function refreshCard() { await stats(); if (document.getElementById("pq-card")) card(); }
 
   /* ---------- 複習頁上的設定卡 ---------- */
   function card() {
@@ -116,27 +141,30 @@
     box.innerHTML = `<div class="pq-top"><h2 style="margin:0">⚡ 隨時抽考</h2><button type="button" class="btn btn-primary btn-small" data-pqnow="1">現在考我</button></div>
       <p class="tr-note" style="margin:6px 0">這裡導入的題卡和「📚 今天學到什麼」寫的內容會合在一起，隔一段時間跳出一題考你。先考到期的，沒有到期的就隨機抽。專注中不會打擾。</p>
       <div class="pq-row"><label><input type="checkbox" data-pqc="on" ${cfg.on ? "checked" : ""}> 自動跳出</label>
-        <label>每 <select data-pqc="every">${[30, 60, 90, 120, 180].map(v => `<option value="${v}" ${cfg.every === v ? "selected" : ""}>${v >= 60 ? v / 60 + " 小時" : v + " 分鐘"}</option>`).join("")}</select> 一題</label>
-        <label>一天最多 <select data-pqc="max">${[3, 6, 10, 15, 20].map(v => `<option value="${v}" ${cfg.max === v ? "selected" : ""}>${v}</option>`).join("")}</select> 題</label>
+        <label>每 <select data-pqc="every">${[15, 30, 60, 90, 120].map(v => `<option value="${v}" ${cfg.every === v ? "selected" : ""}>${v >= 60 ? v / 60 + " 小時" : v + " 分鐘"}</option>`).join("")}</select> 一題</label>
+        <label>一天最多 <select data-pqc="max">${[10, 20, 30, 50, 80].map(v => `<option value="${v}" ${cfg.max === v ? "selected" : ""}>${v}</option>`).join("")}</select> 題</label>
+        <label><input type="checkbox" data-pqc="onOpen" ${cfg.onOpen ? "checked" : ""}> 每次打開網站考一題</label>
         <label><select data-pqc="from">${[6, 7, 8, 9, 10, 12, 14].map(v => `<option value="${v}" ${cfg.from === v ? "selected" : ""}>${v}:00</option>`).join("")}</select> ～ <select data-pqc="to">${[20, 22, 23, 24, 26].map(v => `<option value="${v}" ${cfg.to === v ? "selected" : ""}>${v > 24 ? "凌晨 " + (v - 24) + ":00" : v + ":00"}</option>`).join("")}</select></label></div>
+      <div id="pq-stats" class="tr-note" style="margin:6px 0 0">${STATS || "紀錄載入中…"}</div>
       <p class="tr-note" style="margin:4px 0 0">今天已經考了 ${n} 題${window.LearnBox && window.LearnBox.review ? `・<a href="#" data-pqln="1">複習「今天學到什麼」到期的</a>` : ""}</p>`;
   }
   document.addEventListener("change", e => {
     const f = e.target.closest("[data-pqc]"); if (!f) return; const k = f.dataset.pqc;
-    if (k === "on") cfg.on = f.checked; else cfg[k] = Number(f.value);
+    if (k === "on" || k === "onOpen") cfg[k] = f.checked; else cfg[k] = Number(f.value);
     saveCfg(); toast(cfg.on ? "⚡ 抽考設定已儲存" : "⚡ 自動抽考關了，按「現在考我」還是可以考");
   });
   document.addEventListener("click", e => {
     if (e.target.closest("[data-pqnow]")) return now(true);
     if (e.target.closest("[data-pqln]")) { e.preventDefault(); return window.LearnBox && window.LearnBox.review(); }
   });
-  if (typeof window.applyPage === "function") { const base = window.applyPage; window.applyPage = function (name) { const r = base.apply(this, arguments); if (name === "kb") setTimeout(card, 0); return r; }; }
+  if (typeof window.applyPage === "function") { const base = window.applyPage; window.applyPage = function (name) { const r = base.apply(this, arguments); if (name === "kb") { setTimeout(card, 0); refreshCard(); } return r; }; }
 
   const css = document.createElement("style");
   css.textContent = `
     .pq-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .pq-row { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; align-items: center; } .pq-row select { background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 3px 6px; }
     .pq-opts { display: grid; gap: 6px; margin-top: 10px; } .pq-opts .btn { text-align: left; white-space: normal; }
+    .pq-log { font-size: 12.5px; padding: 3px 0; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .pq-log small { opacity: .6; font-size: 11px; margin-left: auto; }
     .pq-foot { display: flex; gap: 8px; margin-top: 10px; } .pq-foot .btn { flex: 1; }`;
   document.head.appendChild(css);
   window.PopQuiz = { now: () => now(true), card };
