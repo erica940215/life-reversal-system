@@ -205,9 +205,13 @@
   const SP = { qs: [], i: 0, ok: 0, picked: null };
   async function sparQuestions() {
     const out = [];
-    const { data: kc } = await db.from("kb_cards").select("type, data").eq("suspended", false).in("type", ["flash", "mcq", "tf", "cloze"]).order("due").limit(40);
+    const { data: kc0 } = await db.from("kb_cards").select("type, data, reps").eq("suspended", false).in("type", ["flash", "mcq", "tf", "cloze"]).order("due").limit(200);
+    /* 英文優先：解鎖的全英選擇題、英→中專有名詞先出，其他題目補滿 */
+    const isEn = c => c.data && (c.data.lang === "vocab" || (c.data.lang === "en" && c.reps > 0));
+    const kc = [...(kc0 || []).filter(isEn).sort(() => Math.random() - .5), ...(kc0 || []).filter(c => !isEn(c) && !(c.data && c.data.lang === "en"))].slice(0, 40);
     (kc || []).forEach(c => { const d = c.data || {};
-      if (c.type === "mcq" && d.o && d.o.length >= 2) out.push({ q: d.q, o: d.o, a: d.ans, why: d.why });
+      if (c.type === "mcq" && d.o && d.o.length >= 2) out.push({ q: (d.lang === "en" ? "🇬🇧 " : "") + d.q, o: d.o, a: d.ans, why: d.why });
+      else if (c.type === "flash" && d.lang === "vocab") out.push({ q: `🔤 「${d.q}」的中文是？`, reveal: d.a });
       else if (c.type === "tf") out.push({ q: d.s, o: ["⭕ 對", "❌ 錯"], a: d.t ? 0 : 1, why: d.why });
       else if (c.type === "flash") out.push({ q: d.q, reveal: d.a });
       else if (c.type === "cloze" && d.text) out.push({ q: String(d.text).replace(/\{\{.+?\}\}/g, "＿＿"), reveal: (String(d.text).match(/\{\{(.+?)\}\}/g) || []).map(x => x.slice(2, -2)).join("、") }); });
@@ -217,7 +221,7 @@
       for (let i = 0; i < ws.length && out.length < 8; i++) { const w = ws[i], wrong = ws.filter(x => x !== w).sort(() => Math.random() - .5).slice(0, 3).map(x => x.meaning);
         if (wrong.length < 3) break; const o = [w.meaning, ...wrong].sort(() => Math.random() - .5); out.push({ q: `「${w.word}」是什麼意思？`, o, a: o.indexOf(w.meaning), why: `${w.word}：${w.meaning}` }); }
     }
-    return out.sort(() => Math.random() - .5).slice(0, 5);
+    return out.slice(0, 5);
   }
   async function sparStart() {
     const c = X(); if (!c) return;
@@ -232,7 +236,7 @@
     if (!q) {
       const total = SP.qs.length; B.spar = { day: today(), done: true, ok: SP.ok, n: total }; B.sparTotal = (B.sparTotal || 0) + 1; gain("tangsan", 3); save();
       const line = SP.ok === total ? "全對。這招你已經學會了，下次我出難一點。" : SP.ok >= total - 1 ? "只錯一題，很穩。錯的那題，今天睡前再看一次。" : SP.ok >= total / 2 ? "一半以上。不錯，錯的不是你不會，是還不熟。" : "今天被我打得有點慘吧？沒關係，對練就是用來輸的，上了大賽才不會輸。";
-      return c.modal(`<div class="dl-head"><b>🥋 對練結束・${SP.ok}/${total}</b><button class="dl-x" data-dl-x>✕</button></div><div class="dl-say">${c.pic("tangsan", 56)}<div><small>唐三</small><p>${esc(line)}</p></div></div><p class="dl-meta">💞 和唐三的羈絆 +3。對練不會改到你的複習排程。</p><div class="dl-row"><button class="btn" data-dl-x>收功</button></div>`);
+      return c.modal(`<div class="dl-head"><b>🥋 對練結束・${SP.ok}/${total}</b><button class="dl-x" data-dl-x>✕</button></div><div class="dl-say">${c.pic("tangsan", 56)}<div><small>唐三</small><p>${esc(line)}</p></div></div><p class="dl-meta">💞 和唐三的羈絆 +${3 + SP.ok}（答對一題 +1，完成 +3）。對練不會改到你的複習排程。</p><div class="dl-row"><button class="btn" data-dl-x>收功</button></div>`);
     }
     const ans = SP.picked != null;
     let body = `<p class="dl-sq">${esc(q.q)}</p>`;
@@ -332,8 +336,8 @@
     const s = e.target.closest("[data-sp]");
     if (s) { if (s.dataset.sp === "next") { SP.i++; SP.picked = null; SP.self = null; return sparDraw(); }
       if (s.dataset.sp === "reveal") { SP.picked = -1; SP.self = null; return sparDraw(); }
-      SP.picked = Number(s.dataset.sp); if (SP.picked === SP.qs[SP.i].a) SP.ok++; return sparDraw(); }
-    const sf = e.target.closest("[data-spself]"); if (sf) { SP.self = Number(sf.dataset.spself); if (SP.self === 1) SP.ok++; return sparDraw(); }
+      SP.picked = Number(s.dataset.sp); if (SP.picked === SP.qs[SP.i].a) { SP.ok++; gain("tangsan", 1); } return sparDraw(); }
+    const sf = e.target.closest("[data-spself]"); if (sf) { SP.self = Number(sf.dataset.spself); if (SP.self === 1) { SP.ok++; gain("tangsan", 1); } return sparDraw(); }
     if (e.target.closest("[data-dlq]")) once("reply", () => gain("tangsan", 1));
   });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.classList && e.target.classList.contains("dl-askq")) { const q = e.target.value.trim(); if (q) askMaster(q, e.target.dataset.who); } });

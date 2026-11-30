@@ -14,26 +14,64 @@
   let cfg = DEF; try { const o = JSON.parse(localStorage.getItem(LS) || "{}"); cfg = Object.assign({}, DEF, o.v === 2 ? o : { on: o.on !== false }); } catch (_) {}
   const st = () => { try { return JSON.parse(localStorage.getItem(LS + "St") || "{}"); } catch (_) { return {}; } };
   const setSt = o => { try { localStorage.setItem(LS + "St", JSON.stringify(o)); } catch (_) {} };
-  const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} };
+  /* 設定存在帳號裡（user_settings.quiz_cfg），手機電腦同步；本機也存一份 */
+  const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
+    if (hasDb()) db.from("user_settings").upsert({ user_id: currentUser.id, quiz_cfg: cfg, updated_at: new Date().toISOString() }, { onConflict: "user_id" }).then(r => { if (r.error) console.warn("quiz_cfg", r.error.message); }); };
+  async function loadCfg() { const { data } = await db.from("user_settings").select("quiz_cfg").eq("user_id", currentUser.id).maybeSingle(); if (data && data.quiz_cfg && data.quiz_cfg.v === 2) { cfg = Object.assign({}, DEF, data.quiz_cfg); try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} if (document.getElementById("pq-card")) card(); } }
 
   /* ---------- 題目來源 ---------- */
+  /* ---------- 弱點與考前衝刺 ---------- */
+  const W = { wrong: {}, recentWrong: new Set(), src: {}, exam: null, examName: "" };
+  const keyOf = x => x.kind + (x.kind === "kb" ? x.c.id : x.n.id);
+  const subjOf = x => x.kind === "kb" ? (W.src[x.c.source_id] || "") : (x.n.subject || "");
+  const isWeak = x => ((x.kind === "kb" ? x.c.lapses : x.n.lapses) || 0) >= 3 || (W.wrong[keyOf(x)] || 0) >= 3;
+  const everWrong = x => ((x.kind === "kb" ? x.c.lapses : x.n.lapses) || 0) > 0 || (W.wrong[keyOf(x)] || 0) > 0;
+  /* 科目名稱對到推甄進度的科目 */
+  const normSubj = s => { s = String(s || ""); return /計概|計算機/.test(s) ? "計概" : /MIS|管理資訊/i.test(s) ? "MIS" : /資料庫|DB/i.test(s) ? "資料庫" : /網路|network/i.test(s) ? "網路" : /資安|資訊安全/.test(s) ? "資訊安全" : /^AI|人工智慧|生成式/i.test(s) ? "AI" : s; };
+  const CRAM_START = "2026-12-21";
+  window.Cram = { on: () => { const t = today(); return t >= CRAM_START && (!W.exam || t <= W.exam); }, days: () => W.exam ? Math.round((new Date(W.exam) - new Date(today())) / 864e5) : null };
+  async function loadWeak() {
+    const t = today(), from = new Date(new Date(t).getTime() - 45 * 864e5).toISOString().slice(0, 10), y = new Date(new Date(t).getTime() - 2 * 864e5).toISOString().slice(0, 10);
+    const [ql, ks, ex] = await Promise.all([
+      db.from("quiz_log").select("kind, item_id, grade, day").gte("day", from).limit(5000),
+      db.from("kb_sources").select("id, subject").limit(500),
+      db.from("exams").select("name, exam_date").gte("exam_date", t).order("exam_date").limit(1)]);
+    W.wrong = {}; W.recentWrong = new Set();
+    (ql.data || []).forEach(r => { if (r.grade !== 0) return; const k = (r.kind === "kb" ? "kb" : "ln") + r.item_id; W.wrong[k] = (W.wrong[k] || 0) + 1; if (r.day >= y) W.recentWrong.add(k); });
+    W.src = {}; (ks.data || []).forEach(r => { W.src[r.id] = r.subject; });
+    const e = ex.data && ex.data[0]; W.exam = e ? e.exam_date : null; W.examName = e ? e.name : "";
+  }
   async function pool() {
     const t = today();
     const [kc, ln] = await Promise.all([
       db.from("kb_cards").select("id, source_id, type, data, reps, lapses, ease, ivl, due").eq("suspended", false).in("type", ["flash", "cloze", "tf", "mcq", "analogy"]).limit(3000),
-      db.from("learn_notes").select("id, day, subject, title, note, due, slain_at").eq("user_id", currentUser.id).limit(3000)]);
+      db.from("learn_notes").select("id, day, subject, title, note, due, slain_at, lapses").eq("user_id", currentUser.id).limit(3000), loadWeak()]);
     const cards = (kc.data || []).filter(c => !(c.data && c.data.lang === "en" && !c.reps)).map(c => ({ kind: "kb", c, due: c.due || t })), notes = (ln.data || []).filter(n => !n.slain_at || today() < "2027-01-10").map(n => ({ kind: "ln", n, due: n.due || t }));
-    return [...cards, ...notes];
+    let all = [...cards, ...notes];
+    /* 考前衝刺期：只出錯過的題目和英文選擇題 */
+    if (window.Cram.on()) { const f = all.filter(x => everWrong(x) || (x.kind === "kb" && x.c.data && x.c.data.lang === "en")); if (f.length) all = f; }
+    return all;
   }
-  function choose(items) {
+  function choose(items, how) {
     if (!items.length) return null;
-    const t = today(), recent = st().recent || [], key = x => x.kind + (x.kind === "kb" ? x.c.id : x.n.id);
-    const fresh = items.filter(x => !recent.includes(key(x)));
+    const t = today(), recent = st().recent || [];
+    const fresh = items.filter(x => !recent.includes(keyOf(x)));
     const base = fresh.length ? fresh : items;
+    const rw = base.filter(x => W.recentWrong.has(keyOf(x)));       /* 最近兩天答錯的最優先 */
     const due = base.filter(x => x.due <= t);
-    const pick = (due.length ? due : base)[Math.floor(Math.random() * (due.length ? due : base).length)];
-    setSt(Object.assign(st(), { recent: [key(pick), ...recent].slice(0, 30) }));
+    const from = rw.length ? rw : due.length ? due : base;
+    const pick = from[Math.floor(Math.random() * from.length)];
+    setSt(Object.assign(st(), { recent: [keyOf(pick), ...recent].slice(0, 30) }));
     return pick;
+  }
+  async function weakList(subject) {
+    const items = await pool();
+    return items.filter(x => isWeak(x) && (!subject || normSubj(subjOf(x)) === subject));
+  }
+  async function weakSummary() {
+    let items = []; try { items = await pool(); } catch (_) {}
+    const w = items.filter(isWeak), by = {}; w.forEach(x => { const k = normSubj(subjOf(x)) || "其他"; by[k] = (by[k] || 0) + 1; });
+    return { n: w.length, by };
   }
 
   /* ---------- 彈窗 ---------- */
@@ -61,10 +99,10 @@
       else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}　已記錄</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
       else if (phase === "q") body += `<button type="button" class="btn btn-primary" data-pqr="1" style="width:100%;margin-top:10px">翻開答案</button>`;
       else body += `<div class="ln-grades"><button type="button" class="g0" data-pqg="0">😵 忘了<small>明天再考</small></button><button type="button" class="g1" data-pqg="1">🤔 模糊</button><button type="button" class="g2" data-pqg="2">😊 記得</button></div>`;
-      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${how === "open" && !manual ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : ""}</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
-        <div class="pq-foot">${how === "open" && !manual ? `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "跳過這題" : "下一題"}</button><button type="button" class="btn ghost" data-pqstop="1">今天先到這</button>` : `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button>`}</div></div>`;
+      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${how === "open" && !manual ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : how === "weak" ? `・🔥 弱點 ${CHAIN_N - CHAIN}/${CHAIN_N}` : ""}</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
+        <div class="pq-foot">${(how === "open" && !manual) || how === "weak" ? `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "跳過這題" : "下一題"}</button><button type="button" class="btn ghost" data-pqstop="1">今天先到這</button>` : `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button>`}</div></div>`;
     };
-    const next = () => { if (how === "open" && CHAIN > 0) { CHAIN--; setTimeout(() => now(false, "open"), 500); } };
+    const next = () => { if ((how === "open" || how === "weak") && CHAIN > 0) { CHAIN--; setTimeout(() => now(how === "weak", how), 500); } };
     async function grade(g) {
       if (done) return; done = true; clearInterval(tm);
       let next = "";
@@ -72,7 +110,7 @@
         if (x.kind === "kb") { if (window.KB && window.KB.schedule) { window.KB.schedule(x.c, g, "pop"); next = x.c.due; } }
         else { const { data } = await db.rpc("learn_review", { p_id: x.n.id, p_grade: g }); if (data && data.next_days) next = `${data.next_days} 天後`; if (window.LearnBox) window.LearnBox.load(); }
       } catch (_) {}
-      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: manual ? "manual" : how }); } catch (_) {}
+      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: how === "weak" ? "weak" : manual ? "manual" : how, tag: x.kind === "kb" && x.c.data && x.c.data.lang ? x.c.data.lang : null }); } catch (_) {}
       const s = st(); s.n = (s.day === today() ? s.n || 0 : 0) + 1; s.day = today(); setSt(s); refreshCard();
       toast((g >= 2 ? "😊 記得！" : g === 1 ? "🤔 再熟一點就好" : "😵 沒關係，很快會再考") + (next ? `　下次：${String(next).length === 10 ? Number(next.slice(5, 7)) + "/" + Number(next.slice(8)) : next}` : ""));
     }
@@ -90,8 +128,10 @@
   }
   async function now(manual, how) {
     if (!hasDb()) return;
-    let items = []; try { items = await pool(); } catch (_) {}
-    const x = choose(items);
+    let items = []; if (how !== "weak") { try { items = await pool(); } catch (_) {} }
+    let x;
+    if (how === "weak") { const w = WEAKQ.shift(); x = w || null; if (!x) return toast("🔥 弱點都刷完了！"); }
+    else x = choose(items, how);
     if (!x) return manual ? toast("還沒有可以考的內容：先在「🧠 複習」導入資料，或在今日頁寫「📚 今天學到什麼」") : null;
     open(x, manual, how);
   }
@@ -114,7 +154,7 @@
     setSt(Object.assign(s, { last: Date.now() })); now(false, "auto");
   }
   /* 每次打開網站（或離開 10 分鐘以上再回來）連考 3～5 題 */
-  let CHAIN = 0, CHAIN_N = 0;
+  let CHAIN = 0, CHAIN_N = 0, WEAKQ = [];
   function onOpen() {
     if (!cfg.onOpen) return;
     const go = k => { if (allowed()) { setSt(Object.assign(st(), { last: Date.now() })); CHAIN_N = 3 + Math.floor(Math.random() * 3); CHAIN = CHAIN_N - 1; now(false, "open"); } else if (k < 40 && cfg.on) setTimeout(() => go(k + 1), 15000); };
@@ -123,7 +163,7 @@
   let hiddenAt = 0;
   setInterval(tick, 60000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt >= 10 * 60000) onOpen(); else setTimeout(tick, 4000); });
-  (function boot(k) { if (!hasDb()) { if (k < 60) setTimeout(() => boot(k + 1), 1000); return; } onOpen(); })(0);
+  (function boot(k) { if (!hasDb()) { if (k < 60) setTimeout(() => boot(k + 1), 1000); return; } loadCfg().catch(() => {}).then(() => { onOpen(); banner(); }); })(0);
 
   /* ---------- 紀錄統計 ---------- */
   let STATS = "";
@@ -153,6 +193,7 @@
         <label><input type="checkbox" data-pqc="onOpen" ${cfg.onOpen ? "checked" : ""}> 每次打開網站連考 3～5 題</label>
         <label><select data-pqc="from">${[6, 7, 8, 9, 10, 12, 14].map(v => `<option value="${v}" ${cfg.from === v ? "selected" : ""}>${v}:00</option>`).join("")}</select> ～ <select data-pqc="to">${[20, 22, 23, 24, 26].map(v => `<option value="${v}" ${cfg.to === v ? "selected" : ""}>${v > 24 ? "凌晨 " + (v - 24) + ":00" : v + ":00"}</option>`).join("")}</select></label></div>
       <div id="pq-stats" class="tr-note" style="margin:6px 0 0">${STATS || "紀錄載入中…"}</div>
+      <div class="pq-row" style="margin-top:6px"><button type="button" class="btn btn-small" data-pqweak="">🔥 刷弱點（錯 3 次以上）</button>${window.Cram.on() ? `<span class="tr-note">⏳ 衝刺期中：只考錯過的題目和英文選擇題</span>` : ""}</div>
       <p class="tr-note" style="margin:4px 0 0">今天已經考了 ${n} 題${window.LearnBox && window.LearnBox.review ? `・<a href="#" data-pqln="1">複習「今天學到什麼」到期的</a>` : ""}</p>`;
   }
   document.addEventListener("change", e => {
@@ -162,6 +203,7 @@
   });
   document.addEventListener("click", e => {
     if (e.target.closest("[data-pqnow]")) return now(true);
+    const wk = e.target.closest("[data-pqweak]"); if (wk) return weakDrill(wk.dataset.pqweak || "");
     if (e.target.closest("[data-pqln]")) { e.preventDefault(); return window.LearnBox && window.LearnBox.review(); }
   });
   if (typeof window.applyPage === "function") { const base = window.applyPage; window.applyPage = function (name) { const r = base.apply(this, arguments); if (name === "kb") { setTimeout(card, 0); refreshCard(); } return r; }; }
@@ -174,5 +216,21 @@
     .pq-log { font-size: 12.5px; padding: 3px 0; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .pq-log small { opacity: .6; font-size: 11px; margin-left: auto; }
     .pq-foot { display: flex; gap: 8px; margin-top: 10px; } .pq-foot .btn { flex: 1; }`;
   document.head.appendChild(css);
-  window.PopQuiz = { now: () => now(true), card };
+  /* 考前衝刺期：今日頁標題下面顯示「離筆試 N 天・弱點 N 題」 */
+  async function banner() {
+    try { await loadWeak(); } catch (_) { return; }
+    const tp = document.querySelector('.page[data-page="today"]'); if (!tp) return;
+    let b = document.getElementById("cram-bar");
+    if (!window.Cram.on()) { if (b) b.remove(); return; }
+    const ws = await weakSummary(), d = window.Cram.days();
+    if (!b) { b = document.createElement("div"); b.id = "cram-bar"; b.className = "card"; const t = tp.querySelector(":scope > .page-title"); t ? t.after(b) : tp.prepend(b); }
+    b.innerHTML = `<div class="pq-top"><b>📚 離${esc(W.examName || "筆試")} ${d == null ? "—" : d} 天・🔥 弱點 ${ws.n} 題</b><button type="button" class="btn btn-primary btn-small" data-pqweak="">刷弱點</button></div><p class="tr-note" style="margin:4px 0 0">衝刺期：抽考只出錯過的題目和英文選擇題，新卡先停止解鎖。</p>`;
+  }
+  setInterval(() => { if (hasDb()) banner(); }, 30 * 60000);
+  async function weakDrill(subject) {
+    if (!hasDb()) return; const list = (await weakList(subject)).sort(() => Math.random() - .5);
+    if (!list.length) return toast(subject ? `🔥 ${subject} 目前沒有弱點題` : "🔥 目前沒有弱點題（同一題錯 3 次以上才算）");
+    WEAKQ = list.slice(0, 20); CHAIN_N = WEAKQ.length; CHAIN = CHAIN_N - 1; now(true, "weak");
+  }
+  window.PopQuiz = { now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
 })();

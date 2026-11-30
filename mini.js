@@ -4,8 +4,8 @@
    另外新增「📊 數據」頁（今日 → 📊 數據），一般模式也看得到 */
 (function () {
   const LS = "miniMode";
-  const ALLOW = new Set(["today", "stats", "progress", "tasks", "focus", "toeic", "vocab", "kb", "wrong", "dash", "life", "improve"]);
-  const TODAY_KEEP = [".page-title", ".game-mode-bar", ".subnav", ".dp-banner", "#mini-hub", "#pg-today", "#morning-card", "#today-checkin", "#today-life", "#im-today", "#habits-card", "#tasks-card", "#health-card", "#wrapup-card"];
+  const ALLOW = new Set(["today", "stats", "progress", "tasks", "focus", "toeic", "vocab", "kb", "terms", "wrong", "dash", "life", "improve"]);
+  const TODAY_KEEP = [".page-title", ".game-mode-bar", ".subnav", ".dp-banner", "#mini-hub", "#cram-bar", "#pg-today", "#morning-card", "#today-checkin", "#today-life", "#im-today", "#habits-card", "#tasks-card", "#health-card", "#wrapup-card"];
   const hasDb = () => typeof db !== "undefined" && db && typeof currentUser !== "undefined" && currentUser;
   const toast = m => (typeof showToast === "function" ? showToast(m) : console.log(m));
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -176,6 +176,7 @@
       q("kb_log", "day", "day"),
       q("vocab_log", "day", "day"),
       q("toeic_answers", "day", "day"),
+      q("quiz_log", "day, grade, tag", "day"),
       db.from("user_settings").select("accum").maybeSingle(),
       db.from("morning_checkins").select("check_date").gte("check_date", addDay(t, -120)).limit(5000),
       db.from("habit_logs").select("log_date").gte("log_date", addDay(t, -120)).limit(5000)]);
@@ -192,10 +193,12 @@
     rows(10).forEach(r => { const i = idx[r.day]; if (i != null) vo[i]++; });
     rows(11).forEach(r => { const i = idx[r.day]; if (i != null) to[i]++; });
     const mornN = rows(3).length, habN = rows(5).length;
-    const waterGoal = (res[12].data && res[12].data.accum && Number(res[12].data.accum.waterMl)) || 2250;
+    const waterGoal = (res[13].data && res[13].data.accum && Number(res[13].data.accum.waterMl)) || 2250;
+    const qOk = zero(), qMid = zero(), qBad = zero(), enN = zero(), enOk = zero();
+    rows(12).forEach(r => { const i = idx[r.day]; if (i == null) return; (r.grade === 2 ? qOk : r.grade === 1 ? qMid : qBad)[i]++; if (r.tag === "en" || r.tag === "vocab") { enN[i]++; if (r.grade === 2) enOk[i]++; } });
 
     /* 打卡連續天數：晨間或習慣有任一筆就算；今天還沒打不中斷 */
-    const any = new Set([...rows(13).map(r => r.check_date), ...rows(14).map(r => r.log_date)]);
+    const any = new Set([...rows(14).map(r => r.check_date), ...rows(15).map(r => r.log_date)]);
     let streak = 0, d = any.has(t) ? t : addDay(t, -1); while (any.has(d)) { streak++; d = addDay(d, -1); }
 
     const sum = a => a.reduce((s, v) => s + v, 0);
@@ -216,6 +219,8 @@
       ${chart("📋 任務", "每天完成／沒完成的件數（延期的不算）", bars(days, [{ name: "完成", color: "#3fb950", values: tDone }, { name: "沒完成", color: "rgba(127,127,127,.45)", values: days.map((_, i) => tAll[i] - tDone[i]) }]))}
       ${chart("⏱️ 專注時數", "每天專注幾小時", bars(days, [{ name: "專注", color: "#7c5cff", values: focus }], { fmt: h1 }))}
       ${chart("🧠 複習量", "每天複習幾張／幾題", bars(days, [{ name: "複習卡", color: "#3fb950", values: kb }, { name: "單字", color: "#d29922", values: vo }, { name: "多益", color: "#58a6ff", values: to }]))}
+      ${chart("⚡ 抽考", `每天答幾題（${sum(qOk) + sum(qMid) + sum(qBad)} 題・記得 ${sum(qOk) + sum(qMid) + sum(qBad) ? Math.round(sum(qOk) / (sum(qOk) + sum(qMid) + sum(qBad)) * 100) + "%" : "—"}）`, bars(days, [{ name: "記得", color: "#3fb950", values: qOk }, { name: "模糊", color: "#d29922", values: qMid }, { name: "忘了", color: "#f85149", values: qBad }]))}
+      ${chart("🇬🇧 英文題答對率", sum(enN) ? `英翻中＋全英選擇題，每天答對幾 %（共 ${sum(enN)} 題，平均 ${Math.round(sum(enOk) / sum(enN) * 100)}%）` : "還沒有英文題的作答紀錄", bars(days, [{ name: "答對率", color: "#58a6ff", values: pct(enOk, enN) }], { max: 100, fmt: v => Math.round(v) + "%" }))}
       ${chart("🎯 改善打卡", "每天打卡幾項改善", bars(days, [{ name: "改善", color: "#f778ba", values: imp }]))}
       ${chart("😴 睡眠", "每晚睡幾小時（虛線 6 小時）", bars(days, [{ name: "睡眠", color: "#79c0ff", values: sleep.map(v => v || 0) }], { goal: 6, max: Math.max(9, ...sleep.map(v => v || 0)), fmt: h1 }))}
       ${chart("💧 喝水", `每天喝幾 ml（虛線目標 ${waterGoal}）`, bars(days, [{ name: "喝水", color: "#39c5cf", values: water }], { goal: waterGoal, max: Math.max(waterGoal, ...water) * 1.1 }))}`;

@@ -25,6 +25,7 @@
     const { data, error } = await db.from("study_items").select("id, subject, title, plan_date, done, done_at, sort").order("sort").limit(2000);
     if (error) { P.err = error.message; return render(); }
     P.items = data || []; P.err = null; render();
+    try { if (window.PopQuiz && window.PopQuiz.weakSummary) { P.weak = await window.PopQuiz.weakSummary(); render(); } } catch (_) {}
   }
   const subjects = () => { const s = [...new Set(P.items.map(i => i.subject))]; return s.sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99)); };
   const bar = (pct, plan) => `<div class="pg-bar"><i style="width:${pct}%"></i>${plan != null ? `<u style="left:${plan}%" title="照計畫應完成 ${plan}%"></u>` : ""}</div>`;
@@ -47,7 +48,7 @@
       const rows = show.map(i => P.edit
         ? `<div class="pg-it"><input class="pg-in" data-pgf="title" data-id="${i.id}" value="${esc(i.title)}"><input type="date" class="pg-dt" data-pgf="plan_date" data-id="${i.id}" value="${i.plan_date || ""}"><button type="button" class="pg-del" data-pg="del" data-id="${i.id}" title="刪除">🗑</button></div>`
         : `<label class="pg-it ${i.done ? "on" : ""} ${!i.done && i.plan_date && i.plan_date < t ? "late" : ""}"><input type="checkbox" data-pg="done" data-id="${i.id}" ${i.done ? "checked" : ""}><span>${esc(i.title)}</span><small>${i.done && i.done_at ? "✓ " + md(new Date(new Date(i.done_at).getTime() + 2 * 3600e3).toISOString().slice(0, 10)) : i.plan_date ? "預計 " + md(i.plan_date) : ""}</small></label>`).join("");
-      return `<section class="card pg-sub"><div class="pg-sh" data-pg="fold" data-s="${esc(s)}"><b>${open ? "▾" : "▸"} ${esc(s)}</b><span>${d}/${its.length}・<b>${pc(d, its.length)}%</b>・剩 ${its.length - d}</span></div>
+      return `<section class="card pg-sub"><div class="pg-sh" data-pg="fold" data-s="${esc(s)}"><b>${open ? "▾" : "▸"} ${esc(s)}</b>${(() => { const k = s.replace(/刷題$/, ""), n = (P.weak && P.weak.by[k]) || 0; return n && !/刷題$/.test(s) ? `<button type="button" class="pg-weak" data-pqweak="${esc(k)}" title="刷這科的弱點題">🔥 ${n}</button>` : ""; })()}<span>${d}/${its.length}・<b>${pc(d, its.length)}%</b>・剩 ${its.length - d}</span></div>
         ${bar(pc(d, its.length), du ? pc(du, its.length) : null)}
         ${open ? `<div class="pg-list">${rows || `<p class="small-note">這科都完成了 🎉</p>`}
           ${P.edit ? `<div class="pg-it"><input class="pg-in" placeholder="＋ 新增一項（例如 CH7 網路概論）" data-pgnew="${esc(s)}"><input type="date" class="pg-dt" data-pgnewd="${esc(s)}"><button type="button" class="btn btn-small" data-pg="add" data-s="${esc(s)}">加入</button></div>` : ""}</div>` : ""}</section>`;
@@ -70,8 +71,9 @@
   }
 
   document.addEventListener("click", async e => {
+    if (e.target.closest("[data-pqweak]")) return;
     const b = e.target.closest("[data-pg]"); if (!b || !P.items) return; const a = b.dataset.pg, id = Number(b.dataset.id);
-    if (a === "done") { const on = b.checked; return upd(id, { done: on, done_at: on ? new Date().toISOString() : null }); }
+    if (a === "done") { const on = b.checked; await upd(id, { done: on, done_at: on ? new Date().toISOString() : null }); if (on) askImport(P.items.find(i => i.id === id)); return; }
     if (a === "fold") { const s = b.dataset.s; P.open[s] = P.open[s] === false; saveUi(); return render(); }
     if (a === "hide") { P.hideDone = !P.hideDone; saveUi(); return render(); }
     if (a === "edit") { P.edit = !P.edit; return render(); }
@@ -89,6 +91,17 @@
     upd(id, { [k]: v });
   });
 
+
+  /* 讀完一章：問要不要現在把講義導入複習（導入後隨時抽考就會考到，當天就進遺忘曲線） */
+  function askImport(it) {
+    if (!it || !window.KB || !window.KB.importFor || /刷題|衝刺|錯題|作業|考試|考卷/.test(it.subject + it.title)) return;
+    document.querySelector(".pg-ask")?.remove();
+    const m = document.createElement("div"); m.className = "vg-modal pg-ask";
+    m.innerHTML = `<div class="vg-card"><div class="vg-title">📥 要不要現在導入這章的講義？</div><p class="tr-note">讀完「${esc(it.subject)} ${esc(it.title)}」了。現在把講義或筆記導入「🧠 複習」，今天開始抽考就會考到，照遺忘曲線複習。</p>
+      <div class="tr-row"><button type="button" class="btn btn-primary" data-pgimp="1">📥 現在導入</button><button type="button" class="btn" data-pgimp="0">之後再說</button></div></div>`;
+    m.addEventListener("click", e => { const b = e.target.closest("[data-pgimp]"); if (e.target === m || b) { m.remove(); if (b && b.dataset.pgimp === "1") window.KB.importFor(it.subject.replace(/刷題$/, ""), `${it.subject} ${it.title}`); } });
+    document.body.appendChild(m);
+  }
 
   /* ---------- 今日頁「📈 今天的推甄項目」＋ 跟任務雙向同步 ---------- */
   const T = { items: [], tasks: [] };
@@ -147,6 +160,7 @@
     const c = e.target.closest("[data-pgt]"); if (!c) return;
     const on = c.checked; c.disabled = true;
     if (!(await syncItem(Number(c.dataset.pgt), on))) c.checked = !on;
+    else if (on) askImport(T.items.find(i => i.id === Number(c.dataset.pgt)));
     c.disabled = false;
   });
   document.addEventListener("click", e => { if (e.target.closest("[data-pgt-go]") && typeof showPage === "function") showPage("progress"); });
@@ -189,9 +203,10 @@
     .pg-it input[type=checkbox] { width: 18px; height: 18px; flex: none; }
     .pg-in { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font: inherit; }
     .pg-dt { width: 140px; padding: 5px; border-radius: 8px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; }
+    .pg-weak { border: 0; background: rgba(248,81,73,.15); color: #f85149; border-radius: 999px; padding: 1px 8px; font-size: 12px; cursor: pointer; margin-left: 6px; }
     .pg-del { border: 0; background: transparent; cursor: pointer; font-size: 13px; color: inherit; }`;
   document.head.appendChild(st);
   if (typeof window.applyPage === "function") { const base = window.applyPage; window.applyPage = function (name) { const r = base.apply(this, arguments); if (name === "progress") setTimeout(load, 0); if (name === "today") setTimeout(loadToday, 0); return r; }; }
   (function boot(n) { if (!hasDb()) { if (n < 60) setTimeout(() => boot(n + 1), 1000); return; } ensurePage(); loadToday(); })(0);
-  window.StudyProgress = { load, loadToday, syncItem, todayItems: async () => { await loadToday(); return T.items; }, dueFor: async day => { const { data } = await db.from("study_items").select("id, subject, title, plan_date").eq("done", false).lte("plan_date", day).order("plan_date").order("sort").limit(60); return data || []; } };
+  window.StudyProgress = { askImport, load, loadToday, syncItem, todayItems: async () => { await loadToday(); return T.items; }, dueFor: async day => { const { data } = await db.from("study_items").select("id, subject, title, plan_date").eq("done", false).lte("plan_date", day).order("plan_date").order("sort").limit(60); return data || []; } };
 })();

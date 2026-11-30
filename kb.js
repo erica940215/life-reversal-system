@@ -54,6 +54,8 @@
   /* 新卡：只從「學過的知識點」拿；同一個知識點，較低難度的卡都做過一次，才解鎖較高難度 */
   function newCards(sid, n) {
     const out = [];
+    /* 考前衝刺期：新卡停止解鎖，專心複習學過的 */
+    if (window.Cram && window.Cram.on()) return out;
     const learned = K.points.filter(p => p.learned_at && (!sid || p.source_id === sid));
     const cand = [];
     learned.forEach(p => {
@@ -146,8 +148,9 @@
   }
 
   /* ---------- 導入 ---------- */
-  function importModal() {
+  function importModal(preset) {
     const m = document.createElement("div"); m.className = "vg-modal kb-modal"; let tab = "text", files = [];
+    if (preset) { m._sub = preset.subject || ""; m._title = preset.title || ""; }
     const subs = [...new Set(SUBJECTS.concat(K.sources.map(s => s.subject)))];
     const draw = () => { m.innerHTML = `<div class="vg-card"><div class="vg-title">📥 導入資料</div>
       <div class="tr-grid"><label>科目<input id="kb-sub" list="kb-subl" placeholder="例如 資料結構" value="${esc(m._sub || (K.subj !== "全部" ? K.subj : ""))}"><datalist id="kb-subl">${subs.map(s => `<option value="${esc(s)}">`).join("")}</datalist></label>
@@ -778,5 +781,5 @@
   function boot() { try { ensurePage(); } catch (e) { console.warn(e); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   (function wait2(n) { if (!hasDb()) { if (n < 60) setTimeout(() => wait2(n + 1), 1000); return; } load(); })(0);
-  window.KB = { load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
+  window.KB = { importFor: (subject, title) => { if (typeof showPage === "function") showPage("kb"); setTimeout(() => importModal({ subject, title }), 300); }, load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
 })();
