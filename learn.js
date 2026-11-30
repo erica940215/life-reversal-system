@@ -249,5 +249,5 @@ ${items.map((n, i) => `${i + 1}.〔${n.subject}〕${n.title}${n.note ? `（我�
     load();
     setInterval(() => { if (!document.hidden) load(); }, 10 * 60 * 1000);
   })(0);
-  window.LearnBox = { load, focus: () => { const t = document.getElementById("ln-title"); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => t.focus(), 400); } } };
+  window.LearnBox = { load, review: () => review(), focus: () => { const t = document.getElementById("ln-title"); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => t.focus(), 400); } } };
 })();

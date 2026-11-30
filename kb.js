@@ -743,5 +743,5 @@
   function boot() { try { ensurePage(); } catch (e) { console.warn(e); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   (function wait2(n) { if (!hasDb()) { if (n < 60) setTimeout(() => wait2(n + 1), 1000); return; } load(); })(0);
-  window.KB = { load, review, learn, drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
+  window.KB = { load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
 })();
