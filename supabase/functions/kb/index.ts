@@ -12,7 +12,7 @@ const ARR = (it: unknown) => ({ type: "ARRAY", items: it }), OBJ = (p: Record<st
 
 /* ---------- ① 整理大綱：拆成知識點，由簡單到難 ---------- */
 const LEVELS = "1＝認識（名詞、定義、基本事實）、2＝理解（為什麼、原理、用自己的話說）、3＝比較（和相似觀念的差異、關係、分類）、4＝應用（套到情境、計算、步驟、判斷）、5＝綜合（整合多個觀念、評估、設計、推理）";
-async function outline(b: any) {
+async function outline(b: any, sb?: any) {
   const n = Math.max(6, Math.min(30, Number(b.n) || 18));
   const sys = `你是很會教書的家教，學生是台灣資管系大學生，他學東西最有效的方式是「先聽生活比喻、再看規則」「一次一小塊」「學完馬上小測驗」。
 把使用者給的資料整理成大約 ${n} 個「知識點」，用繁體中文（專有名詞保留英文原文，例如 Stack（堆疊））。
@@ -30,8 +30,19 @@ async function outline(b: any) {
   const parts: unknown[] = [];
   for (const f of (b.files || []).slice(0, 12)) parts.push({ inlineData: { mimeType: String(f.mime), data: String(f.data) } });
   parts.push({ text: `標題：${String(b.title || "（請你取）").slice(0, 100)}\n科目：${String(b.subject || "").slice(0, 30)}\n${b.text ? "資料內容：\n" + String(b.text).slice(0, 120000) : "資料在上面的檔案裡。"}` });
-  const r = await gemini(sys, parts, schema, 0.4);
+  /* 每個模型最多等 50 秒（塞車的模型常常卡很久才回 503），整體 140 秒內 */
+  const r = await AI.text(sys, parts, schema, 0.4, AI.TEXT_MODELS(), 140000, 50000);
   r.points = (r.points || []).map((p: any) => ({ ...p, level: Math.max(1, Math.min(5, Number(p.level) || 1)) }));
+  /* 有 source_id：直接在伺服器存好，使用者關掉頁面也不會遺失 */
+  if (sb && b.source_id && r.points.length) {
+    const sid = Number(b.source_id);
+    const pr = await sb.from("kb_points").insert(r.points.map((p: any, i: number) => ({ source_id: sid, pos: i, section: p.section, title: p.title, level: p.level, summary: p.summary, analogy: p.analogy, key_terms: p.key_terms, excerpt: p.excerpt }))).select();
+    if (pr.error) throw new Error(pr.error.message);
+    await sb.from("kb_sources").update({ status: "cards", summary: r.summary, title: b.title || r.title || "未命名" }).eq("id", sid);
+    r.saved = pr.data;
+  } else if (sb && b.source_id) {
+    await sb.from("kb_sources").update({ status: "failed", summary: "AI 在資料裡找不到可以整理的內容" }).eq("id", Number(b.source_id));
+  }
   return r;
 }
 
@@ -116,7 +127,10 @@ Deno.serve(async (req) => {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
     const { data: u } = await sb.auth.getUser(); if (!u?.user) return j({ error: "請先登入" }, 401);
     const b = await req.json();
-    if (b.action === "outline") return j(await outline(b));
+    if (b.action === "outline") {
+      try { return j(await outline(b, sb)); }
+      catch (e) { if (b.source_id) await sb.from("kb_sources").update({ status: "failed", summary: "整理失敗：" + String((e as Error).message || e).slice(0, 200) }).eq("id", Number(b.source_id)); throw e; }
+    }
     if (b.action === "cards") return j(await cards(b));
     if (b.action === "grade") return j(await grade(b));
     if (b.action === "explain") return j(await explain(b));

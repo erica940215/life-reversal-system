@@ -32,6 +32,8 @@
     if (s.error && /kb_sources/.test(s.error.message)) { K.err = "資料庫還沒設定：到 Supabase 執行 sql/2026-11-13_複習系統.sql"; K.loaded = true; render(); return; }
     K.sources = s.data || []; K.points = p.data || []; K.cards = c.data || []; K.todayN = l.count || 0; K.newToday = n.count || 0; K.loaded = true; K.err = null;
     render(); renderToday();
+    /* 伺服器已經拆好知識點、但題卡還沒做完的（例如中途關掉頁面）：自動接著做 */
+    K.sources.filter(x => x.status === "cards" && ptsOf(x.id).some(p => !p.cards_ready)).forEach(x => makeCards(x.id));
   }
   const ptsOf = sid => K.points.filter(p => p.source_id === sid).sort((a, b) => a.pos - b.pos);
   const cardsOfPt = pid => K.cards.filter(c => c.point_id === pid && !c.suspended);
@@ -98,12 +100,16 @@
           <p class="tr-note">第一次導入送 50 星屑 ✨</p></section>`}
       ${weak.length ? `<section class="card"><h2>🧭 最需要加強</h2>${weak.map(([p, m]) => `<div class="kb-weak" data-kb="pt" data-v="${p.id}"><span class="kb-dot" style="background:${mColor(m)}"></span><div><b>${esc(p.title)}</b><small>${esc((srcById(p.source_id) || {}).title || "")}・${lvTag(p.level)}</small></div><em>${Math.round(m * 100)}%</em></div>`).join("")}</section>` : ""}`;
   }
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? "不到 1 分鐘" : m + " 分鐘"; };
+  const staleOutline = s => s.status === "outline" && !K.busy[s.id] && Date.now() - new Date(s.created_at).getTime() > 6 * 60000;
   function srcRow(s) {
     const ps = ptsOf(s.id), learned = ps.filter(p => p.learned_at).length, m = srcM(s.id), busy = K.busy[s.id], ready = ps.filter(p => p.cards_ready).length;
     const icon = { pdf: "📕", image: "🖼️", docx: "📘", pptx: "📙", text: "📝", mixed: "🗂️" }[s.kind] || "📄";
     return `<div class="kb-src" data-kb="open" data-v="${s.id}"><span class="kb-ic">${icon}</span><div class="kb-grow"><b>${esc(s.title)}</b>
       <small>${esc(s.subject)}・${ps.length} 個知識點・學過 ${learned}・${K.cards.filter(c => c.source_id === s.id).length} 張卡</small>
-      ${busy ? `<small class="kb-busy">⏳ ${esc(busy)}</small>` : ready < ps.length ? `<small class="kb-busy">⚠️ 還有 ${ps.length - ready} 個知識點沒做題卡，點進去可以繼續</small>` : `<div class="tc-mini"><i style="width:${m * 100}%"></i></div>`}</div><em>${ps.length ? Math.round(m * 100) + "%" : ""}</em></div>`;
+      ${s.status === "outline" ? `<small class="kb-busy">⏳ ${staleOutline(s) ? "整理很久沒有回應，可能中斷了" : `AI 整理中・已經 ${ago(s.created_at)}（通常 1～3 分鐘），可以先去做別的`}</small>${staleOutline(s) ? `<div class="tr-row"><button type="button" class="btn btn-small" data-kb="retry" data-v="${s.id}">🔁 再試一次</button><button type="button" class="btn btn-small" data-kb="retrylocal" data-v="${s.id}">⚡ 快速模式</button><button type="button" class="btn btn-small" data-kb="del" data-v="${s.id}">🗑️</button></div>` : ""}`
+      : s.status === "failed" ? `<small class="kb-busy">😵 ${esc(s.summary || "整理失敗")}</small><div class="tr-row"><button type="button" class="btn btn-small" data-kb="retry" data-v="${s.id}">🔁 再試一次</button><button type="button" class="btn btn-small" data-kb="retrylocal" data-v="${s.id}">⚡ 快速模式（不用 AI）</button><button type="button" class="btn btn-small" data-kb="del" data-v="${s.id}">🗑️</button></div>`
+      : busy ? `<small class="kb-busy">⏳ ${esc(busy)}${ps.length ? `（題卡 ${ready}/${ps.length} 個知識點做好了）` : ""}</small>` : ready < ps.length ? `<small class="kb-busy">⚠️ 還有 ${ps.length - ready} 個知識點沒做題卡，點進去可以繼續</small>` : `<div class="tc-mini"><i style="width:${m * 100}%"></i></div>`}</div><em>${ps.length ? Math.round(m * 100) + "%" : ""}</em></div>`;
   }
   function sourceHtml(sid) {
     const s = srcById(sid); if (!s) { K.view = null; return hubHtml(); }
@@ -214,26 +220,49 @@
     if (F && input.text && F.isFormat(input.text)) return formatIngest(subject, title, input);
     if (F && input.text && !input.files.length && F.isTable(input.text)) { toast("📊 偵測到兩欄表格，直接做成題卡（不用 AI）"); return localIngest(subject, title, Object.assign({}, input, { text: F.tableToText(input.text) })); }
     if (local) return localIngest(subject, title, input);
-    const tmp = "tmp" + Date.now(); K.busy[tmp] = "AI 正在讀資料、拆知識點…"; toast("✨ 開始整理，大約 1～3 分鐘，可以先去做別的");
-    K.sources.unshift({ id: tmp, subject, title: title || "（整理中）", kind: input.kind, status: "outline" }); K.view = null; render();
+    /* 先把資料存起來（狀態：整理中），AI 在伺服器整理好會直接存進去：關掉頁面、等等再回來都看得到進度 */
+    const pre = await db.from("kb_sources").insert({ subject, title: title || "（AI 整理中）", kind: input.kind, raw: (input.text || "").slice(0, 60000) || null, status: "outline", summary: null }).select().single();
+    if (pre.error) return toast("😵 存不進去：" + pre.error.message);
+    const src = pre.data; K.sources.unshift(src); K.busy[src.id] = "AI 正在讀資料、拆知識點…"; K.view = null; render();
+    toast("✨ 開始整理，大約 1～3 分鐘。可以先去做別的，回到「🧠 複習」就看得到進度");
     try {
-      const { data, error } = await db.functions.invoke("kb", { body: { action: "outline", subject, title, n, text: input.text, files: input.files } });
+      const { data, error } = await db.functions.invoke("kb", { body: { action: "outline", source_id: src.id, subject, title, n, text: input.text, files: input.files } });
       if (error || !data || data.error || !data.points) throw new Error((data && data.error) || (error && error.message) || "AI 沒回應");
       if (!data.points.length) throw new Error("AI 在資料裡找不到可以整理的內容");
-      const sr = await db.from("kb_sources").insert({ subject, title: title || data.title || "未命名", kind: input.kind, summary: data.summary, raw: (input.text || "").slice(0, 60000) || null, status: "cards" }).select().single();
-      if (sr.error) throw new Error(sr.error.message);
-      const pr = await db.from("kb_points").insert(data.points.map((p, i) => ({ source_id: sr.data.id, pos: i, section: p.section, title: p.title, level: p.level, summary: p.summary, analogy: p.analogy, key_terms: p.key_terms, excerpt: p.excerpt }))).select();
-      if (pr.error) throw new Error(pr.error.message);
-      K.sources = K.sources.filter(s => s.id !== tmp); delete K.busy[tmp]; K.sources.unshift(sr.data); K.points = K.points.concat(pr.data); render();
+      delete K.busy[src.id];
+      Object.assign(src, { status: "cards", summary: data.summary, title: title || data.title || "未命名" });
+      K.points = K.points.concat(data.saved || []); render();
       db.rpc("kb_done", { p_task: "import" }).then(r => { if (r.data && r.data.granted) toast(`✨ 第一次導入資料，星屑 +${r.data.amount}`); });
-      await makeCards(sr.data.id);
+      await makeCards(src.id);
     } catch (err) {
-      K.sources = K.sources.filter(s => s.id !== tmp); delete K.busy[tmp]; render();
-      /* AI 全部用完：有文字的資料改用「快速模式」在手機上直接整理，照片才需要等 AI */
-      if (isQuota(err.message)) { toast("🛟 AI 額度暫時用完，改用快速模式整理（不用 AI）"); return localIngest(subject, title, input); }
-      toast("😵 整理失敗：" + err.message);
+      delete K.busy[src.id];
+      /* AI 全部用完：有文字的資料改用「快速模式」直接整理（不用 AI），照片才需要等 AI */
+      if (isQuota(err.message) && (input.text || input.files.some(f => f.mime === "application/pdf"))) {
+        await db.from("kb_sources").delete().eq("id", src.id); K.sources = K.sources.filter(x => x.id !== src.id); render();
+        toast("🛟 AI 暫時都在忙，改用快速模式整理（不用 AI）"); return localIngest(subject, title, input);
+      }
+      Object.assign(src, { status: "failed", summary: "整理失敗：" + err.message }); render();
+      toast("😵 整理失敗：" + err.message + "（資料還在，可以按「🔁 再試一次」）");
     }
   }
+  /* 失敗或卡住的資料：再試一次（用存著的原文） */
+  async function retry(sid, local) {
+    const s = srcById(sid); if (!s) return;
+    if (!s.raw) { const r = await db.from("kb_sources").select("raw").eq("id", sid).single(); s.raw = r.data && r.data.raw; }
+    if (!s.raw) return toast("😵 這份是照片或檔案，沒有存原文，請重新導入一次");
+    await db.from("kb_sources").delete().eq("id", sid); K.sources = K.sources.filter(x => x.id !== sid); K.view = null; render();
+    return ingest(s.subject, s.title && !/整理中/.test(s.title) ? s.title : "", 18, { kind: s.kind || "text", text: s.raw, files: [] }, local);
+  }
+  /* 整理中的資料：每 15 秒看一下伺服器有沒有整理好 */
+  setInterval(async () => {
+    if (!hasDb() || !K.loaded) return;
+    const pend = K.sources.filter(s => s.status === "outline" && typeof s.id === "number" && !K.busy[s.id]); if (!pend.length) return;
+    const { data } = await db.from("kb_sources").select("id, status, title, summary").in("id", pend.map(s => s.id));
+    let changed = false;
+    (data || []).forEach(r => { const s = srcById(r.id); if (s && r.status !== "outline") { Object.assign(s, r); changed = true; } });
+    if (changed) { await load(); const done = (data || []).find(r => r.status === "cards"); if (done) makeCards(done.id); }
+    else render();
+  }, 15000);
   /* ---------- 📐 序光格式匯入 ---------- */
   async function formatIngest(subject, title, input) {
     const P = window.KBFormat.parse(input.text);
@@ -687,6 +716,7 @@
       K.view = null; ingest(s.subject, s.title + "（AI 版）", 18, { text: data.raw, kind: s.kind, files: [] }); }
     if (a === "rename") { const s = srcById(id), t = prompt("新的標題", s.title); if (t == null) return; const sub = prompt("科目", s.subject); if (sub == null) return;
       await db.from("kb_sources").update({ title: t.trim() || s.title, subject: sub.trim() || s.subject }).eq("id", id); s.title = t.trim() || s.title; s.subject = sub.trim() || s.subject; render(); }
+    if (a === "retry" || a === "retrylocal") { e.stopPropagation(); return retry(id, a === "retrylocal"); }
     if (a === "del") { const s = srcById(id); if (!confirm(`刪除「${s.title}」？知識點、題卡和複習紀錄都會一起刪掉，不能復原。`)) return;
       const { error } = await db.from("kb_sources").delete().eq("id", id); if (error) return toast(error.message);
       K.sources = K.sources.filter(x => x.id !== id); K.points = K.points.filter(x => x.source_id !== id); K.cards = K.cards.filter(x => x.source_id !== id); K.view = null; render(); renderToday(); toast("🗑️ 刪掉了"); }
