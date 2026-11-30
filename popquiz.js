@@ -38,7 +38,9 @@
 
   /* ---------- 彈窗 ---------- */
   function q(x) {
-    if (x.kind === "ln") return { sub: `📚 ${x.n.subject}・${x.n.day} 學的`, q: x.n.title, a: x.n.note || "（當時沒有寫重點）", hint: "還記得這是什麼嗎？先在心裡講一遍。" };
+    if (x.kind === "ln") { const t = String(x.n.title || ""), k = Math.max(1, Math.ceil(t.length / 3));
+      /* 不直接給答案：只露出開頭三分之一，其他用底線遮住 */
+      return { sub: `📚 ${x.n.subject}・${x.n.day} 學的`, q: t.slice(0, k) + "＿".repeat(Math.min(8, Math.max(2, t.length - k))), full: t, a: x.n.note || "（當時沒有寫重點）", hint: "這是你學過的哪一個重點？先把完整內容在心裡講一遍，再翻開。" }; }
     const d = x.c.data || {};
     if (x.c.type === "mcq") return { sub: "🧠 複習卡・選擇題", q: plain(d.q), o: d.o, ans: d.ans, a: d.why || "" };
     if (x.c.type === "analogy") return { sub: "🧠 複習卡・比喻題", q: plain(d.analogy), o: d.o, ans: d.ans, a: d.why || "" };
@@ -52,7 +54,7 @@
     const Q = q(x); let left = manual ? 0 : 45, tm = null, done = false;
     const m = document.createElement("div"); m.className = "vg-modal pq-modal";
     const draw = (phase, picked) => {
-      let body = `<div class="ln-card ${phase === "ans" ? "open" : ""}"><small>${esc(Q.sub)}</small><b>${esc(Q.q)}</b>${phase === "ans" ? `<p>${Q.o ? `正確答案：${esc(Q.o[Q.ans])}<br>` : `<b style="font-size:16px">${esc(Q.a)}</b>`}${Q.o && Q.a ? esc(Q.a) : ""}</p>` : Q.hint ? `<p class="ln-hint">${esc(Q.hint)}</p>` : ""}</div>`;
+      let body = `<div class="ln-card ${phase === "ans" ? "open" : ""}"><small>${esc(Q.sub)}</small><b>${esc(phase === "ans" && Q.full ? Q.full : Q.q)}</b>${phase === "ans" ? `<p>${Q.o ? `正確答案：${esc(Q.o[Q.ans])}<br>` : `<b style="font-size:16px">${esc(Q.a)}</b>`}${Q.o && Q.a ? esc(Q.a) : ""}</p>` : Q.hint ? `<p class="ln-hint">${esc(Q.hint)}</p>` : ""}</div>`;
       if (Q.o && phase === "q") body += `<div class="pq-opts">${Q.o.map((o, i) => `<button type="button" class="btn" data-pqo="${i}">${esc(plain(o))}</button>`).join("")}</div>`;
       else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}　已記錄</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
       else if (phase === "q") body += `<button type="button" class="btn btn-primary" data-pqr="1" style="width:100%;margin-top:10px">翻開答案</button>`;
@@ -67,7 +69,7 @@
         if (x.kind === "kb") { if (window.KB && window.KB.schedule) { window.KB.schedule(x.c, g, "pop"); next = x.c.due; } }
         else { const { data } = await db.rpc("learn_review", { p_id: x.n.id, p_grade: g }); if (data && data.next_days) next = `${data.next_days} 天後`; if (window.LearnBox) window.LearnBox.load(); }
       } catch (_) {}
-      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.q).slice(0, 300), grade: g, how: manual ? "manual" : how }); } catch (_) {}
+      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: manual ? "manual" : how }); } catch (_) {}
       const s = st(); s.n = (s.day === today() ? s.n || 0 : 0) + 1; s.day = today(); setSt(s); refreshCard();
       toast((g >= 2 ? "😊 記得！" : g === 1 ? "🤔 再熟一點就好" : "😵 沒關係，很快會再考") + (next ? `　下次：${String(next).length === 10 ? Number(next.slice(5, 7)) + "/" + Number(next.slice(8)) : next}` : ""));
     }
@@ -80,7 +82,7 @@
       if (e.target.closest("[data-pqx]") || e.target === m) { clearInterval(tm); m.remove(); }
     });
     draw("q"); document.body.appendChild(m);
-    if (!manual) tm = setInterval(() => { left--; const el = m.querySelector(".ln-timer"); if (el) el.textContent = Math.max(0, left); if (left <= 0) { clearInterval(tm); if (!Q.o) draw("ans"); else { draw("ans", -1); grade(0); } } }, 1000);
+    if (!manual) tm = setInterval(() => { left--; const el = m.querySelector(".ln-timer"); if (el) el.textContent = Math.max(0, left); if (left <= 0) { clearInterval(tm); const el2 = m.querySelector(".ln-timer"); if (el2) el2.textContent = "⏰ 慢慢想，想好再翻開"; } }, 1000);
   }
   async function now(manual, how) {
     if (!hasDb()) return;

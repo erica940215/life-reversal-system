@@ -179,7 +179,7 @@ ${items.map((n, i) => `${i + 1}.〔${n.subject}〕${n.title}${n.note ? `（我�
     try { localStorage.setItem(k, "1"); } catch (_) {}
     const n = X.pop; let left = 30;
     const m = mk(`<div class="ln-popq" style="text-align:center"><div class="vg-title">⚡ 突擊抽考！</div><div class="ln-timer">30</div>
-      <div class="ln-card"><small>${esc(n.subject)}・${esc(n.day)} 學的</small><b>${esc(n.title)}</b><p class="ln-hint">還記得這是什麼嗎？</p></div>
+      <div class="ln-card"><small>${esc(n.subject)}・${esc(n.day)} 學的</small><b>${esc(String(n.title).slice(0, Math.max(1, Math.ceil(String(n.title).length / 3))) + "＿＿＿")}</b><p class="ln-hint">還記得這是什麼嗎？先在心裡講完整，再作答。</p></div>
       <div class="ln-grades" style="grid-template-columns:1fr 1fr"><button type="button" class="g0" data-pp="0">😵 忘了</button><button type="button" class="g2" data-pp="1">😊 記得</button></div></div>`);
     const tm = setInterval(() => { left -= 1; const el = m.querySelector(".ln-timer"); if (el) el.textContent = Math.max(0, left); if (left <= 0) { clearInterval(tm); answer(false, true); } }, 1000);
     async function answer(ok, timeout) {
