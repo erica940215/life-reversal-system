@@ -61,9 +61,10 @@
       else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}　已記錄</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
       else if (phase === "q") body += `<button type="button" class="btn btn-primary" data-pqr="1" style="width:100%;margin-top:10px">翻開答案</button>`;
       else body += `<div class="ln-grades"><button type="button" class="g0" data-pqg="0">😵 忘了<small>明天再考</small></button><button type="button" class="g1" data-pqg="1">🤔 模糊</button><button type="button" class="g2" data-pqg="2">😊 記得</button></div>`;
-      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
-        <div class="pq-foot"><button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button></div></div>`;
+      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${how === "open" && !manual ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : ""}</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
+        <div class="pq-foot">${how === "open" && !manual ? `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "跳過這題" : "下一題"}</button><button type="button" class="btn ghost" data-pqstop="1">今天先到這</button>` : `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button>`}</div></div>`;
     };
+    const next = () => { if (how === "open" && CHAIN > 0) { CHAIN--; setTimeout(() => now(false, "open"), 500); } };
     async function grade(g) {
       if (done) return; done = true; clearInterval(tm);
       let next = "";
@@ -79,9 +80,10 @@
       if (e.target.closest("[data-pqr]")) { clearInterval(tm); return draw("ans"); }
       const o = e.target.closest("[data-pqo]");
       if (o) { const i = Number(o.dataset.pqo); clearInterval(tm); draw("ans", i); await grade(i === Q.ans ? 2 : 0); return; }
-      const g = e.target.closest("[data-pqg]"); if (g) { await grade(Number(g.dataset.pqg)); m.remove(); return; }
+      const g = e.target.closest("[data-pqg]"); if (g) { await grade(Number(g.dataset.pqg)); m.remove(); return next(); }
+      if (e.target.closest("[data-pqstop]")) { clearInterval(tm); CHAIN = 0; m.remove(); return; }
       if (e.target.closest("[data-pqn]")) { clearInterval(tm); m.remove(); return now(true); }
-      if (e.target.closest("[data-pqx]") || e.target === m) { clearInterval(tm); m.remove(); }
+      if (e.target.closest("[data-pqx]") || e.target === m) { clearInterval(tm); m.remove(); return next(); }
     });
     draw("q"); document.body.appendChild(m);
     if (!manual) tm = setInterval(() => { left--; const el = m.querySelector(".ln-timer"); if (el) el.textContent = Math.max(0, left); if (left <= 0) { clearInterval(tm); const el2 = m.querySelector(".ln-timer"); if (el2) el2.textContent = "⏰ 慢慢想，想好再翻開"; } }, 1000);
@@ -111,10 +113,11 @@
     if (s.last && Date.now() - s.last < cfg.every * 60000) return;
     setSt(Object.assign(s, { last: Date.now() })); now(false, "auto");
   }
-  /* 每次打開網站（或離開 10 分鐘以上再回來）考一題 */
+  /* 每次打開網站（或離開 10 分鐘以上再回來）連考 3～5 題 */
+  let CHAIN = 0, CHAIN_N = 0;
   function onOpen() {
     if (!cfg.onOpen) return;
-    const go = k => { if (allowed()) { setSt(Object.assign(st(), { last: Date.now() })); now(false, "open"); } else if (k < 40 && cfg.on) setTimeout(() => go(k + 1), 15000); };
+    const go = k => { if (allowed()) { setSt(Object.assign(st(), { last: Date.now() })); CHAIN_N = 3 + Math.floor(Math.random() * 3); CHAIN = CHAIN_N - 1; now(false, "open"); } else if (k < 40 && cfg.on) setTimeout(() => go(k + 1), 15000); };
     setTimeout(() => go(0), 6000);
   }
   let hiddenAt = 0;
@@ -147,7 +150,7 @@
       <div class="pq-row"><label><input type="checkbox" data-pqc="on" ${cfg.on ? "checked" : ""}> 自動跳出</label>
         <label>每 <select data-pqc="every">${[15, 30, 60, 90, 120].map(v => `<option value="${v}" ${cfg.every === v ? "selected" : ""}>${v >= 60 ? v / 60 + " 小時" : v + " 分鐘"}</option>`).join("")}</select> 一題</label>
         <label>一天最多 <select data-pqc="max">${[10, 20, 30, 50, 80].map(v => `<option value="${v}" ${cfg.max === v ? "selected" : ""}>${v}</option>`).join("")}</select> 題</label>
-        <label><input type="checkbox" data-pqc="onOpen" ${cfg.onOpen ? "checked" : ""}> 每次打開網站考一題</label>
+        <label><input type="checkbox" data-pqc="onOpen" ${cfg.onOpen ? "checked" : ""}> 每次打開網站連考 3～5 題</label>
         <label><select data-pqc="from">${[6, 7, 8, 9, 10, 12, 14].map(v => `<option value="${v}" ${cfg.from === v ? "selected" : ""}>${v}:00</option>`).join("")}</select> ～ <select data-pqc="to">${[20, 22, 23, 24, 26].map(v => `<option value="${v}" ${cfg.to === v ? "selected" : ""}>${v > 24 ? "凌晨 " + (v - 24) + ":00" : v + ":00"}</option>`).join("")}</select></label></div>
       <div id="pq-stats" class="tr-note" style="margin:6px 0 0">${STATS || "紀錄載入中…"}</div>
       <p class="tr-note" style="margin:4px 0 0">今天已經考了 ${n} 題${window.LearnBox && window.LearnBox.review ? `・<a href="#" data-pqln="1">複習「今天學到什麼」到期的</a>` : ""}</p>`;
