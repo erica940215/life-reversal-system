@@ -480,7 +480,9 @@
     else if (g === 1) { ivl = Math.max(1, Math.round((ivl || 1) * 1.2)); ease = Math.max(1.3, ease - 0.15); reps++; }
     else if (g === 2) { ivl = reps === 0 ? 1 : reps === 1 ? 3 : Math.round(Math.max(ivl, 1) * ease); reps++; }
     else { ivl = reps === 0 ? 3 : Math.round(Math.max(ivl, 1) * ease * 1.3); ease = Math.min(3.2, ease + 0.15); reps++; }
-    const due = addDays(t, g === 0 ? 1 : ivl), row = { reps, lapses, ease: Math.round(ease * 100) / 100, ivl, due, last_at: new Date().toISOString() };
+    /* 考前密集期：1/10 以前，下次複習最多隔 7 天，確保每張卡在考試前都會一直被考到 */
+    const CRAM_END = "2027-01-10", cap = t < CRAM_END ? 7 : 9999;
+    const due = addDays(t, g === 0 ? 1 : Math.min(ivl, cap)), row = { reps, lapses, ease: Math.round(ease * 100) / 100, ivl, due, last_at: new Date().toISOString() };
     Object.assign(c, row); db.from("kb_cards").update(row).eq("id", c.id).then(() => {});
     db.from("kb_log").insert({ card_id: c.id, source_id: c.source_id, grade: g, mode }).then(() => {}); K.todayN++; if (mode === "new") K.newToday++;
   }

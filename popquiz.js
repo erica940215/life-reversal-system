@@ -22,7 +22,7 @@
     const [kc, ln] = await Promise.all([
       db.from("kb_cards").select("id, source_id, type, data, reps, lapses, ease, ivl, due").eq("suspended", false).in("type", ["flash", "cloze", "tf", "mcq", "analogy"]).limit(3000),
       db.from("learn_notes").select("id, day, subject, title, note, due, slain_at").eq("user_id", currentUser.id).limit(3000)]);
-    const cards = (kc.data || []).map(c => ({ kind: "kb", c, due: c.due || t })), notes = (ln.data || []).filter(n => !n.slain_at).map(n => ({ kind: "ln", n, due: n.due || t }));
+    const cards = (kc.data || []).map(c => ({ kind: "kb", c, due: c.due || t })), notes = (ln.data || []).filter(n => !n.slain_at || today() < "2027-01-10").map(n => ({ kind: "ln", n, due: n.due || t }));
     return [...cards, ...notes];
   }
   function choose(items) {
