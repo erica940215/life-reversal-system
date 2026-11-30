@@ -36,6 +36,29 @@
     .st-leg { display: flex; gap: 12px; font-size: 12px; opacity: .8; margin-top: 4px; } .st-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }`;
   document.head.appendChild(st);
 
+  /* ---------- 極簡模式也想留著的卡片（可選） ---------- */
+  const EXTRA = [{ k: "twin", label: "🪞 理想中的你（和分身差幾天）", sel: "#tw-today" }];
+  let extra = []; try { extra = JSON.parse(localStorage.getItem("miniExtra") || "[]") || []; } catch (_) {}
+  const exSt = document.createElement("style"); document.head.appendChild(exSt);
+  function paintExtra() {
+    const on2 = EXTRA.filter(x => extra.includes(x.k)), ids = on2.map(x => x.sel).join(",");
+    /* 理想中的你平常收在「今日小抽屜」裡：極簡模式下只把抽屜裡選到的那張露出來 */
+    exSt.textContent = on2.length ? `body.mini-on .page[data-page="today"] > :is(${ids}) { display: block !important; }
+      body.mini-on .page[data-page="today"] > #today-drawer { display: block !important; }
+      body.mini-on #today-drawer > h2, body.mini-on #today-drawer > .drawer-empty { display: none !important; }
+      body.mini-on #today-drawer .drawer-body > :not(${ids}) { display: none !important; }` : "";
+    try { localStorage.setItem("miniExtra", JSON.stringify(extra)); } catch (_) {}
+  }
+  async function setExtra(k, v) {
+    extra = extra.filter(x => x !== k); if (v) extra.push(k); paintExtra();
+    if (!hasDb()) return;
+    const { error } = await db.from("user_settings").upsert({ user_id: currentUser.id, mini_extra: extra, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) toast("同步失敗，這台裝置仍會記住：" + error.message);
+  }
+  paintExtra();
+  window.Mini.extras = () => EXTRA.map(x => ({ ...x, on: extra.includes(x.k) }));
+  window.Mini.setExtra = setExtra;
+
   /* ---------- 開關 ---------- */
   function paint() {
     document.body.classList.toggle("mini-on", on);
@@ -55,7 +78,8 @@
     if (error) toast("極簡模式同步失敗，這台裝置仍會記住：" + error.message);
   }
   async function loadRemote() {
-    const { data, error } = await db.from("user_settings").select("mini_mode").eq("user_id", currentUser.id).maybeSingle();
+    const { data, error } = await db.from("user_settings").select("mini_mode, mini_extra").eq("user_id", currentUser.id).maybeSingle();
+    if (!error && data && Array.isArray(data.mini_extra)) { extra = data.mini_extra; paintExtra(); }
     if (!error && data && data.mini_mode !== on) { on = !!data.mini_mode; paint(); }
   }
   function addToggle() {
