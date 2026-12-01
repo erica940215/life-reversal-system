@@ -1,0 +1,2 @@
+-- 前兩天的專注改少：收回 EXP／金幣（sync_focus_reward）和星屑、許願券、農場券（claim_focus_rewards + revoke_items_like）
+-- 改多或補記前幾天不會多給。完整函式內容見 Supabase migration：sync_focus_reward_clawback_past、claim_focus_rewards_revoke
