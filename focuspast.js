@@ -46,3 +46,39 @@
     .fp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; } .fp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 8px; } .fp-table td { padding: 5px 4px; border-top: 1px solid rgba(127,127,127,.13); }`;
   document.head.appendChild(st);
 })();
+
+/* ✅ 每次專注結束，再問一次時間對不對（可以直接改）；改完／刪除前幾天的紀錄後，斗羅魂力也跟著重算 */
+(function () {
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tm = iso => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" });
+  const douluo = () => { try { if (window.Douluo && window.Douluo.isOn && window.Douluo.isOn()) window.Douluo.load(true); } catch (_) {} };
+  function ask(s) {
+    const busy = () => document.querySelector(".dl-bg, .vg-modal, .modal-backdrop, .modal.open");
+    let n = 0; const wait = () => { if (busy() && n++ < 600) return setTimeout(wait, 1000); show(); }; setTimeout(wait, 1500);
+    function show() {
+      const m = document.createElement("div"); m.className = "vg-modal fp-ask"; const min = Math.round(s.duration_seconds / 60);
+      m.innerHTML = `<div class="vg-card"><div class="vg-title">⏱️ 這次的時間對嗎？</div>
+        <p style="text-align:center;font-size:15px;margin:8px 0">${esc(s.subject)}・<b>${min} 分鐘</b><br><small class="small-note">${tm(s.started_at)}～${tm(s.ended_at || new Date(new Date(s.started_at).getTime() + s.duration_seconds * 1000).toISOString())}</small></p>
+        <p class="small-note" style="text-align:center">中間有離開、忘了按暫停、或忘了按結束，都可以改。</p>
+        <div class="tr-row" style="justify-content:center"><button type="button" class="btn btn-primary" data-fpa="ok">✅ 正確</button><button type="button" class="btn" data-fpa="edit">✏️ 修改時間</button></div></div>`;
+      m.addEventListener("click", e => { const b = e.target.closest("[data-fpa]"); if (!b && e.target !== m) return; m.remove(); if (b && b.dataset.fpa === "edit" && typeof openFocusEditor === "function") openFocusEditor(Number(s.id)); });
+      document.body.appendChild(m);
+    }
+  }
+  (function hook(k) {
+    if (typeof window.finishFocus !== "function" || typeof window.saveFocusEditor !== "function") { if (k < 40) setTimeout(() => hook(k + 1), 500); return; }
+    if (window.finishFocus.__fpa) return;
+    const f0 = window.finishFocus;
+    const wf = async function () {
+      const before = new Set((typeof focusSessions !== "undefined" ? focusSessions : []).map(r => r.id));
+      const r = await f0.apply(this, arguments);
+      try { const s = (focusSessions || []).filter(x => !before.has(x.id)).sort((a, b) => b.id - a.id)[0]; if (s) ask(s); } catch (_) {}
+      return r;
+    };
+    Object.keys(f0).forEach(x => { wf[x] = f0[x]; }); wf.__fpa = true; window.finishFocus = wf;
+    const sv = window.saveFocusEditor;
+    window.saveFocusEditor = async function () { const r = await sv.apply(this, arguments); if (r !== false) douluo(); return r; };
+    const dl = window.deleteFocusSession;
+    window.deleteFocusSession = async function () { const r = await dl.apply(this, arguments); douluo(); return r; };
+  })(0);
+})();
