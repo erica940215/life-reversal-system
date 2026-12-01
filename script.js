@@ -6709,7 +6709,7 @@ async function deleteFocusSession(sessionId) {
 
   const session = focusSessions.find(
     row => Number(row.id) === Number(sessionId)
-  );
+  ) || (window.__focusPast || []).find(row => Number(row.id) === Number(sessionId));
 
   const ok = confirm(
     "刪除這筆專注紀錄？\n（如果因此少了 25 分鐘，專注獎勵會一起收回）"
@@ -9838,7 +9838,8 @@ function focusSubjectOptionsHtml(selected) {
 function openFocusEditor(sessionId) {
 
   const session = sessionId
-    ? focusSessions.find(row => Number(row.id) === Number(sessionId))
+    ? (focusSessions.find(row => Number(row.id) === Number(sessionId)) ||
+       (window.__focusPast || []).find(row => Number(row.id) === Number(sessionId)))
     : null;
 
   if (sessionId && !session) return;
