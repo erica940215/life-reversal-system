@@ -99,10 +99,11 @@
       else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}　已記錄</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
       else if (phase === "q") body += `<button type="button" class="btn btn-primary" data-pqr="1" style="width:100%;margin-top:10px">翻開答案</button>`;
       else body += `<div class="ln-grades"><button type="button" class="g0" data-pqg="0">😵 忘了<small>明天再考</small></button><button type="button" class="g1" data-pqg="1">🤔 模糊</button><button type="button" class="g2" data-pqg="2">😊 記得</button></div>`;
-      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${how === "open" && !manual ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : how === "weak" ? `・🔥 弱點 ${CHAIN_N - CHAIN}/${CHAIN_N}` : ""}</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
-        <div class="pq-foot">${(how === "open" && !manual) || how === "weak" ? `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "跳過這題" : "下一題"}</button><button type="button" class="btn ghost" data-pqstop="1">今天先到這</button>` : `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button>`}</div></div>`;
+      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${(how === "open" && !manual) || how === "self" ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : how === "weak" ? `・🔥 弱點 ${CHAIN_N - CHAIN}/${CHAIN_N}` : ""}</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
+        <div class="pq-foot">${(how === "open" && !manual) || how === "weak" || how === "self" ? `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "跳過這題" : "下一題"}</button><button type="button" class="btn ghost" data-pqstop="1">${how === "self" ? "先做到這" : "今天先到這"}</button>` : `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button>`}</div></div>`;
     };
-    const next = () => { if ((how === "open" || how === "weak") && CHAIN > 0) { CHAIN--; setTimeout(() => now(how === "weak", how), 500); } };
+    const next = () => { if ((how === "open" || how === "weak" || how === "self") && CHAIN > 0) { CHAIN--; setTimeout(() => now(how !== "open", how), 500); }
+      else if (how === "self" && CHAIN === 0 && SELF.done) { SELF.done = false; setTimeout(() => toast(`🎉 這輪 ${CHAIN_N} 題做完了`), 300); } };
     async function grade(g) {
       if (done) return; done = true; clearInterval(tm);
       let next = "";
@@ -131,6 +132,7 @@
     let items = []; if (how !== "weak") { try { items = await pool(); } catch (_) {} }
     let x;
     if (how === "weak") { const w = WEAKQ.shift(); x = w || null; if (!x) return toast("🔥 弱點都刷完了！"); }
+    else if (how === "self") { const f = items.filter(SELF_FILTER[SELF.kind] || (() => true)); x = choose(f.length ? f : items, how); SELF.done = CHAIN === 0; }
     else x = choose(items, how);
     if (!x) return manual ? toast("還沒有可以考的內容：先在「🧠 複習」導入資料，或在今日頁寫「📚 今天學到什麼」") : null;
     open(x, manual, how);
@@ -155,6 +157,17 @@
   }
   /* 每次打開網站（或離開 10 分鐘以上再回來）連考 3～5 題 */
   let CHAIN = 0, CHAIN_N = 0, WEAKQ = [];
+  /* 🎯 自己練：選題數和範圍 */
+  const SELF = { n: 10, kind: "all", done: false };
+  try { Object.assign(SELF, JSON.parse(localStorage.getItem("pqSelf") || "{}")); } catch (_) {}
+  const SELF_FILTER = {
+    all: () => true,
+    due: x => x.due <= today(),
+    wrong: x => everWrong(x),
+    en: x => x.kind === "kb" && x.c.data && (x.c.data.lang === "en" || x.c.data.lang === "vocab"),
+    kb: x => x.kind === "kb",
+    ln: x => x.kind === "ln" };
+  function selfStart() { CHAIN_N = SELF.n; CHAIN = SELF.n - 1; SELF.done = false; now(true, "self"); }
   function onOpen() {
     if (!cfg.onOpen) return;
     const go = k => { if (allowed()) { setSt(Object.assign(st(), { last: Date.now() })); CHAIN_N = 3 + Math.floor(Math.random() * 3); CHAIN = CHAIN_N - 1; now(false, "open"); } else if (k < 40 && cfg.on) setTimeout(() => go(k + 1), 15000); };
@@ -185,7 +198,11 @@
     let box = document.getElementById("pq-card");
     if (!box) { box = document.createElement("section"); box.className = "card"; box.id = "pq-card"; const r = page.querySelector("#kb-root"); r ? r.before(box) : page.prepend(box); }
     const s = st(), n = s.day === today() ? s.n || 0 : 0;
-    box.innerHTML = `<div class="pq-top"><h2 style="margin:0">⚡ 隨時抽考</h2><button type="button" class="btn btn-primary btn-small" data-pqnow="1">現在考我</button></div>
+    box.innerHTML = `<div class="pq-top"><h2 style="margin:0">⚡ 隨時抽考</h2><button type="button" class="btn btn-small" data-pqnow="1">考我一題</button></div>
+      <div class="pq-self"><b>🎯 自己練</b>
+        <div class="pq-row">${[5, 10, 20, 30, 50].map(v => `<button type="button" class="tr-chip sm ${SELF.n === v ? "on" : ""}" data-pqsn="${v}">${v} 題</button>`).join("")}</div>
+        <div class="pq-row">${[["all", "全部"], ["due", "今天到期的"], ["wrong", "錯過的"], ["en", "🇬🇧 英文"], ["kb", "🧠 複習卡"], ["ln", "📚 學到什麼"]].map(([k, l]) => `<button type="button" class="tr-chip sm ${SELF.kind === k ? "on" : ""}" data-pqsk="${k}">${l}</button>`).join("")}</div>
+        <button type="button" class="btn btn-primary" data-pqself="1" style="width:100%;margin-top:6px">開始 ${SELF.n} 題</button></div>
       <p class="tr-note" style="margin:6px 0">這裡導入的題卡和「📚 今天學到什麼」寫的內容會合在一起，隔一段時間跳出一題考你。先考到期的，沒有到期的就隨機抽。專注中不會打擾。</p>
       <div class="pq-row"><label><input type="checkbox" data-pqc="on" ${cfg.on ? "checked" : ""}> 自動跳出</label>
         <label>每 <select data-pqc="every">${[15, 30, 60, 90, 120].map(v => `<option value="${v}" ${cfg.every === v ? "selected" : ""}>${v >= 60 ? v / 60 + " 小時" : v + " 分鐘"}</option>`).join("")}</select> 一題</label>
@@ -203,6 +220,9 @@
   });
   document.addEventListener("click", e => {
     if (e.target.closest("[data-pqnow]")) return now(true);
+    const sn = e.target.closest("[data-pqsn]"), sk = e.target.closest("[data-pqsk]");
+    if (sn || sk) { if (sn) SELF.n = Number(sn.dataset.pqsn); if (sk) SELF.kind = sk.dataset.pqsk; try { localStorage.setItem("pqSelf", JSON.stringify({ n: SELF.n, kind: SELF.kind })); } catch (_) {} return card(); }
+    if (e.target.closest("[data-pqself]")) return selfStart();
     const wk = e.target.closest("[data-pqweak]"); if (wk) return weakDrill(wk.dataset.pqweak || "");
     if (e.target.closest("[data-pqln]")) { e.preventDefault(); return window.LearnBox && window.LearnBox.review(); }
   });
@@ -214,6 +234,7 @@
     .pq-row { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; align-items: center; } .pq-row select { background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 3px 6px; }
     .pq-opts { display: grid; gap: 6px; margin-top: 10px; } .pq-opts .btn { text-align: left; white-space: normal; }
     .pq-log { font-size: 12.5px; padding: 3px 0; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .pq-log small { opacity: .6; font-size: 11px; margin-left: auto; }
+    .pq-self { margin: 10px 0 6px; padding: 10px; border-radius: 12px; background: rgba(124,92,255,.08); } .pq-self .pq-row { margin-top: 6px; }
     .pq-foot { display: flex; gap: 8px; margin-top: 10px; } .pq-foot .btn { flex: 1; }`;
   document.head.appendChild(css);
   /* 考前衝刺期：今日頁標題下面顯示「離筆試 N 天・弱點 N 題」 */
@@ -232,5 +253,5 @@
     if (!list.length) return toast(subject ? `🔥 ${subject} 目前沒有弱點題` : "🔥 目前沒有弱點題（同一題錯 3 次以上才算）");
     WEAKQ = list.slice(0, 20); CHAIN_N = WEAKQ.length; CHAIN = CHAIN_N - 1; now(true, "weak");
   }
-  window.PopQuiz = { now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
+  window.PopQuiz = { self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
 })();
