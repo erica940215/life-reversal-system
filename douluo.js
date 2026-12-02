@@ -69,13 +69,13 @@
     hao: ["亂披風錘法", "昊天九絕・一", "大須彌錘", "昊天九絕・三", "破天錘", "昊天九絕・五", "昊天真身", "昊天九絕・七", "昊天九絕・九"]
   };
   const SEVEN = [
-    { k: "xiaowu", n: "小舞", ic: "🐰", need: s => s.streak >= 14, d: "連續 14 天都有完成事情", buf: "連續紀錄的力量" },
-    { k: "daimubai", n: "戴沐白", ic: "🐯", need: s => (s.life_all.health || 0) >= 30, d: "運動打卡 30 次", buf: "身體是一切的本錢" },
-    { k: "zhuzhuqing", n: "朱竹清", ic: "🐈‍⬛", need: s => (s.life_all.sleep || 0) >= 30, d: "睡眠打卡 30 次", buf: "安靜、穩定的作息" },
-    { k: "oscar", n: "奧斯卡", ic: "🌭", need: s => (s.life_all.food || 0) >= 30, d: "飲食打卡 30 次", buf: "吃好才有力氣" },
-    { k: "ningrongrong", n: "寧榮榮", ic: "🗼", need: s => s.notes_all >= 20, d: "寫 20 篇「學到什麼」", buf: "把學到的變成自己的" },
-    { k: "mahongjun", n: "馬紅俊", ic: "🔥", need: s => s.hard_all >= 30, d: "完成 30 個困難以上任務", buf: "敢挑難的事" },
-    { k: "tangsan", n: "唐三（滿魂力）", ic: "⚔️", need: s => s.focus_all >= 6000, d: "累積專注 100 小時", buf: "日積月累的魂力" }
+    { k: "xiaowu", n: "小舞", ic: "🐰", need: () => true, d: "連續 14 天都有完成事情", buf: "連續紀錄的力量" },
+    { k: "daimubai", n: "戴沐白", ic: "🐯", need: () => true, d: "運動打卡 30 次", buf: "身體是一切的本錢" },
+    { k: "zhuzhuqing", n: "朱竹清", ic: "🐈‍⬛", need: () => true, d: "睡眠打卡 30 次", buf: "安靜、穩定的作息" },
+    { k: "oscar", n: "奧斯卡", ic: "🌭", need: () => true, d: "飲食打卡 30 次", buf: "吃好才有力氣" },
+    { k: "ningrongrong", n: "寧榮榮", ic: "🗼", need: () => true, d: "寫 20 篇「學到什麼」", buf: "把學到的變成自己的" },
+    { k: "mahongjun", n: "馬紅俊", ic: "🔥", need: () => true, d: "完成 30 個困難以上任務", buf: "敢挑難的事" },
+    { k: "tangsan", n: "唐三（滿魂力）", ic: "⚔️", need: () => true, d: "累積專注 100 小時", buf: "日積月累的魂力" }
   ];
   const MLV = [[0, "旁聽生"], [5, "記名弟子"], [15, "入室弟子"], [40, "親傳弟子"]];
   const mlv = n => { let t = MLV[0][1]; for (const [l, s] of MLV) if (n >= l) t = s; return t; };
@@ -294,7 +294,7 @@
     }
     if (D.tab === "seven") {
       const s = d.stats;
-      body += `<p class="dl-meta">把某一類練到一定程度，史萊克的夥伴就會加入你。</p><div class="dl-seven">${SEVEN.map(c => { const ok = c.need(s); return `<div class="${ok ? "on" : ""}">${ok ? pic(c.k, 48, c.ic) : `<span class="dl-emo lock">❔</span>`}<b>${ok ? c.n : "？？？"}</b><small>${ok ? c.buf : c.d}</small></div>`; }).join("")}</div>`;
+      body += `<p class="dl-meta">史萊克七怪都已經在你身邊了。</p><div class="dl-seven">${SEVEN.map(c => { const ok = c.need(s); return `<div class="${ok ? "on" : ""}">${ok ? pic(c.k, 48, c.ic) : `<span class="dl-emo lock">❔</span>`}<b>${ok ? c.n : "？？？"}</b><small>${ok ? c.buf : c.d}</small></div>`; }).join("")}</div>`;
     }
     if (D.tab === "story") body += CH.map((c, i) => `<div class="dl-ch${i <= ch ? "" : " lock"}"><b>第 ${i + 1} 章・${i <= ch ? esc(c.n) : "？？？"}</b><small>${c.lv} 級${i <= ch ? "" : " 解鎖"}</small>${i <= ch ? `<p>${esc(c.t)}</p>${evHtml(i)}` : ""}</div>`).join("");
     if (D.tab === "bond") body += window.DouluoBond ? window.DouluoBond.tabHtml() : "";
