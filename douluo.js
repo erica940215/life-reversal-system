@@ -63,7 +63,7 @@
     { n: "神位傳承", d: "累積專注 100 小時", u: "分鐘", ok: "百級，成神。這一路上的每一天，都算數。" }
   ];
   const chapterOf = lv => { let i = 0; CH.forEach((c, j) => { if (lv >= c.lv) i = j; }); return i; };
-  const TIER = [null, { n: "百年", c: "#f1c40f", d: "7 天內專注 300 分鐘" }, { n: "千年", c: "#9b59b6", d: "7 天內專注 600 分鐘＋2 個困難以上任務" }, { n: "萬年", c: "#2b2b2b", d: "10 天內專注 900 分鐘＋4 個困難任務＋5 天生活打卡" }, { n: "十萬年", c: "#e74c3c", d: "14 天內專注 1500 分鐘＋6 個困難任務＋7 天生活打卡" }];
+  const TIER = [null, { n: "百年", c: "#f1c40f", d: "兩天內有在修煉就拿得到" }, { n: "千年", c: "#9b59b6", d: "兩天專注 240 分＋完成 4 個任務" }, { n: "萬年", c: "#2b2b2b", d: "兩天專注 420 分＋6 個任務（含 1 個困難）" }, { n: "十萬年", c: "#e74c3c", d: "兩天專注 600 分＋8 個任務（含 2 個困難），達標立刻吸收" }];
   const SKILL = {
     blue: ["纏繞", "寄生", "蛛網束縛", "藍銀囚籠", "藍銀霸王槍", "藍銀突刺陣", "藍銀真身", "藍銀邪魔鏡", "藍銀青龍纏"],
     hao: ["亂披風錘法", "昊天九絕・一", "大須彌錘", "昊天九絕・三", "破天錘", "昊天九絕・五", "昊天真身", "昊天九絕・七", "昊天九絕・九"]
@@ -100,7 +100,7 @@
       try { await loadReal(); } catch (_) {}
       try { const ev = await db.rpc("douluo_events"); if (!ev.error) D.ev = ev.data || []; } catch (_) {}
       (D.ev || []).forEach(e => { if (e.new && lsGet("ev" + e.ch) !== "1") { lsSet("ev" + e.ch, "1"); D.evNew = e; } });
-      if (data.state && data.state.hunt) { const r = await db.rpc("douluo_hunt_check"); if (!r.error && r.data) { if (r.data.status === "done") { celebrate(r.data); return load(true); } if (r.data.status === "failed") toast("獵魂挑戰時間到了，這次沒有成功。休息一下，再挑一次。"); } }
+      if (data.state && data.state.hunt) { const r = await db.rpc("douluo_hunt_check"); if (!r.error && r.data) { D.hc = r.data; if (r.data.status === "done") { celebrate(r.data); return load(true); } if (r.data.status === "failed") toast("獵魂挑戰時間到了，這次沒有成功。休息一下，再挑一次。"); } }
     }
     if (D.on) { renderFloat(); if (D.open) renderPanel();
       if (D.evNew) { const e = D.evNew; D.evNew = null; evDone(e); D.after = daily; return; }
@@ -262,14 +262,22 @@
       body += `<div class="dl-lines"><div><b>🌿 藍銀草</b><small>規律線・${st.xp_blue}</small></div><div><b>🔨 昊天錘</b><small>突破線・${st.xp_hao}</small></div></div>`;
       body += `<div class="dl-sub">魂環（${st.rings.length}）</div><div class="dl-rings">${st.rings.length ? st.rings.map(r => `<span title="${TIER[r.tier].n}" style="--c:${TIER[r.tier].c}">${r.line === "blue" ? "🌿" : "🔨"}</span>`).join("") : "<small>還沒有魂環</small>"}</div>`;
       if (st.rings.length) body += `<div class="dl-skills">${["blue", "hao"].map(l => st.rings.filter(r => r.line === l).map((r, i) => `<span>${esc(SKILL[l][i] || "")}</span>`).join("")).join("")}</div>`;
-      if (st.hunt) { const p = d.hunt_prog, tg = st.hunt.target, T = TIER[st.hunt.tier], left = Math.max(0, Math.ceil((new Date(st.hunt.until) - Date.now()) / 864e5));
+      if (st.hunt) { const hc = D.hc || {}, p = hc.prog || { focus: 0, tasks: 0, hard: 0 }, f = st.hunt.herb ? 0.7 : 1, cur = hc.tier || 1, T = TIER[cur];
+        const msLeft = new Date(st.hunt.until) - Date.now(), hLeft = Math.max(0, Math.ceil(msLeft / 36e5)), canAbsorb = Date.now() - new Date(st.hunt.start) >= 864e5;
+        const NX = [null, null, { focus: 240, tasks: 4, hard: 0 }, { focus: 420, tasks: 6, hard: 1 }, { focus: 600, tasks: 8, hard: 2 }];
+        const nx = cur < 4 ? NX[cur + 1] : null, need = k => Math.ceil(nx[k] * f);
         const bar = (n, a, b) => b ? `<div class="dl-hp"><span>${n}</span><div class="dl-bar"><i style="width:${Math.min(100, a / b * 100)}%"></i></div><small>${a}/${b}</small></div>` : "";
-        body += `<div class="dl-sub">🏹 獵魂中：<b style="color:${T.c}">${T.n}魂環</b>（${st.hunt.line === "blue" ? "藍銀草" : "昊天錘"}）・剩 ${left} 天</div>${bar("專注分鐘", p.focus, tg.focus)}${bar("困難任務", p.hard, tg.hard)}${bar("生活打卡天數", p.lifedays, tg.lifedays)}<button class="btn ghost" data-hcancel>放棄這次獵魂</button>`; }
+        body += `<div class="dl-sub">🏹 兩天獵魂中（${st.hunt.line === "blue" ? "藍銀草" : "昊天錘"}${st.hunt.herb ? "・用了仙草" : ""}）・剩 ${hLeft >= 24 ? Math.floor(hLeft / 24) + " 天 " + (hLeft % 24) + " 小時" : hLeft + " 小時"}</div>
+          <p class="dl-meta">照目前表現，會拿到 <b style="color:${T.c}">${T.n}魂環</b>。專注 ${p.focus} 分・完成任務 ${p.tasks} 個・困難任務 ${p.hard} 個</p>
+          ${nx ? `<p class="dl-meta">再往上 → <b style="color:${TIER[cur + 1].c}">${TIER[cur + 1].n}</b>：</p>${bar("專注分鐘", p.focus, need("focus"))}${bar("完成任務", p.tasks, need("tasks"))}${nx.hard ? bar("困難任務", p.hard, need("hard")) : ""}` : `<p class="dl-meta">已達十萬年標準，會直接吸收！</p>`}
+          ${canAbsorb ? `<button class="btn" data-habsorb>✨ 現在就吸收（${T.n}）</button>` : `<p class="dl-meta">滿 1 天後可以提前吸收；時間到會自動吸收當下等級的魂環。</p>`}
+          <button class="btn ghost" data-hcancel>放棄這次獵魂</button>`; }
       else if (d.raw_level >= cap) {
         const rec = d.state.xp_blue > d.state.xp_hao ? "blue" : "hao";
-        body += `<div class="dl-sub">🏹 到 ${cap} 級瓶頸了，選一個魂環去獵（魂力會先存著，吸收後一口氣升上去）</div><p class="dl-meta">📜 大師：${esc(advHunt())}</p>
-          <div class="dl-line-pick"><label><input type="radio" name="dl-line" value="blue"${rec === "blue" ? " checked" : ""}> 🌿 藍銀草</label><label><input type="radio" name="dl-line" value="hao"${rec === "hao" ? " checked" : ""}> 🔨 昊天錘</label>${st.herbs ? `<label><input type="checkbox" id="dl-herb"> 🌿 用一株仙草（目標 -30%，有 ${st.herbs} 株）</label>` : ""}</div>
-          ${[1, 2, 3, 4].map(t => `<button class="dl-tier" data-tier="${t}" style="--c:${TIER[t].c}"><b>${TIER[t].n}魂環</b><small>${TIER[t].d}</small></button>`).join("")}`;
+        body += `<div class="dl-sub">🏹 到 ${cap} 級瓶頸了，去獵魂兩天：這兩天的專注和完成任務決定拿到哪種魂環</div><p class="dl-meta">📜 大師：${esc(advHunt())}</p>
+          <div class="dl-line-pick"><label><input type="radio" name="dl-line" value="blue"${rec === "blue" ? " checked" : ""}> 🌿 藍銀草</label><label><input type="radio" name="dl-line" value="hao"${rec === "hao" ? " checked" : ""}> 🔨 昊天錘</label>${st.herbs ? `<label><input type="checkbox" id="dl-herb"> 🌿 用一株仙草（標準 -30%，有 ${st.herbs} 株）</label>` : ""}</div>
+          <div class="dl-meta">${[1, 2, 3, 4].map(t => `<div style="color:${TIER[t].c}">● <b>${TIER[t].n}</b>：${TIER[t].d}</div>`).join("")}</div>
+          <button class="btn btn-primary" data-tier="1">🏹 開始兩天獵魂</button>`;
       } else body += `<p class="dl-meta">再升到 ${cap} 級就會遇到瓶頸，到時要獵魂。</p>`;
       body += eta(d);
       body += `<p class="dl-meta">🌿 仙草 ${st.herbs} 株（某天專注滿 3 小時就會得到）・連續 ${d.stats.streak} 天</p>`;
@@ -299,6 +307,7 @@
       const tr = e.target.closest("[data-tier]"); if (tr) { const line = (bg.querySelector("[name=dl-line]:checked") || {}).value || "hao", herb = !!(bg.querySelector("#dl-herb") || {}).checked;
         const { error } = await db.rpc("douluo_hunt_start", { p_tier: Number(tr.dataset.tier), p_line: line, p_herb: herb }); if (error) return toast(error.message); toast("🏹 獵魂開始！"); return load(true); }
       if (e.target.closest("[data-off]")) { close(); return setOn(false); }
+      if (e.target.closest("[data-habsorb]")) { const { data: r, error } = await db.rpc("douluo_hunt_absorb"); if (error) return toast(error.message); if (r && r.status === "done") celebrate(r); return load(true); }
       if (e.target.closest("[data-hcancel]")) { if (!confirm("確定放棄這次獵魂？")) return; await db.rpc("douluo_hunt_cancel"); return load(true); }
     });
   }
