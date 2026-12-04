@@ -153,7 +153,12 @@
     if (drop) out.say.push(`${drop[0]}比上週少了一半以上。退步比停滯更危險。`);
     const lw = s.life_has.filter(k => k !== "weekly").map(k => [k, s.life7[k] || 0]).sort((a, b) => a[1] - b[1])[0];
     if (lw && lw[1] < 4) { out.say.push(`生活打卡裡，${LIFE_N[lw[0]]}這週只有 ${lw[1]} 次。身體顧不好，魂力存不住。`); out.todo.push({ t: LIFE_TASK[lw[0]] || "完成一項生活打卡", d: "easy", c: "other", why: `${LIFE_N[lw[0]]}最弱` }); }
-    if (st.hunt) { const p = D.d.hunt_prog, tg = st.hunt.target; if (p.hard < tg.hard) out.todo.push({ t: "完成一件困難的事（獵魂用）", d: "hard", c: "important", why: `獵魂還差 ${tg.hard - p.hard} 個困難任務` }); const left = tg.focus - p.focus; if (left > 0) out.say.push(`獵魂還差 ${left} 分鐘專注，剩 ${Math.max(0, Math.ceil((new Date(st.hunt.until) - Date.now()) / 864e5))} 天。`); }
+    if (st.hunt) { const hc = D.hc || {}, p = hc.prog || D.d.hunt_prog || { focus: 0, tasks: 0, hard: 0 }, cur = hc.tier || 1, f = st.hunt.herb ? 0.7 : 1, NXT = [null, null, { focus: 240, tasks: 4, hard: 0 }, { focus: 420, tasks: 6, hard: 1 }, { focus: 600, tasks: 8, hard: 2 }][cur + 1];
+      const hl = Math.max(0, Math.ceil((new Date(st.hunt.until) - Date.now()) / 36e5));
+      if (NXT) { const nh = Math.ceil(NXT.hard * f), nf = Math.ceil(NXT.focus * f), nt = Math.ceil(NXT.tasks * f);
+        if ((p.hard || 0) < nh) out.todo.push({ t: "完成一件困難的事（獵魂用）", d: "hard", c: "important", why: `想拿${TIER[cur + 1].n}魂環，還差 ${nh - (p.hard || 0)} 個困難任務` });
+        out.say.push(`獵魂還剩 ${hl} 小時。要到${TIER[cur + 1].n}，還差${nf > (p.focus || 0) ? ` 專注 ${nf - p.focus} 分` : ""}${nt > (p.tasks || 0) ? ` 任務 ${nt - p.tasks} 個` : ""}${nh > (p.hard || 0) ? ` 困難 ${nh - p.hard} 個` : ""}。`); }
+      else out.say.push("已經是十萬年魂獸的氣息了。"); }
     else if (D.d.raw_level >= (st.rings.length + 1) * 10) out.say.push(advHunt());
     if (s.done_yday === 0 && s.tasks_yday > 0) out.say.push(`昨天排了 ${s.tasks_yday} 件，一件都沒完成。不是你不行，是排太多。今天少排一點。`);
     else if (s.tasks_yday && s.done_yday / s.tasks_yday >= 0.8) out.say.push(`昨天完成率 ${Math.round(s.done_yday / s.tasks_yday * 100)}%，很好。理論再好，也要這樣一天天練出來。`);
@@ -480,5 +485,5 @@
     @keyframes dlSlam { 0% { transform: translateY(-50px) rotate(-35deg); } 60% { transform: translateY(4px) rotate(8deg); } 100% { transform: none; } }
     @keyframes dlGrow { 0% { transform: scale(.2) rotate(-20deg); } 100% { transform: none; } }`;
   document.head.appendChild(fxSt);
-  window.Douluo = { ctx: () => ({ d: D.d, real: D.real, on: D.on, pic, modal, close, esc, pick, SEVEN, bubble, lsGet, lsSet, openPanel }), load, open: () => D.on && openPanel(), setOn, isOn: () => D.on, level: () => (D.d ? D.d.level : 1) };
+  window.Douluo = { ctx: () => ({ d: D.d, real: D.real, on: D.on, hc: D.hc, TIER, pic, modal, close, esc, pick, SEVEN, bubble, lsGet, lsSet, openPanel }), load, open: () => D.on && openPanel(), setOn, isOn: () => D.on, level: () => (D.d ? D.d.level : 1) };
 })();
