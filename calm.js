@@ -10,7 +10,7 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const toast = m => { try { if (typeof showToast === "function") return showToast(m); } catch (_) {} };
   const uid = () => Math.random().toString(36).slice(2, 9);
-  const C = { on: false, r: null, mini: false, plan: null, busy: false, focusSeen: false };
+  const C = { panel: null, on: false, r: null, mini: false, plan: null, busy: false, focusSeen: false };
   try { C.on = localStorage.getItem("calmOn") === "1"; } catch (_) {}
 
   const ICON = { checkin: "✅", vow: "🌅", focus: "⏱️", task: "📌", custom: "✨", wrapup: "🌙" };
@@ -98,19 +98,45 @@
   }
 
   /* ---------- 動作 ---------- */
-  function goPage(name) { C.mini = true; render(); try { showPage(name); } catch (_) {} window.scrollTo({ top: 0 }); }
-  function goToday(id) { C.mini = true; render(); try { showPage("today"); } catch (_) {} setTimeout(() => { const e = document.getElementById(id); if (e) { e.scrollIntoView({ behavior: "smooth", block: "start" }); const d = e.querySelector("details"); if (d) d.open = true; } }, 250); }
+  /* ---------- 把原本的頁面／區塊直接搬進沉靜模式（用完再放回原位，功能完全一樣）---------- */
+  const PT = { progress: "📈 推甄進度", wrong: "📕 錯題本", tasks: "📋 今日任務", dash: "📊 儀表板", stats: "📉 統計", focus: "⏱️ 專注", "today-checkin": "✅ 生活打卡", "tw-today": "🪞 理想中的你" };
+  function embed(key, isPage) {
+    unembed(true);
+    if (isPage) { try { showPage(key); } catch (_) {} }
+    else { try { showPage("today"); } catch (_) {} }
+    setTimeout(() => {
+      const node = isPage ? document.querySelector(`.page[data-page="${key}"]`) : document.getElementById(key);
+      if (!node) return toast("找不到這個功能，可能還沒開啟");
+      const ph = document.createComment("calm-ph"); node.before(ph);
+      let P = document.getElementById("calm-panel");
+      if (!P) { P = document.createElement("div"); P.id = "calm-panel"; document.body.appendChild(P); P.addEventListener("click", e => { if (e.target.closest("[data-cp=close]")) unembed(); else if (e.target.closest("[data-cp=done]")) { unembed(); const fb = document.createElement("b"); fb.setAttribute("data-c", "done"); onClick({ target: fb }); } }); }
+      P.style.background = getComputedStyle(document.body).backgroundColor || "#111";
+      const s = cur(), showDone = s && !C.r.out_at && ((s.t === "checkin" && key === "today-checkin") || (s.t === "task" && key === "tasks"));
+      P.innerHTML = `<div class="cp-head"><button type="button" data-cp="close">← 回到路線</button><b>${PT[key] || ""}</b>${showDone ? `<button type="button" data-cp="done" class="cp-ok">✅ 這步完成</button>` : "<span></span>"}</div><div class="cp-body"></div>`;
+      P.querySelector(".cp-body").appendChild(node);
+      if (isPage) node.classList.add("active"); else { const d = node.querySelector("details"); if (d) d.open = true; }
+      C.panel = { node, ph, isPage }; document.body.classList.add("calm-panel-open");
+    }, isPage ? 60 : 250);
+  }
+  function unembed(quiet) {
+    const p = C.panel; C.panel = null;
+    if (p) { try { p.ph.replaceWith(p.node); } catch (_) {} if (p.isPage) { try { showPage("today"); } catch (_) {} } }
+    document.getElementById("calm-panel")?.remove(); document.body.classList.remove("calm-panel-open");
+    if (!quiet) render();
+  }
+  const goPage = name => embed(name, true);
+  const goToday = id => embed(id, false);
   function goFocus(s) {
-    goPage("focus");
+    embed("focus", true);
     setTimeout(() => {
       const sel = document.getElementById("focus-subject"), want = String(s.subj || ""), norm = window.PopQuiz && window.PopQuiz.normSubj ? window.PopQuiz.normSubj : (x => x);
       if (sel && want) { const o = [...sel.options].find(o => o.value && (o.value === want || norm(o.value) === norm(want) || o.value.includes(want) || want.includes(o.value))); if (o) { sel.value = o.value; sel.dispatchEvent(new Event("change", { bubbles: true })); } }
       const g = document.getElementById("focus-goal"); if (g && !g.value) { g.value = String(s.label).replace(/^[^：]+：/, ""); g.dispatchEvent(new Event("input", { bubbles: true })); }
-    }, 300);
+    }, 400);
     C.focusSeen = false;
   }
   async function complete(opt) {
-    const s = cur(); if (!s || C.busy) return; C.busy = true;
+    const s = cur(); if (!s || C.busy) return; C.busy = true; unembed(true);
     try {
       if (s.t === "focus" && s.ref && !(opt && opt.keep)) { await db.from("study_items").update({ done: true, done_at: new Date().toISOString() }).eq("id", s.ref); }
       s.done = true; if (opt && opt.skip) s.skip = true;
@@ -168,7 +194,7 @@
       if (s.t === "checkin") return goToday("today-checkin");
       if (s.t === "focus") return goFocus(s);
       if (s.t === "task") return goPage("tasks");
-      if (s.t === "wrapup") { C.mini = true; render(); if (window.WrapUp) window.WrapUp.open(); return; }
+      if (s.t === "wrapup") { if (window.WrapUp) window.WrapUp.open(); return; }
     }
   }
   function askStudy() {
@@ -200,7 +226,7 @@
     C.on = v; try { localStorage.setItem("calmOn", v ? "1" : "0"); } catch (_) {}
     toggleBtn();
     if (!silent && hasDb()) db.from("user_settings").upsert({ user_id: currentUser.id, calm_on: v, updated_at: new Date().toISOString() }, { onConflict: "user_id" }).then(({ error }) => { if (error) toast("沉靜模式同步失敗：" + error.message); });
-    if (!v) { C.plan = null; render(); return; }
+    if (!v) { C.plan = null; unembed(true); render(); return; }
     C.mini = false; render(); await start();
   }
   async function start() {
@@ -251,6 +277,12 @@
   .c-tools{position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
   .c-tbox{width:min(520px,100%);background:#151a2c;color:#efe9d6;border-radius:20px 20px 0 0;padding:16px 16px 22px;display:flex;flex-direction:column;gap:10px}
   .c-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.c-tgrid button{border-radius:14px!important;text-align:left}
+  #calm-panel{position:fixed;inset:0;z-index:9550;display:flex;flex-direction:column;color:inherit}
+  #calm-panel .cp-head{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:10px 12px;background:#0c1128;color:#efe9d6;position:sticky;top:0}
+  #calm-panel .cp-head b{text-align:center;font-weight:600}#calm-panel .cp-head button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f2ecd8;border-radius:20px;padding:7px 14px;font:14px inherit;cursor:pointer}
+  #calm-panel .cp-ok{background:#f4d58d!important;color:#2a2210!important;border-color:#f4d58d!important;font-weight:600}
+  #calm-panel .cp-body{flex:1;overflow:auto;padding:12px 10px 90px;-webkit-overflow-scrolling:touch}#calm-panel .cp-body>.page{display:block!important}
+  body.calm-panel-open .bottom-nav,body.calm-panel-open nav.bottom-nav{display:none!important}
   #calm-pill{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9400;display:flex;gap:6px;background:rgba(12,16,34,.92);padding:6px;border-radius:30px;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:calc(100vw - 24px)}
   #calm-pill button{padding:8px 14px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
   `;
