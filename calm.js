@@ -202,10 +202,10 @@
     w.innerHTML = `<div class="sy-lamp"><div class="sy-orb"><i></i></div>
       <div class="sy-ts">${pic("tangsan", 64)}</div>
       <p class="sy-lline" id="sy-lline"></p>
-      <div class="sy-lui" id="sy-lui"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}・${t.mode === "down" ? "倒計時" : "正計時"}</p><p class="sy-clock" id="sy-fclk">--:--</p>
-        <div class="sy-acts" style="justify-content:center"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">出關</button>${amb() ? `<button type="button" class="sy-btn" data-c="snd">${sndOn ? "🔉 聲音開" : "🔈 聲音關"}</button>` : ""}</div>
+      <div class="sy-lclk"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}・${t.mode === "down" ? "倒計時" : "正計時"}</p><p class="sy-clock" id="sy-fclk">--:--</p></div>
+      <div class="sy-lui" id="sy-lui"><div class="sy-acts" style="justify-content:center"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">出關</button>${amb() ? `<button type="button" class="sy-btn" data-c="snd">${sndOn ? "🔉 聲音開" : "🔈 聲音關"}</button>` : ""}</div>
         <button type="button" class="sy-link" data-v="" style="align-self:center">離開這盞燈（計時繼續）</button></div>
-      <p class="sy-tap">碰一下螢幕看時間</p></div>`;
+      <p class="sy-tap">碰一下螢幕顯示按鈕</p></div>`;
     if (sndOn) try { amb().start(); } catch (_) {}
     showUi(); focusTick();
   }
@@ -405,7 +405,7 @@
   .sy-lline{position:absolute;left:0;right:0;bottom:24%;text-align:center;font:16px/1.8 "Noto Serif TC",serif;letter-spacing:.15em;color:#efe6cf;opacity:0;margin:0;padding:0 28px}
   .sy-lline.show{animation:syLine 11s ease forwards}@keyframes syLine{0%{opacity:0}20%{opacity:.85}75%{opacity:.85}100%{opacity:0}}
   .sy-lui{position:absolute;left:0;right:0;bottom:8%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.sy-lui.on{opacity:1;pointer-events:auto}
-  .sy-lui .sy-clock{font-size:44px}
+  .sy-lclk{position:absolute;left:0;right:0;top:12%;text-align:center}.sy-lclk .sy-clock{font-size:46px;opacity:.85}
   .sy-tap{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:11.5px;color:#5c5240;margin:0;letter-spacing:.2em}
   .sy-open{font:22px "Noto Serif TC",serif;letter-spacing:.5em;color:#efe6cf;animation:syIn 1.2s ease}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
