@@ -322,7 +322,7 @@
     loadWeather(); loadWorld(); loadVow();
   })(0);
   setInterval(() => { if (on()) { loadVow(); if (W.world && X() && X().d && X().d.stats.today !== W.world.today) { W.world = null; loadWorld(); } } }, 10 * 60e3);
-  window.DouluoCalm = { night: nightRitual, room: () => enterRoom(true), scene, _w: W };
+  window.DouluoCalm = { night: nightRitual, room: () => enterRoom(true), scene, _w: W, amb: { start: ambientStart, stop: ambientStop, set: setSound, on: () => A.on } };
 
   const st = document.createElement("style");
   st.textContent = `

@@ -66,6 +66,7 @@
     const o = document.getElementById("calm-ov");
     if (!C.on) { if (o) o.remove(); document.body.classList.remove("calm-lock"); return; }
     document.body.classList.add("calm-lock"); const w = shell();
+    const ov = document.getElementById("calm-ov"); if (ov) ov.style.setProperty("--lit", C.r && C.r.steps.length ? (C.r.steps.filter(x => x.done && !x.skip).length / C.r.steps.length).toFixed(3) : "0");
     if (C.msg) { w.innerHTML = `<div class="sy-center">${panel("【武魂系統】", `${C.who ? `<div class="sy-who">${pic(C.who, 64)}<small>${C.who === "master" ? "大師" : C.who === "tangsan" ? "唐三" : ""}</small></div>` : ""}<p class="sy-type">${C.msg}</p>`, "sy-pop")}</div>`; return; }
     if (C.plan) return renderPlan(w);
     if (!C.r) { w.innerHTML = `${hud()}<div class="sy-center">${panel("【武魂系統】", `<p class="sy-type">魂力感應中……</p>`)}</div>`; return; }
@@ -108,6 +109,7 @@
   const V = {};
   const VT = { checkin: "日常功課", focus: "閉關修煉", progress: "推甄之路", tasks: "學院任務", wrong: "心魔（弱點）", quiz: "大師考核", dash: "魂力面板" };
   async function renderView(w) {
+    if (C.view === "focus" && timer()) return lamp(w);
     const k = C.view, back = `<button type="button" class="sy-back" data-v="">← 回到修煉</button>`;
     w.innerHTML = `${hud()}<div class="sy-center">${panel(`【${VT[k]}】`, `<p class="sy-dim">讀取中……</p>`, "sy-wide")}</div>${dock()}`;
     let body = "";
@@ -191,16 +193,46 @@
     }
   };
   const timer = () => { try { return typeof focusTimer !== "undefined" ? focusTimer : null; } catch (_) { return null; } };
+  /* ---------- 閉關：只剩一盞燈 ---------- */
+  const L = { hideAt: 0, nextLine: 0, start: 0 };
+  const amb = () => (window.DouluoCalm && window.DouluoCalm.amb) || null;
+  function lamp(w) {
+    const t = timer(); L.start = Date.now(); L.nextLine = Date.now() + 20 * 60e3;
+    const sndOn = amb() && amb().on();
+    w.innerHTML = `<div class="sy-lamp"><div class="sy-orb"><i></i></div>
+      <div class="sy-ts">${pic("tangsan", 64)}</div>
+      <p class="sy-lline" id="sy-lline"></p>
+      <div class="sy-lui" id="sy-lui"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}・${t.mode === "down" ? "倒計時" : "正計時"}</p><p class="sy-clock" id="sy-fclk">--:--</p>
+        <div class="sy-acts" style="justify-content:center"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">出關</button>${amb() ? `<button type="button" class="sy-btn" data-c="snd">${sndOn ? "🔉 聲音開" : "🔈 聲音關"}</button>` : ""}</div>
+        <button type="button" class="sy-link" data-v="" style="align-self:center">離開這盞燈（計時繼續）</button></div>
+      <p class="sy-tap">碰一下螢幕看時間</p></div>`;
+    if (sndOn) try { amb().start(); } catch (_) {}
+    showUi(); focusTick();
+  }
+  function showUi() { const u = document.getElementById("sy-lui"); if (!u) return; u.classList.add("on"); L.hideAt = Date.now() + 3000; }
+  const LINES = ["唐三：「別急。」", "唐三：「有雜念，就看著它走過去。」", "唐三：「我還在這裡。」", "燈芯輕輕跳了一下。", "魂力從丹田緩緩升起。", "呼吸變得很長、很慢。", "遠處傳來學院的鐘聲。", "唐三：「回到眼前這一頁就好。」"];
   function focusTick() {
+    const lampOn = !!document.querySelector("#calm-ov .sy-lamp");
+    if (lampOn) { const t = timer();
+      if (!t) { const w = shell(); w.innerHTML = `<div class="sy-lamp"><p class="sy-open">你睜開眼。</p></div>`; try { amb() && amb().stop(); } catch (_) {} setTimeout(() => { if (C.view === "focus") { C.view = null; render(); } }, 2600); return; }
+      const u = document.getElementById("sy-lui"); if (u && Date.now() > L.hideAt) u.classList.remove("on");
+      let ms0 = 0; try { ms0 = focusElapsedMs(t); } catch (_) {}
+      const o = document.querySelector("#calm-ov .sy-orb"); if (o) o.style.setProperty("--lv", Math.min(1, ms0 / (90 * 60000)).toFixed(3));
+      document.querySelector("#calm-ov .sy-lamp").classList.toggle("paused", t.status !== "running");
+      if (t.status === "running" && Date.now() >= L.nextLine) { L.nextLine = Date.now() + (18 + Math.random() * 6) * 60e3; const ln = document.getElementById("sy-lline"); if (ln) { ln.textContent = pick(LINES); ln.classList.remove("show"); void ln.offsetWidth; ln.classList.add("show"); } }
+    }
+    focusTick0();
+  }
+  function focusTick0() {
     if (C.view !== "focus" || !document.getElementById("sy-fclk")) return; const t = timer();
-    if (!t) { renderView(shell()); return; }
+    if (!t) { if (!document.querySelector("#calm-ov .sy-lamp")) renderView(shell()); return; }
     let ms = 0; try { ms = focusElapsedMs(t); } catch (_) {}
     const show = t.mode === "down" ? Math.max(0, t.plannedMinutes * 60000 - ms) : ms, sec = Math.floor(show / 1000);
     document.getElementById("sy-fclk").textContent = `${Math.floor(sec / 3600) ? Math.floor(sec / 3600) + ":" : ""}${String(Math.floor(sec / 60) % 60).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
     const bar = document.getElementById("sy-fbar"); if (bar && t.mode === "down") bar.style.width = Math.min(100, ms / (t.plannedMinutes * 600)) + "%";
     const pb = document.getElementById("sy-fp"); if (pb) pb.textContent = t.status === "running" ? "暫停" : "繼續";
-    setTimeout(focusTick, 1000);
   }
+  setInterval(() => { if (C.on && C.view === "focus") focusTick(); }, 1000);
 
   /* ---------- 完成任務 → 考核 → 下一個 ---------- */
   function say(html, ms) { C.msg = html; render(); return new Promise(ok => setTimeout(ok, ms)); }
@@ -229,7 +261,8 @@
 
   async function onClick(e) {
     const t = e.target; if (!t || !t.closest) return;
-    const vb = t.closest("[data-v]"); if (vb) { C.view = vb.dataset.v || null; return C.view ? renderView(shell()) : render(); }
+    if (t.closest(".sy-lamp") && !t.closest("button")) return showUi();
+    const vb = t.closest("[data-v]"); if (vb) { if (document.querySelector("#calm-ov .sy-lamp")) try { amb() && amb().stop(); } catch (_) {} C.view = vb.dataset.v || null; return C.view ? renderView(shell()) : render(); }
     const qn = t.closest("[data-qn]"); if (qn && window.PopQuiz) return window.PopQuiz.self(Number(qn.dataset.qn));
     const fmo = t.closest("[data-fmode]"); if (fmo) { fmo.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === fmo)); const d = document.querySelector("#calm-ov .sy-dmin"); if (d) d.style.display = fmo.dataset.fmode === "up" ? "none" : ""; return; }
     const fm = t.closest("[data-fm]"); if (fm) { fm.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === fm)); return; }
@@ -272,6 +305,7 @@
     }
     if (a === "fpause") { const tm = timer(); try { if (tm && tm.status === "running") pauseFocus(); else resumeFocus(); } catch (_) {} return; }
     if (a === "fend") { try { finishFocus("manual"); } catch (_) {} return; }
+    if (a === "snd") { const A2 = amb(); if (A2) { A2.set(!A2.on()); b.textContent = A2.on() ? "🔉 聲音開" : "🔈 聲音關"; showUi(); } return; }
     if (a === "froom") { try { window.DouluoCalm.room(); } catch (_) {} return; }
   }
   async function onChange(e) {
@@ -320,7 +354,7 @@
   st.textContent = `
   body.calm-lock{overflow:hidden}body.calm-lock .ft,body.calm-lock .ft-mini,body.calm-lock #dl-float,body.calm-lock .dl-bubble{display:none!important}
   #calm-ov{--cy:#f4c96b;--cy2:rgba(244,201,107,.38);position:fixed;inset:0;z-index:9500;background:radial-gradient(ellipse at 50% 25%,#1d1640 0%,#0b0a1f 55%,#040309 100%);color:#efe6cf;font-family:"Noto Sans TC",system-ui,sans-serif;overflow:hidden}
-  .sy-grid{position:absolute;inset:0;background-image:radial-gradient(circle at 50% 42%,transparent 118px,rgba(241,196,15,.10) 119px,transparent 121px),radial-gradient(circle at 50% 42%,transparent 170px,rgba(155,89,182,.10) 171px,transparent 173px),radial-gradient(circle at 50% 42%,transparent 226px,rgba(231,76,60,.08) 227px,transparent 229px),radial-gradient(1.5px 1.5px at 20% 30%,rgba(216,255,156,.5),transparent),radial-gradient(1.5px 1.5px at 75% 65%,rgba(216,255,156,.4),transparent),radial-gradient(1px 1px at 40% 80%,rgba(216,255,156,.4),transparent);background-size:auto;animation:syRings 40s linear infinite;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);pointer-events:none}
+  .sy-grid{position:absolute;inset:0;background-image:radial-gradient(circle at 50% 42%,transparent 118px,rgba(241,196,15,.10) 119px,transparent 121px),radial-gradient(circle at 50% 42%,transparent 170px,rgba(155,89,182,.10) 171px,transparent 173px),radial-gradient(circle at 50% 42%,transparent 226px,rgba(231,76,60,.08) 227px,transparent 229px),radial-gradient(1.5px 1.5px at 20% 30%,rgba(216,255,156,.5),transparent),radial-gradient(1.5px 1.5px at 75% 65%,rgba(216,255,156,.4),transparent),radial-gradient(1px 1px at 40% 80%,rgba(216,255,156,.4),transparent);background-size:auto;opacity:calc(.22 + var(--lit, 0) * .78);filter:brightness(calc(.7 + var(--lit, 0) * 1.6)) saturate(calc(.6 + var(--lit, 0)));transition:opacity 3s,filter 3s;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);pointer-events:none}
   .sy-scan{position:absolute;inset:auto 0 0 0;height:40%;background:radial-gradient(ellipse at 50% 100%,rgba(60,160,110,.16),transparent 70%);pointer-events:none}@keyframes syRings{50%{opacity:.6}}
   .sy-wrap{position:relative;height:100%;display:flex;flex-direction:column;overflow:auto}
   .sy-hud{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px 18px 6px;font-size:12.5px;letter-spacing:.08em;color:#d9c79a}.sy-hud small{grid-column:1/3;opacity:.7}
@@ -361,6 +395,19 @@
   .sy-ring{width:100%;height:4px;background:rgba(244,201,107,.15)}.sy-ring i{display:block;height:100%;width:0;background:var(--cy);box-shadow:0 0 10px var(--cy);transition:width 1s linear}
   .sy-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sy-stat{border:1px solid rgba(244,201,107,.2);padding:10px;display:flex;flex-direction:column;gap:2px}.sy-stat small{color:#c3ae85;font-size:12px}.sy-stat b{font-size:22px;color:#fff8e6}.sy-stat em{font-style:normal;font-size:11.5px;color:#8c7b5a}
   .sy-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:130px;align-items:end}.sy-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}.sy-bars i{width:70%;background:linear-gradient(180deg,var(--cy),rgba(244,201,107,.25));min-height:2px}.sy-bars small{font-size:10.5px;color:#f1e2bd}.sy-bars em{font-style:normal;font-size:10px;color:#8c7b5a}
+  .sy-lamp{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:radial-gradient(circle at 50% 45%,rgba(20,14,40,.2),rgba(2,2,6,.92) 70%)}
+  .sy-orb{--lv:0;position:relative;width:180px;height:180px;display:grid;place-items:center}
+  .sy-orb::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(244,201,107,calc(.25 + var(--lv)*.6));box-shadow:0 0 calc(10px + var(--lv)*40px) rgba(244,201,107,.5);animation:syBreath 8s ease-in-out infinite}
+  .sy-orb i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff6d8,#f4c96b 60%,transparent 70%);box-shadow:0 0 calc(20px + var(--lv)*60px) calc(4px + var(--lv)*14px) rgba(244,201,107,.55);animation:syBreath 8s ease-in-out infinite}
+  @keyframes syBreath{0%,100%{transform:scale(.88);opacity:.75}50%{transform:scale(1.08);opacity:1}}
+  .sy-lamp.paused .sy-orb{filter:grayscale(.8) brightness(.5)}.sy-lamp.paused .sy-orb::before,.sy-lamp.paused .sy-orb i{animation-play-state:paused}
+  .sy-ts{position:absolute;right:18px;bottom:22px;opacity:.28;filter:grayscale(1) brightness(.55) contrast(1.2);animation:syBreath 10s ease-in-out infinite}
+  .sy-lline{position:absolute;left:0;right:0;bottom:24%;text-align:center;font:16px/1.8 "Noto Serif TC",serif;letter-spacing:.15em;color:#efe6cf;opacity:0;margin:0;padding:0 28px}
+  .sy-lline.show{animation:syLine 11s ease forwards}@keyframes syLine{0%{opacity:0}20%{opacity:.85}75%{opacity:.85}100%{opacity:0}}
+  .sy-lui{position:absolute;left:0;right:0;bottom:8%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.sy-lui.on{opacity:1;pointer-events:auto}
+  .sy-lui .sy-clock{font-size:44px}
+  .sy-tap{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:11.5px;color:#5c5240;margin:0;letter-spacing:.2em}
+  .sy-open{font:22px "Noto Serif TC",serif;letter-spacing:.5em;color:#efe6cf;animation:syIn 1.2s ease}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
   .sy-hunt{color:#9fe0a8!important;opacity:1!important}
   .sy-who{display:flex;flex-direction:column;align-items:center;gap:4px}.sy-who small{color:#d9c79a;font-size:12.5px}.sy-who.sm{flex-direction:row;gap:10px;align-items:center;justify-content:flex-start;padding-bottom:6px;border-bottom:1px dashed rgba(244,201,107,.18)}.sy-who.sm small{font-size:13px;line-height:1.5}
