@@ -57,7 +57,7 @@
     const ppl = people ? `
       <circle cx="160" cy="520" r="${70 + lv * 60}" fill="url(#csAura)" opacity="${.25 + lv * .6}" class="cs-aura"/>
       <circle cx="252" cy="524" r="70" fill="url(#csAuraB)" opacity=".35" class="cs-aura"/>
-      ${rings(252, 555, .8, tsR, "ts", "back")}${person(252, 555, .8, "ts", fill)}${rings(252, 555, .8, tsR, "ts", "front")}
+      ${rings(252, 555, .8, tsR, "ts", "back")}${o.tsImg ? `<g class="cs-tsimg"><image href="${o.tsImg}" x="197" y="440" width="110" height="128" preserveAspectRatio="xMidYMin slice" mask="url(#csFade)"/></g>` : person(252, 555, .8, "ts", fill)}${rings(252, 555, .8, tsR, "ts", "front")}
       ${rings(160, 552, .95, me, "me", "back")}${person(160, 552, .95, "me", fill)}${rings(160, 552, .95, me, "me", "front")}` : "";
     return `<div class="cs-wrap" style="--lv:${lv.toFixed(3)}"><svg class="cs-svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="csSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S[0]}"/><stop offset=".45" stop-color="${S[1]}"/><stop offset=".75" stop-color="${S[2]}"/><stop offset="1" stop-color="${S[3]}"/></linearGradient>
@@ -65,6 +65,7 @@
         <radialGradient id="csAura"><stop offset="0" stop-color="#fff2c0" stop-opacity=".9"/><stop offset=".4" stop-color="#f4c96b" stop-opacity=".45"/><stop offset="1" stop-color="#f4c96b" stop-opacity="0"/></radialGradient>
         <radialGradient id="csAuraB"><stop offset="0" stop-color="#bfe9ff" stop-opacity=".7"/><stop offset="1" stop-color="#5fb0ff" stop-opacity="0"/></radialGradient>
         <linearGradient id="csBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f7ff" stop-opacity=".5"/><stop offset="1" stop-color="#d9f7ff" stop-opacity="0"/></linearGradient>
+        <radialGradient id="csFadeG" cx=".5" cy=".4" r=".5"><stop offset=".35" stop-color="#fff"/><stop offset=".75" stop-color="#555"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="csFade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#csFadeG)"/></mask>
         <filter id="csGlow" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       <rect width="400" height="700" fill="url(#csSky)"/>${stars}${forestOn ? "" : orb}
       ${forestOn ? forest() : academy(p)}
@@ -77,7 +78,7 @@
   .cs-wrap{position:absolute;inset:0;overflow:hidden}.cs-svg{position:absolute;inset:0;width:100%;height:100%}
   .cs-tw{animation:csTw var(--d) ease-in-out infinite}@keyframes csTw{50%{opacity:.15}}
   .cs-mist{animation:csMist 26s ease-in-out infinite alternate}@keyframes csMist{to{transform:translateX(30px)}}
-  .cs-ring{animation:csRing var(--d) ease-in-out var(--dl) infinite;transform-box:fill-box;transform-origin:center}.cs-ring.ts{opacity:.45}
+  .cs-ring{animation:csRing var(--d) ease-in-out var(--dl) infinite;transform-box:fill-box;transform-origin:center}.cs-ring.ts{opacity:.6}.cs-tsimg{animation:csBreath 8s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}.paused .cs-tsimg{animation-play-state:paused}
   .cs-ring.me path{opacity:calc(.45 + var(--lv)*.55)}
   @keyframes csRing{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
   .cs-aura{animation:csBreath 8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes csBreath{50%{transform:scale(1.08)}}

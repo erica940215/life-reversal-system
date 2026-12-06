@@ -55,7 +55,8 @@
   function bg(lv, key) {
     const o = document.getElementById("calm-ov"); if (!o || !window.CalmScene) return; const b = o.querySelector(".sy-bg");
     const k = key || `${place()}|${window.CalmScene.period()}|${myRings().join()}|${(lv || 0).toFixed(1)}`; if (b.dataset.k === k) return; b.dataset.k = k;
-    b.innerHTML = window.CalmScene.html({ place: place(), period: window.CalmScene.period(), rings: myRings(), lv: lv || 0 });
+    const x = dl(), god = x && x.d && x.d.level >= 71;
+    b.innerHTML = window.CalmScene.html({ place: place(), period: window.CalmScene.period(), rings: myRings(), lv: lv || 0, tsImg: god ? "img/douluo/tangsan_god.jpg" : "img/douluo/tangsan.jpg" });
   }
   const hud = () => {
     const n = C.r ? C.r.steps.length : 0, d = C.r ? C.r.steps.filter(s => s.done && !s.skip).length : 0;
@@ -425,13 +426,13 @@
   @keyframes syBreath{0%,100%{transform:scale(.88);opacity:.75}50%{transform:scale(1.08);opacity:1}}
   .sy-lamp.paused .sy-orb{filter:grayscale(.8) brightness(.5)}.sy-lamp.paused .sy-orb::before,.sy-lamp.paused .sy-orb i{animation-play-state:paused}
   .sy-ts{position:absolute;right:18px;bottom:22px;opacity:.28;filter:grayscale(1) brightness(.55) contrast(1.2);animation:syBreath 10s ease-in-out infinite}
-  .sy-lline{position:absolute;left:16px;right:16px;bottom:30%;text-align:center;font:15.5px/1.8 "Noto Serif TC",serif;letter-spacing:.12em;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.45);border-radius:4px;text-shadow:0 1px 4px #000}
+  .sy-lline{position:absolute;left:16px;right:16px;top:24%;text-align:center;font:15.5px/1.8 "Noto Serif TC",serif;letter-spacing:.12em;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.45);border-radius:4px;text-shadow:0 1px 4px #000}
   .sy-lline.show{animation:syLine 11s ease forwards}@keyframes syLine{0%{opacity:0}20%{opacity:.85}75%{opacity:.85}100%{opacity:0}}
   .sy-lui{position:absolute;left:0;right:0;bottom:6%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.sy-lui.on{opacity:1;pointer-events:auto}
   .sy-lclk{position:absolute;left:0;right:0;top:7%;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.8)}.sy-lclk .sy-clock{font-size:46px;opacity:.92}.sy-lclk .sy-dim{color:#fff1d2}
   .sy-tap{position:absolute;bottom:2%;left:0;right:0;text-align:center;font-size:11.5px;color:rgba(255,240,210,.35);margin:0;letter-spacing:.2em}
   .sy-open{font:22px "Noto Serif TC",serif;letter-spacing:.5em;color:#efe6cf;animation:syIn 1.2s ease}
-  .sy-sub{position:absolute;left:16px;right:16px;bottom:150px;z-index:3;text-align:center;font:15px/1.8 "Noto Serif TC",serif;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.55);border-radius:4px;pointer-events:none}.sy-sub.show{animation:syLine 9s ease forwards}
+  .sy-sub{position:absolute;left:16px;right:16px;top:22%;z-index:3;text-align:center;font:15px/1.8 "Noto Serif TC",serif;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.55);border-radius:4px;pointer-events:none}.sy-sub.show{animation:syLine 9s ease forwards}
   .sy-sp{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#f4c96b;margin-bottom:2px}.sy-sp img,.sy-sp .dl-emo{width:30px!important;height:30px!important;border-radius:50%;font-size:16px}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
   .sy-hunt{color:#9fe0a8!important;opacity:1!important}
