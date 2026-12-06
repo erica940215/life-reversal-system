@@ -226,7 +226,7 @@
       let ms0 = 0; try { ms0 = focusElapsedMs(t); } catch (_) {}
       const lv = Math.min(1, ms0 / (90 * 60000)); bg(lv, `lamp|${place()}|${window.CalmScene ? window.CalmScene.period() : ""}|${myRings().join()}|${lv.toFixed(2)}`);
       document.getElementById("calm-ov").classList.toggle("paused", t.status !== "running");
-      if (t.status === "running" && Date.now() >= L.nextLine) { L.nextLine = Date.now() + (18 + Math.random() * 6) * 60e3; const ln = document.getElementById("sy-lline"); if (ln) { ln.textContent = pick(LINES); ln.classList.remove("show"); void ln.offsetWidth; ln.classList.add("show"); } }
+      if (t.status === "running" && Date.now() >= L.nextLine) { L.nextLine = Date.now() + (18 + Math.random() * 6) * 60e3; const ln = document.getElementById("sy-lline"); if (ln) { ln.innerHTML = (l => { const m = /^(唐三)：「(.+)」$/.exec(l); return m ? `<span class="sy-sp">${pic("tangsan", 30)}<b>唐三</b></span>${esc(m[2])}` : esc(l); })(pick(LINES)); ln.classList.remove("show"); void ln.offsetWidth; ln.classList.add("show"); } }
     }
     focusTick0();
   }
@@ -355,11 +355,25 @@
   })(0);
   setInterval(() => { if (C.on && C.r && C.r.day !== today()) { C.r = null; C.view = null; start(); } }, 60e3);
   setInterval(() => { toggleBtn(); const h = document.querySelector("#calm-ov .sy-hud span:nth-child(2)"); if (h) h.textContent = `${md(today())}・${clock()}`; }, 15000);
+  /* 斗羅的對話泡泡（唐三・一起修煉中、夥伴關心）→ 在系統裡變成場景字幕 */
+  function sub(html, ms) {
+    const o = document.getElementById("calm-ov"); if (!o) return;
+    let ln = o.querySelector(".sy-lamp #sy-lline");
+    if (!ln) { ln = o.querySelector(".sy-sub") || Object.assign(document.createElement("p"), { className: "sy-sub" }); o.appendChild(ln); }
+    ln.innerHTML = html; ln.classList.remove("show"); void ln.offsetWidth; ln.classList.add("show");
+    if (ms) L.nextLine = Math.max(L.nextLine, Date.now() + 8 * 60e3);
+  }
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if (!C.on || !n.classList || !n.classList.contains("dl-bubble")) return;
+    const img = n.querySelector("img, .dl-emo"), who = (n.querySelector("small") || {}).textContent || "唐三", txt = (n.querySelector("p") || {}).textContent || "";
+    const body = txt.replace(who, "").trim(); n.remove(); if (!body) return;
+    sub(`<span class="sy-sp">${img ? img.outerHTML : ""}<b>${esc(who)}</b></span>${esc(body)}`, 1);
+  }))).observe(document.body, { childList: true });
   window.Calm = { on: () => C.on, set: setOn, _c: C };
 
   const st = document.createElement("style");
   st.textContent = `
-  body.calm-lock{overflow:hidden}body.calm-lock .ft,body.calm-lock .ft-mini,body.calm-lock #dl-float,body.calm-lock .dl-bubble{display:none!important}
+  body.calm-lock{overflow:hidden}body.calm-lock .ft,body.calm-lock .ft-mini,body.calm-lock #dl-float{display:none!important}
   #calm-ov{--cy:#f4c96b;--cy2:rgba(244,201,107,.38);position:fixed;inset:0;z-index:9500;background:radial-gradient(ellipse at 50% 25%,#1d1640 0%,#0b0a1f 55%,#040309 100%);color:#efe6cf;font-family:"Noto Sans TC",system-ui,sans-serif;overflow:hidden}
   .sy-grid{position:absolute;inset:0;background-image:radial-gradient(circle at 50% 42%,transparent 118px,rgba(241,196,15,.10) 119px,transparent 121px),radial-gradient(circle at 50% 42%,transparent 170px,rgba(155,89,182,.10) 171px,transparent 173px),radial-gradient(circle at 50% 42%,transparent 226px,rgba(231,76,60,.08) 227px,transparent 229px),radial-gradient(1.5px 1.5px at 20% 30%,rgba(216,255,156,.5),transparent),radial-gradient(1.5px 1.5px at 75% 65%,rgba(216,255,156,.4),transparent),radial-gradient(1px 1px at 40% 80%,rgba(216,255,156,.4),transparent);background-size:auto;opacity:calc(.22 + var(--lit, 0) * .78);filter:brightness(calc(.7 + var(--lit, 0) * 1.6)) saturate(calc(.6 + var(--lit, 0)));transition:opacity 3s,filter 3s;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);pointer-events:none}
   .sy-scan{position:absolute;inset:auto 0 0 0;height:40%;background:radial-gradient(ellipse at 50% 100%,rgba(60,160,110,.16),transparent 70%);pointer-events:none}@keyframes syRings{50%{opacity:.6}}
@@ -417,6 +431,8 @@
   .sy-lclk{position:absolute;left:0;right:0;top:7%;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.8)}.sy-lclk .sy-clock{font-size:46px;opacity:.92}.sy-lclk .sy-dim{color:#fff1d2}
   .sy-tap{position:absolute;bottom:2%;left:0;right:0;text-align:center;font-size:11.5px;color:rgba(255,240,210,.35);margin:0;letter-spacing:.2em}
   .sy-open{font:22px "Noto Serif TC",serif;letter-spacing:.5em;color:#efe6cf;animation:syIn 1.2s ease}
+  .sy-sub{position:absolute;left:16px;right:16px;bottom:150px;z-index:3;text-align:center;font:15px/1.8 "Noto Serif TC",serif;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.55);border-radius:4px;pointer-events:none}.sy-sub.show{animation:syLine 9s ease forwards}
+  .sy-sp{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#f4c96b;margin-bottom:2px}.sy-sp img,.sy-sp .dl-emo{width:30px!important;height:30px!important;border-radius:50%;font-size:16px}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
   .sy-hunt{color:#9fe0a8!important;opacity:1!important}
   .sy-who{display:flex;flex-direction:column;align-items:center;gap:4px}.sy-who small{color:#d9c79a;font-size:12.5px}.sy-who.sm{flex-direction:row;gap:10px;align-items:center;justify-content:flex-start;padding-bottom:6px;border-bottom:1px dashed rgba(244,201,107,.18)}.sy-who.sm small{font-size:13px;line-height:1.5}
