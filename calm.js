@@ -46,9 +46,16 @@
   /* ---------- 系統外框 ---------- */
   function shell() {
     let o = document.getElementById("calm-ov");
-    if (!o) { o = document.createElement("div"); o.id = "calm-ov"; o.innerHTML = `<div class="sy-grid"></div><div class="sy-scan"></div><div class="sy-wrap"></div>`; document.body.appendChild(o);
+    if (!o) { o = document.createElement("div"); o.id = "calm-ov"; o.innerHTML = `<div class="sy-bg"></div><div class="sy-dim-l"></div><div class="sy-wrap"></div>`; document.body.appendChild(o);
       o.addEventListener("click", onClick); o.addEventListener("change", onChange); o.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "sy-vow") onClick({ target: o.querySelector("[data-c=vow]") }); }); }
     return o.querySelector(".sy-wrap");
+  }
+  function myRings() { const x = dl(), TI = (x && x.TIER) || []; return x && x.d ? (x.d.state.rings || []).map(r => (TI[r.tier] || {}).c || "#f1c40f") : []; }
+  const place = () => { const x = dl(); return x && x.d && x.d.state.hunt ? "forest" : "academy"; };
+  function bg(lv, key) {
+    const o = document.getElementById("calm-ov"); if (!o || !window.CalmScene) return; const b = o.querySelector(".sy-bg");
+    const k = key || `${place()}|${window.CalmScene.period()}|${myRings().join()}|${(lv || 0).toFixed(1)}`; if (b.dataset.k === k) return; b.dataset.k = k;
+    b.innerHTML = window.CalmScene.html({ place: place(), period: window.CalmScene.period(), rings: myRings(), lv: lv || 0 });
   }
   const hud = () => {
     const n = C.r ? C.r.steps.length : 0, d = C.r ? C.r.steps.filter(s => s.done && !s.skip).length : 0;
@@ -66,7 +73,7 @@
     const o = document.getElementById("calm-ov");
     if (!C.on) { if (o) o.remove(); document.body.classList.remove("calm-lock"); return; }
     document.body.classList.add("calm-lock"); const w = shell();
-    const ov = document.getElementById("calm-ov"); if (ov) ov.style.setProperty("--lit", C.r && C.r.steps.length ? (C.r.steps.filter(x => x.done && !x.skip).length / C.r.steps.length).toFixed(3) : "0");
+    const lit = C.r && C.r.steps.length ? C.r.steps.filter(x => x.done && !x.skip).length / C.r.steps.length : 0; bg(lit); document.getElementById("calm-ov").classList.remove("lamp");
     if (C.msg) { w.innerHTML = `<div class="sy-center">${panel("【武魂系統】", `${C.who ? `<div class="sy-who">${pic(C.who, 64)}<small>${C.who === "master" ? "大師" : C.who === "tangsan" ? "唐三" : ""}</small></div>` : ""}<p class="sy-type">${C.msg}</p>`, "sy-pop")}</div>`; return; }
     if (C.plan) return renderPlan(w);
     if (!C.r) { w.innerHTML = `${hud()}<div class="sy-center">${panel("【武魂系統】", `<p class="sy-type">魂力感應中……</p>`)}</div>`; return; }
@@ -199,8 +206,8 @@
   function lamp(w) {
     const t = timer(); L.start = Date.now(); L.nextLine = Date.now() + 20 * 60e3;
     const sndOn = amb() && amb().on();
-    w.innerHTML = `<div class="sy-lamp"><div class="sy-orb"><i></i></div>
-      <div class="sy-ts">${pic("tangsan", 64)}</div>
+    document.getElementById("calm-ov").classList.add("lamp"); bg(0, "lamp-init");
+    w.innerHTML = `<div class="sy-lamp">
       <p class="sy-lline" id="sy-lline"></p>
       <div class="sy-lclk"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}・${t.mode === "down" ? "倒計時" : "正計時"}</p><p class="sy-clock" id="sy-fclk">--:--</p></div>
       <div class="sy-lui" id="sy-lui"><div class="sy-acts" style="justify-content:center"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">出關</button>${amb() ? `<button type="button" class="sy-btn" data-c="snd">${sndOn ? "🔉 聲音開" : "🔈 聲音關"}</button>` : ""}</div>
@@ -210,15 +217,15 @@
     showUi(); focusTick();
   }
   function showUi() { const u = document.getElementById("sy-lui"); if (!u) return; u.classList.add("on"); L.hideAt = Date.now() + 3000; }
-  const LINES = ["唐三：「別急。」", "唐三：「有雜念，就看著它走過去。」", "唐三：「我還在這裡。」", "燈芯輕輕跳了一下。", "魂力從丹田緩緩升起。", "呼吸變得很長、很慢。", "遠處傳來學院的鐘聲。", "唐三：「回到眼前這一頁就好。」"];
+  const LINES = ["唐三：「別急。」", "唐三：「有雜念，就看著它走過去。」", "唐三：「我還在這裡。」", "風從修煉場吹過去。", "魂力從丹田緩緩升起，魂環亮了一點。", "呼吸變得很長、很慢。", "遠處傳來學院的鐘聲。", "唐三：「回到眼前這一頁就好。」", "小舞在遠處偷看你們，又跑走了。", "大師站在廊下，看了你一眼，點點頭。"];
   function focusTick() {
     const lampOn = !!document.querySelector("#calm-ov .sy-lamp");
     if (lampOn) { const t = timer();
-      if (!t) { const w = shell(); w.innerHTML = `<div class="sy-lamp"><p class="sy-open">你睜開眼。</p></div>`; try { amb() && amb().stop(); } catch (_) {} setTimeout(() => { if (C.view === "focus") { C.view = null; render(); } }, 2600); return; }
+      if (!t) { const w = shell(); document.getElementById("calm-ov").classList.remove("paused"); w.innerHTML = `<div class="sy-lamp"><p class="sy-open">你睜開眼。</p></div>`; try { amb() && amb().stop(); } catch (_) {} setTimeout(() => { if (C.view === "focus") { C.view = null; render(); } }, 2600); return; }
       const u = document.getElementById("sy-lui"); if (u && Date.now() > L.hideAt) u.classList.remove("on");
       let ms0 = 0; try { ms0 = focusElapsedMs(t); } catch (_) {}
-      const o = document.querySelector("#calm-ov .sy-orb"); if (o) o.style.setProperty("--lv", Math.min(1, ms0 / (90 * 60000)).toFixed(3));
-      document.querySelector("#calm-ov .sy-lamp").classList.toggle("paused", t.status !== "running");
+      const lv = Math.min(1, ms0 / (90 * 60000)); bg(lv, `lamp|${place()}|${window.CalmScene ? window.CalmScene.period() : ""}|${myRings().join()}|${lv.toFixed(2)}`);
+      document.getElementById("calm-ov").classList.toggle("paused", t.status !== "running");
       if (t.status === "running" && Date.now() >= L.nextLine) { L.nextLine = Date.now() + (18 + Math.random() * 6) * 60e3; const ln = document.getElementById("sy-lline"); if (ln) { ln.textContent = pick(LINES); ln.classList.remove("show"); void ln.offsetWidth; ln.classList.add("show"); } }
     }
     focusTick0();
@@ -356,6 +363,8 @@
   #calm-ov{--cy:#f4c96b;--cy2:rgba(244,201,107,.38);position:fixed;inset:0;z-index:9500;background:radial-gradient(ellipse at 50% 25%,#1d1640 0%,#0b0a1f 55%,#040309 100%);color:#efe6cf;font-family:"Noto Sans TC",system-ui,sans-serif;overflow:hidden}
   .sy-grid{position:absolute;inset:0;background-image:radial-gradient(circle at 50% 42%,transparent 118px,rgba(241,196,15,.10) 119px,transparent 121px),radial-gradient(circle at 50% 42%,transparent 170px,rgba(155,89,182,.10) 171px,transparent 173px),radial-gradient(circle at 50% 42%,transparent 226px,rgba(231,76,60,.08) 227px,transparent 229px),radial-gradient(1.5px 1.5px at 20% 30%,rgba(216,255,156,.5),transparent),radial-gradient(1.5px 1.5px at 75% 65%,rgba(216,255,156,.4),transparent),radial-gradient(1px 1px at 40% 80%,rgba(216,255,156,.4),transparent);background-size:auto;opacity:calc(.22 + var(--lit, 0) * .78);filter:brightness(calc(.7 + var(--lit, 0) * 1.6)) saturate(calc(.6 + var(--lit, 0)));transition:opacity 3s,filter 3s;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);pointer-events:none}
   .sy-scan{position:absolute;inset:auto 0 0 0;height:40%;background:radial-gradient(ellipse at 50% 100%,rgba(60,160,110,.16),transparent 70%);pointer-events:none}@keyframes syRings{50%{opacity:.6}}
+  .sy-bg{position:absolute;inset:0}.sy-dim-l{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,5,16,.55),rgba(6,5,16,.35) 40%,rgba(6,5,16,.7));transition:opacity 1.2s;pointer-events:none}
+  #calm-ov.lamp .sy-dim-l{opacity:0}#calm-ov.lamp .sy-bg{filter:none}
   .sy-wrap{position:relative;height:100%;display:flex;flex-direction:column;overflow:auto}
   .sy-hud{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px 18px 6px;font-size:12.5px;letter-spacing:.08em;color:#d9c79a}.sy-hud small{grid-column:1/3;opacity:.7}
   .sy-prog{grid-column:1/3;height:3px;background:rgba(244,201,107,.15);overflow:hidden}.sy-prog i{display:block;height:100%;background:var(--cy);box-shadow:0 0 8px var(--cy)}.sy-prog.big{height:6px;margin:0 0 6px}
@@ -395,18 +404,18 @@
   .sy-ring{width:100%;height:4px;background:rgba(244,201,107,.15)}.sy-ring i{display:block;height:100%;width:0;background:var(--cy);box-shadow:0 0 10px var(--cy);transition:width 1s linear}
   .sy-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sy-stat{border:1px solid rgba(244,201,107,.2);padding:10px;display:flex;flex-direction:column;gap:2px}.sy-stat small{color:#c3ae85;font-size:12px}.sy-stat b{font-size:22px;color:#fff8e6}.sy-stat em{font-style:normal;font-size:11.5px;color:#8c7b5a}
   .sy-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:130px;align-items:end}.sy-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}.sy-bars i{width:70%;background:linear-gradient(180deg,var(--cy),rgba(244,201,107,.25));min-height:2px}.sy-bars small{font-size:10.5px;color:#f1e2bd}.sy-bars em{font-style:normal;font-size:10px;color:#8c7b5a}
-  .sy-lamp{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:radial-gradient(circle at 50% 45%,rgba(20,14,40,.2),rgba(2,2,6,.92) 70%)}
+  .sy-lamp{position:relative;height:100%;cursor:pointer}
   .sy-orb{--lv:0;position:relative;width:180px;height:180px;display:grid;place-items:center}
   .sy-orb::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(244,201,107,calc(.25 + var(--lv)*.6));box-shadow:0 0 calc(10px + var(--lv)*40px) rgba(244,201,107,.5);animation:syBreath 8s ease-in-out infinite}
   .sy-orb i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff6d8,#f4c96b 60%,transparent 70%);box-shadow:0 0 calc(20px + var(--lv)*60px) calc(4px + var(--lv)*14px) rgba(244,201,107,.55);animation:syBreath 8s ease-in-out infinite}
   @keyframes syBreath{0%,100%{transform:scale(.88);opacity:.75}50%{transform:scale(1.08);opacity:1}}
   .sy-lamp.paused .sy-orb{filter:grayscale(.8) brightness(.5)}.sy-lamp.paused .sy-orb::before,.sy-lamp.paused .sy-orb i{animation-play-state:paused}
   .sy-ts{position:absolute;right:18px;bottom:22px;opacity:.28;filter:grayscale(1) brightness(.55) contrast(1.2);animation:syBreath 10s ease-in-out infinite}
-  .sy-lline{position:absolute;left:0;right:0;bottom:24%;text-align:center;font:16px/1.8 "Noto Serif TC",serif;letter-spacing:.15em;color:#efe6cf;opacity:0;margin:0;padding:0 28px}
+  .sy-lline{position:absolute;left:16px;right:16px;bottom:30%;text-align:center;font:15.5px/1.8 "Noto Serif TC",serif;letter-spacing:.12em;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.45);border-radius:4px;text-shadow:0 1px 4px #000}
   .sy-lline.show{animation:syLine 11s ease forwards}@keyframes syLine{0%{opacity:0}20%{opacity:.85}75%{opacity:.85}100%{opacity:0}}
-  .sy-lui{position:absolute;left:0;right:0;bottom:8%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.sy-lui.on{opacity:1;pointer-events:auto}
-  .sy-lclk{position:absolute;left:0;right:0;top:12%;text-align:center}.sy-lclk .sy-clock{font-size:46px;opacity:.85}
-  .sy-tap{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:11.5px;color:#5c5240;margin:0;letter-spacing:.2em}
+  .sy-lui{position:absolute;left:0;right:0;bottom:6%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 16px}.sy-lui.on{opacity:1;pointer-events:auto}
+  .sy-lclk{position:absolute;left:0;right:0;top:7%;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.8)}.sy-lclk .sy-clock{font-size:46px;opacity:.92}.sy-lclk .sy-dim{color:#fff1d2}
+  .sy-tap{position:absolute;bottom:2%;left:0;right:0;text-align:center;font-size:11.5px;color:rgba(255,240,210,.35);margin:0;letter-spacing:.2em}
   .sy-open{font:22px "Noto Serif TC",serif;letter-spacing:.5em;color:#efe6cf;animation:syIn 1.2s ease}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
   .sy-hunt{color:#9fe0a8!important;opacity:1!important}
