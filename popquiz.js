@@ -44,22 +44,46 @@
   async function pool() {
     const t = today();
     const [kc, ln] = await Promise.all([
-      db.from("kb_cards").select("id, source_id, type, data, reps, lapses, ease, ivl, due").eq("suspended", false).in("type", ["flash", "cloze", "tf", "mcq", "analogy"]).limit(3000),
-      db.from("learn_notes").select("id, day, subject, title, note, due, slain_at, lapses").eq("user_id", currentUser.id).limit(3000), loadWeak()]);
+      db.from("kb_cards").select("id, source_id, point_id, type, data, reps, lapses, ease, ivl, due").eq("suspended", false).in("type", ["flash", "cloze", "tf", "mcq", "analogy"]).limit(3000),
+      db.from("learn_notes").select("id, day, subject, title, note, due, slain_at, lapses").eq("user_id", currentUser.id).limit(3000), loadWeak(), loadMeta()]);
     const cards = (kc.data || []).filter(c => !(c.data && c.data.lang === "en" && !c.reps)).map(c => ({ kind: "kb", c, due: c.due || t })), notes = (ln.data || []).filter(n => !n.slain_at || today() < "2027-01-10").map(n => ({ kind: "ln", n, due: n.due || t }));
     let all = [...cards, ...notes];
+    all.forEach(x => { const m = metaOf(x); x.src = m.label; x.cur = isCur(m); });
     /* 考前衝刺期：只出錯過的題目和英文選擇題 */
     if (window.Cram.on()) { const f = all.filter(x => everWrong(x) || (x.kind === "kb" && x.c.data && x.c.data.lang === "en")); if (f.length) all = f; }
     return all;
   }
+  /* ---------- 這週在讀的章節（推甄進度 前 3 天～後 4 天）---------- */
+  const M = { at: 0, src: {}, pt: {}, kw: [] };
+  async function loadMeta() {
+    if (Date.now() - M.at < 10 * 60e3) return; M.at = Date.now();
+    const t = today(), a = new Date(t + "T00:00:00Z"); a.setUTCDate(a.getUTCDate() - 3); const b = new Date(t + "T00:00:00Z"); b.setUTCDate(b.getUTCDate() + 4);
+    const [ks, kp, si] = await Promise.all([db.from("kb_sources").select("id, subject, title").limit(500), db.from("kb_points").select("id, source_id, section, title").limit(5000),
+      db.from("study_items").select("subject, title").eq("user_id", currentUser.id).gte("plan_date", a.toISOString().slice(0, 10)).lte("plan_date", b.toISOString().slice(0, 10))]);
+    M.src = {}; (ks.data || []).forEach(r => { M.src[r.id] = r; }); M.pt = {}; (kp.data || []).forEach(r => { M.pt[r.id] = r; });
+    /* 從「CH3 死結」「CH2 數位邏輯」抓出：科目 + 章號 + 關鍵詞 */
+    M.kw = (si.data || []).filter(r => !/刷題|作業/.test(r.subject + r.title)).map(r => { const ch = (/CH\s*(\d+)/i.exec(r.title) || [])[1];
+      const words = String(r.title).replace(/CH\s*\d+/ig, "").replace(/p\.[\d–-]+/g, "").split(/[\s、／/，,：:（）()]+/).filter(w => w.length >= 2);
+      return { subj: normSubj(r.subject), ch, words }; });
+  }
+  function metaOf(x) {
+    if (x.kind === "ln") return { subj: normSubj(x.n.subject), text: String(x.n.title || ""), label: `${normSubj(x.n.subject) || x.n.subject || ""}・${x.n.day || ""} 學的` };
+    const s = M.src[x.c.source_id] || {}, p = M.pt[x.c.point_id] || {};
+    return { subj: normSubj(s.subject), text: `${s.title || ""} ${p.section || ""} ${p.title || ""}`, label: [normSubj(s.subject) || s.subject, s.title, p.section && p.section !== s.title ? p.section : ""].filter(Boolean).join("・") };
+  }
+  function isCur(m) {
+    return M.kw.some(k => (!k.subj || !m.subj || k.subj === m.subj) && (k.words.some(w => m.text.includes(w)) || (k.ch && new RegExp(`(CH\\s*${k.ch}\\b|第${"零一二三四五六七八九十"[k.ch] || k.ch}章)`, "i").test(m.text))));
+  }
+  /* 出題比例：這週在讀的章節 50%、到期／錯過的 40%、其他舊章節 10%（哪一類沒有題目就換下一類） */
   function choose(items, how) {
     if (!items.length) return null;
     const t = today(), recent = st().recent || [];
     const fresh = items.filter(x => !recent.includes(keyOf(x)));
     const base = fresh.length ? fresh : items;
-    const rw = base.filter(x => W.recentWrong.has(keyOf(x)));       /* 最近兩天答錯的最優先 */
-    const due = base.filter(x => x.due <= t);
-    const from = rw.length ? rw : due.length ? due : base;
+    const rw = base.filter(x => W.recentWrong.has(keyOf(x)));
+    const dueW = base.filter(x => x.due <= t || everWrong(x)), cur = base.filter(x => x.cur), old = base.filter(x => !x.cur && !(x.due <= t) && !everWrong(x));
+    const r = Math.random(), order = r < 0.5 ? [cur, rw.length ? rw : dueW, old] : r < 0.9 ? [rw.length ? rw : dueW, cur, old] : [old, cur, dueW];
+    const from = (how === "self" ? null : order.find(g => g.length)) || (rw.length ? rw : dueW.length ? dueW : base);
     const pick = from[Math.floor(Math.random() * from.length)];
     setSt(Object.assign(st(), { recent: [keyOf(pick), ...recent].slice(0, 30) }));
     return pick;
@@ -79,6 +103,9 @@
     if (x.kind === "ln") { const t = String(x.n.title || ""), k = Math.max(1, Math.ceil(t.length / 3));
       /* 不直接給答案：只露出開頭三分之一，其他用底線遮住 */
       return { sub: `📚 ${x.n.subject}・${x.n.day} 學的`, q: t.slice(0, k) + "＿".repeat(Math.min(8, Math.max(2, t.length - k))), full: t, a: x.n.note || "（當時沒有寫重點）", hint: "這是你學過的哪一個重點？先把完整內容在心裡講一遍，再翻開。" }; }
+    const Q = q0(x); if (x.src) Q.sub += `　📍${x.src}`; if (x.cur) Q.sub += "（這週在讀）"; return Q;
+  }
+  function q0(x) {
     const d = x.c.data || {};
     if (x.c.type === "flash" && d.lang === "vocab") return { sub: "🔤 專有名詞・英翻中", q: plain(d.q), a: plain(d.a), hint: "這個英文專有名詞的中文是什麼？" };
     if (x.c.type === "mcq" && d.lang === "en") return { sub: "🇬🇧 英文選擇題", q: plain(d.q), o: d.o, ans: d.ans, a: d.why || "" };

@@ -25,7 +25,7 @@ async function outline(b: any, sb?: any) {
 - key_terms：2～5 個關鍵詞。
 - excerpt：從原始資料摘錄或整理和這個知識點有關的內容（最多 600 字），之後出題只會看這段，所以要把出題需要的細節放進來（定義、數字、步驟、例子）。
 - 只根據資料內容，不要編造資料裡沒有的事實；資料有錯字或排版亂可以修正。
-另外給整份資料一個 title（如果使用者沒給）、subject（科目猜測）和 summary（3 句內的總覽）。`;
+另外給整份資料一個 title（如果使用者沒給）、subject（科目：從「計算機概論、管理資訊系統、資料結構、資料庫、計算機網路、作業系統、多益」挑最接近的一個，數位邏輯、進制、浮點數這類算計算機概論；不要寫「其他」）和 summary（3 句內的總覽）。`;
   const schema = OBJ({ title: STR, subject: STR, summary: STR, points: ARR(OBJ({ section: STR, title: STR, level: INT, summary: STR, analogy: STR, key_terms: ARR(STR), excerpt: STR }, ["section", "title", "level", "summary", "analogy", "key_terms", "excerpt"])) }, ["title", "subject", "summary", "points"]);
   const parts: unknown[] = [];
   for (const f of (b.files || []).slice(0, 12)) parts.push({ inlineData: { mimeType: String(f.mime), data: String(f.data) } });
@@ -65,13 +65,17 @@ async function cards(b: any) {
 - 每張卡標自己的 level（1～5）和 point（知識點的索引，從 0 開始）。
 - 題目只根據提供的內容，答案要正確、唯一；選擇題的錯誤選項要「看起來合理但明確是錯的」。
 - 題目要短、好讀，一張卡只考一件事。
+- 【專有名詞中英對照，一定要有】每個知識點另外出 2～4 張 flash 卡，lang 填 "vocab"：q 只放英文專有名詞原文（例如 "Two's complement"），a 寫成「中文名稱」換行再接一句簡短的英文定義。level 填 1。
+- 【英文選擇題，一定要有】每個知識點另外出 1 題 mcq，lang 填 "en"：題目、4 個選項、why 全部用英文，風格像研究所英文命題（觀念題、情境題），只有一個正解。level 填 3。
+- 其他卡不要填 lang。
 ${TYPES}`;
   const schema = OBJ({ cards: ARR(OBJ({ point: INT, type: STR, level: INT, q: STR, a: STR, text: STR, o: ARR(STR), ans: INT, why: STR, s: STR, t: BOOL,
-    pairs: ARR(OBJ({ l: STR, r: STR }, ["l", "r"])), items: ARR(STR), analogy: STR, cols: ARR(STR), rows: ARR(OBJ({ d: STR, v: ARR(STR) }, ["d", "v"])), points: ARR(STR), model: STR }, ["point", "type", "level"])) }, ["cards"]);
+    pairs: ARR(OBJ({ l: STR, r: STR }, ["l", "r"])), items: ARR(STR), analogy: STR, cols: ARR(STR), rows: ARR(OBJ({ d: STR, v: ARR(STR) }, ["d", "v"])), points: ARR(STR), model: STR, lang: STR }, ["point", "type", "level"])) }, ["cards"]);
   const user = `科目：${String(b.subject || "").slice(0, 30)}　資料：${String(b.title || "").slice(0, 100)}\n\n` + pts.map((p: any, i: number) =>
     `【知識點 ${i}】${p.title}（level ${p.level}）\n重點：${p.summary}\n比喻：${p.analogy}\n關鍵詞：${(p.key_terms || []).join("、")}\n原始內容：${String(p.excerpt || "").slice(0, 1500)}`).join("\n\n");
   const r = await gemini(sys, [{ text: user }], schema, 0.6);
   const ok = (c: any) => {
+    if (c.lang === "vocab" && c.type !== "flash") return false; if (c.lang === "en" && c.type !== "mcq") return false; if (c.lang && c.lang !== "vocab" && c.lang !== "en") delete c.lang;
     const has = (k: string) => c[k] != null && c[k] !== "";
     switch (c.type) {
       case "flash": return has("q") && has("a");
