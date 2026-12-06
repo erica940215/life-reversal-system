@@ -138,7 +138,7 @@
     },
     async focus() {
       const s = cur(), t = timer();
-      if (t) return `<div class="sy-timer"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}</p><p class="sy-clock" id="sy-fclk">--:--</p><div class="sy-ring"><i id="sy-fbar"></i></div>
+      if (t) return `<div class="sy-timer"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}</p><p class="sy-dim">${t.mode === "down" ? "倒計時" : "正計時・想出關時按出關"}</p><p class="sy-clock" id="sy-fclk">--:--</p><div class="sy-ring"><i id="sy-fbar"></i></div>
         <div class="sy-acts"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">出關</button>${window.DouluoCalm && window.Douluo && window.Douluo.isOn && window.Douluo.isOn() ? `<button type="button" class="sy-btn" data-c="froom">進入修煉室</button>` : ""}</div></div>`;
       const sel = document.getElementById("focus-subject"), opts = sel ? [...sel.options].filter(o => o.value && o.value !== "__custom__").map(o => o.value) : [];
       const want = s && s.t === "focus" ? s : null, norm = window.PopQuiz && window.PopQuiz.normSubj ? window.PopQuiz.normSubj : (x => x);
@@ -146,7 +146,8 @@
       const m0 = want ? want.min || 50 : 50;
       return `<div class="sy-form"><label>科目<select id="sy-fs">${opts.map(o => `<option ${o === pre ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>
         <label>這次要參悟<input type="text" id="sy-fg" maxlength="80" value="${esc(want ? String(want.label).replace(/^[^：]+：/, "") : "")}"></label>
-        <label>時間<span class="sy-mins">${[...new Set([25, 50, 90, m0])].sort((a, b) => a - b).map(m => `<button type="button" data-fm="${m}" class="${m0 === m ? "on" : ""}">${m} 分</button>`).join("")}</span></label>
+        <label>計時方式<span class="sy-mins"><button type="button" data-fmode="down" class="on">倒計時</button><button type="button" data-fmode="up">正計時（想停再停）</button></span></label>
+        <label class="sy-dmin">時間<span class="sy-mins">${[...new Set([25, 50, 90, m0])].sort((a, b) => a - b).map(m => `<button type="button" data-fm="${m}" class="${m0 === m ? "on" : ""}">${m} 分</button>`).join("")}</span></label>
         <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="fstart">開始閉關</button></div></div>`;
     },
     async progress() {
@@ -230,6 +231,7 @@
     const t = e.target; if (!t || !t.closest) return;
     const vb = t.closest("[data-v]"); if (vb) { C.view = vb.dataset.v || null; return C.view ? renderView(shell()) : render(); }
     const qn = t.closest("[data-qn]"); if (qn && window.PopQuiz) return window.PopQuiz.self(Number(qn.dataset.qn));
+    const fmo = t.closest("[data-fmode]"); if (fmo) { fmo.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === fmo)); const d = document.querySelector("#calm-ov .sy-dmin"); if (d) d.style.display = fmo.dataset.fmode === "up" ? "none" : ""; return; }
     const fm = t.closest("[data-fm]"); if (fm) { fm.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === fm)); return; }
     const b = t.closest("[data-c]"); if (!b) return; const a = b.dataset.c, i = Number(b.dataset.i);
     if (a === "off") return setOn(false);
@@ -261,10 +263,10 @@
     if (a === "wrap") { if (window.WrapUp) window.WrapUp.open(); return; }
     if (a === "weak") { if (window.PopQuiz) window.PopQuiz.weak(); return; }
     if (a === "fstart") {
-      const sel = document.getElementById("focus-subject"), sub = (document.getElementById("sy-fs") || {}).value, goal = (document.getElementById("sy-fg") || {}).value || "", on = document.querySelector("#calm-ov .sy-mins .on"), mins = on ? Number(on.dataset.fm) : 50;
+      const sel = document.getElementById("focus-subject"), sub = (document.getElementById("sy-fs") || {}).value, goal = (document.getElementById("sy-fg") || {}).value || "", on = document.querySelector("#calm-ov [data-fm].on"), mins = on ? Number(on.dataset.fm) : 50, md0 = document.querySelector("#calm-ov [data-fmode].on"), mode = md0 ? md0.dataset.fmode : "down";
       if (sel && sub) { sel.value = sub; sel.dispatchEvent(new Event("change", { bubbles: true })); }
       const g = document.getElementById("focus-goal"); if (g) { g.value = goal; g.dispatchEvent(new Event("input", { bubbles: true })); }
-      try { focusMode = "down"; focusPlannedMinutes = mins; } catch (_) {}
+      try { if (typeof setFocusMode === "function") setFocusMode(mode); else focusMode = mode; if (mode === "down") { if (typeof setFocusMinutes === "function") setFocusMinutes(mins); else focusPlannedMinutes = mins; } } catch (_) {}
       try { startFocus(); } catch (err) { toast("沒有開始：" + err.message); }
       C.focusSeen = false; setTimeout(() => renderView(shell()), 400); return;
     }
