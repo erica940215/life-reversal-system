@@ -13,10 +13,13 @@
   const uid = () => Math.random().toString(36).slice(2, 9);
   const addDay = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  const C = { on: false, r: null, plan: null, busy: false, focusSeen: false, view: null, msg: null };
+  const C = { who: null, on: false, r: null, plan: null, busy: false, focusSeen: false, view: null, msg: null };
   try { C.on = localStorage.getItem("calmOn") === "1"; } catch (_) {}
-  const T = { checkin: "日常打卡", vow: "立下心念", focus: "專注修煉", task: "主線任務", custom: "支線任務", wrapup: "今日結算" };
+  const T = { checkin: "日常功課", vow: "晨間立誓", focus: "閉關修煉", task: "學院任務", custom: "支線歷練", wrapup: "夜修結算" };
   const tl = s => T[s.t] || "任務";
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const dl = () => { try { return window.Douluo && window.Douluo.ctx ? window.Douluo.ctx() : null; } catch (_) { return null; } };
+  const pic = (who, n) => { const x = dl(); if (x && x.pic) try { return x.pic(who, n, who === "xiaowu" ? "🐰" : who === "master" ? "📜" : "⚔️"); } catch (_) {} return `<span class="sy-emo" style="font-size:${Math.round(n * .6)}px">${who === "xiaowu" ? "🐰" : who === "master" ? "📜" : "⚔️"}</span>`; };
 
   /* ---------- 資料 ---------- */
   async function load() { const { data } = await db.from("calm_routes").select("*").eq("user_id", currentUser.id).eq("day", today()).maybeSingle(); C.r = data || null; }
@@ -49,11 +52,13 @@
   }
   const hud = () => {
     const n = C.r ? C.r.steps.length : 0, d = C.r ? C.r.steps.filter(s => s.done && !s.skip).length : 0;
-    return `<div class="sy-hud"><span>【系統】宿主：Black</span><span>${md(today())}・${clock()}</span>
-      ${n ? `<div class="sy-prog"><i style="width:${Math.round(d / n * 100)}%"></i></div><small>今日主線 ${d}／${n}</small>` : ""}</div>`;
+    const x = dl(), st = x && x.d ? x.d : null, TI = (x && x.TIER) || [];
+    const ring = st ? `<span class="sy-rings">${(st.state.rings || []).map(r => `<i style="--c:${(TI[r.tier] || {}).c || "#888"}" title="${(TI[r.tier] || {}).n || ""}"></i>`).join("")}</span>` : "";
+    return `<div class="sy-hud"><span>【武魂系統】魂師 Black${st ? `・${st.level} 級` : ""}${ring}</span><span>${md(today())}・${clock()}</span>${st && st.state.hunt ? `<small class="sy-hunt">🏹 獵魂中：星斗大森林</small>` : ""}
+      ${n ? `<div class="sy-prog"><i style="width:${Math.round(d / n * 100)}%"></i></div><small>今日修煉進度 ${d}／${n}</small>` : ""}</div>`;
   };
-  const dock = () => `<div class="sy-dock">${[["checkin", "打卡"], ["focus", "專注"], ["progress", "推甄"], ["tasks", "任務"], ["wrong", "錯題"], ["quiz", "抽考"], ["dash", "數據"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${C.view === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    <div class="sy-foot">${C.r && !C.r.out_at ? `<button type="button" data-c="out">外出模式</button>` : ""}${C.r ? `<button type="button" data-c="replan">調整主線</button>` : ""}<button type="button" data-c="off">關閉系統</button></div>`;
+  const dock = () => `<div class="sy-dock">${[["checkin", "功課"], ["focus", "修煉"], ["progress", "推甄"], ["tasks", "任務"], ["wrong", "心魔"], ["quiz", "考核"], ["dash", "魂力"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${C.view === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="sy-foot">${C.r && !C.r.out_at ? `<button type="button" data-c="out">下山歷練（外出）</button>` : ""}${C.r ? `<button type="button" data-c="replan">調整今日修煉</button>` : ""}<button type="button" data-c="off">離開學院</button></div>`;
   const panel = (title, body, cls) => `<div class="sy-panel ${cls || ""}"><div class="sy-ph">${title}</div><div class="sy-pb">${body}</div></div>`;
 
   function render() {
@@ -61,28 +66,28 @@
     const o = document.getElementById("calm-ov");
     if (!C.on) { if (o) o.remove(); document.body.classList.remove("calm-lock"); return; }
     document.body.classList.add("calm-lock"); const w = shell();
-    if (C.msg) { w.innerHTML = `<div class="sy-center">${panel("【系統提示】", `<p class="sy-type">${C.msg}</p>`, "sy-pop")}</div>`; return; }
+    if (C.msg) { w.innerHTML = `<div class="sy-center">${panel("【武魂系統】", `${C.who ? `<div class="sy-who">${pic(C.who, 64)}<small>${C.who === "master" ? "大師" : C.who === "tangsan" ? "唐三" : ""}</small></div>` : ""}<p class="sy-type">${C.msg}</p>`, "sy-pop")}</div>`; return; }
     if (C.plan) return renderPlan(w);
-    if (!C.r) { w.innerHTML = `${hud()}<div class="sy-center">${panel("【系統】", `<p class="sy-type">正在讀取宿主今日資料……</p>`)}</div>`; return; }
+    if (!C.r) { w.innerHTML = `${hud()}<div class="sy-center">${panel("【武魂系統】", `<p class="sy-type">魂力感應中……</p>`)}</div>`; return; }
     if (C.view) return renderView(w);
     let body;
     const s = cur();
-    if (C.r.out_at) body = panel("【外出模式】", `<p class="sy-big">任務已暫停</p><p class="sy-dim">停在：${esc((s || {}).label || "")}<br>外出時仍可使用下方的打卡、推甄、數據面板。</p><div class="sy-acts"><button type="button" class="sy-btn pri" data-c="back-in">我回來了・繼續任務</button></div>`);
+    if (C.r.out_at) body = panel("【下山歷練】", `<p class="sy-big">修煉暫停，下山歷練中</p><p class="sy-dim">停在：${esc((s || {}).label || "")}<br>外出時仍可使用下方的打卡、推甄、數據面板。</p><div class="sy-acts"><button type="button" class="sy-btn pri" data-c="back-in">我回來了・繼續任務</button></div>`);
     else if (!s) { const n = C.r.steps.filter(x => x.done && !x.skip).length;
-      body = panel("【今日結算】", `<p class="sy-big">今日主線已全部處理</p><p class="sy-dim">完成 ${n}／${C.r.steps.length}。宿主可以休息了。</p>`, "sy-gold"); }
+      body = panel("【夜修結算】", `<div class="sy-who">${pic("master", 64)}<small>大師</small></div><p class="sy-big">今日修煉已全部處理</p><p class="sy-dim">完成 ${n}／${C.r.steps.length}。魂力會在夢裡沉澱，去睡吧。</p>`, "sy-gold"); }
     else {
       let act = "";
-      if (s.t === "checkin") act = `<button type="button" class="sy-btn pri" data-v="checkin">開啟打卡面板</button>`;
-      if (s.t === "vow") act = `<input type="text" id="sy-vow" maxlength="60" placeholder="輸入今日心念"><button type="button" class="sy-btn pri" data-c="vow">確認</button>`;
-      if (s.t === "focus") act = `<button type="button" class="sy-btn pri" data-v="focus">進入專注・${s.min || 50} 分鐘</button>`;
-      if (s.t === "task") act = `<button type="button" class="sy-btn pri" data-c="task">任務完成</button>`;
+      if (s.t === "checkin") act = `<button type="button" class="sy-btn pri" data-v="checkin">開始今日功課</button>`;
+      if (s.t === "vow") act = `<input type="text" id="sy-vow" maxlength="60" placeholder="魂師立誓：今天要做到什麼"><button type="button" class="sy-btn pri" data-c="vow">立誓</button>`;
+      if (s.t === "focus") act = `<button type="button" class="sy-btn pri" data-v="focus">閉關修煉・${s.min || 50} 分鐘</button>`;
+      if (s.t === "task") act = `<button type="button" class="sy-btn pri" data-c="task">任務完成・回報大師</button>`;
       if (s.t === "custom") act = `<button type="button" class="sy-btn pri" data-c="done">任務完成</button>`;
-      if (s.t === "wrapup") act = `<button type="button" class="sy-btn pri" data-c="wrap">開始今日結算</button>`;
+      if (s.t === "wrapup") act = `<button type="button" class="sy-btn pri" data-c="wrap">開始夜修結算</button>`;
       const next = C.r.steps.slice(C.r.idx + 1).find(x => !x.done);
-      const cond = s.t === "focus" ? `專注 ${s.min || 50} 分鐘` : s.t === "checkin" ? "完成該時段打卡" : s.t === "vow" ? "寫下一句今日心念" : s.t === "wrapup" ? "完成一鍵收尾" : "完成這件事";
+      const cond = s.t === "focus" ? `閉關專注 ${s.min || 50} 分鐘` : s.t === "checkin" ? "完成這個時段的功課" : s.t === "vow" ? "寫下今天的誓言" : s.t === "wrapup" ? "完成一鍵收尾" : "完成這件事";
       const alt = s.t === "checkin" ? `<button type="button" class="sy-link" data-c="done">已經打好了</button>` : s.t === "focus" || s.t === "wrapup" ? `<button type="button" class="sy-link" data-c="done">已經完成了</button>` : "";
-      body = panel(`【任務發布】${tl(s)}・${C.r.idx + 1}／${C.r.steps.length}`, `<p class="sy-big">${esc(s.label)}</p>${s.sub ? `<p class="sy-dim">${esc(s.sub)}</p>` : ""}
-        <div class="sy-row"><span>完成條件</span><b>${cond}</b></div><div class="sy-row"><span>完成後</span><b>系統考核 3 題</b></div>
+      body = panel(`【大師發布】${tl(s)}・${C.r.idx + 1}／${C.r.steps.length}`, `<div class="sy-who sm">${pic(s.t === "checkin" ? "xiaowu" : s.t === "focus" ? "tangsan" : "master", 44)}<small>${s.t === "checkin" ? "小舞：「先把自己顧好，才能修煉！」" : s.t === "focus" ? "唐三：「我陪你一起閉關。」" : s.t === "vow" ? "大師：「說出口，就是承諾。」" : "大師：「去吧。」"}</small></div><p class="sy-big">${esc(s.label)}</p>${s.sub ? `<p class="sy-dim">${esc(s.sub)}</p>` : ""}
+        <div class="sy-row"><span>完成條件</span><b>${cond}</b></div><div class="sy-row"><span>完成後</span><b>大師考核 3 題・魂力增長</b></div>
         <div class="sy-acts">${act}</div>${alt}<button type="button" class="sy-link" data-c="skip">略過此任務</button>
         ${next ? `<p class="sy-next">下一個：${esc(next.label)}</p>` : ""}`);
     }
@@ -91,19 +96,19 @@
   }
   function renderPlan(w) {
     const P = C.plan;
-    w.innerHTML = `${hud()}<div class="sy-center">${panel("【系統】今日主線生成完畢", `<p class="sy-dim">依宿主今天的推甄項目與任務排出以下順序。可調整後確認。</p>
+    w.innerHTML = `${hud()}<div class="sy-center">${panel("【大師】今日修煉安排", `<div class="sy-who sm">${pic("master", 44)}<small>大師：「這是我依你今天的進度排的。不合適就改。」</small></div>
       <ol class="sy-list">${P.map((s, i) => `<li><span><em>${tl(s)}</em>${esc(s.label)}${s.t === "focus" ? `<small>${s.min} 分</small>` : ""}</span>
         <span class="sy-ops"><button type="button" data-c="up" data-i="${i}" ${i ? "" : "disabled"}>↑</button><button type="button" data-c="down" data-i="${i}" ${i < P.length - 1 ? "" : "disabled"}>↓</button><button type="button" data-c="del" data-i="${i}">✕</button></span></li>`).join("") || "<li>（空）</li>"}</ol>
       <div class="sy-add"><select id="sy-add-t"><option value="focus">專注修煉</option><option value="task">主線任務</option><option value="checkin">日常打卡</option><option value="custom">支線任務</option></select>
         <input type="text" id="sy-add-l" placeholder="任務內容" maxlength="40"><input type="number" id="sy-add-m" value="50" min="5" max="180" title="分鐘"><button type="button" data-c="add">新增</button></div>
-      <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="start">接受任務</button>${C.r ? `<button type="button" class="sy-btn" data-c="plan-x">取消</button>` : `<button type="button" class="sy-btn" data-c="off">今天不使用系統</button>`}</div>`)}</div>`;
+      <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="start">遵命・開始修煉</button>${C.r ? `<button type="button" class="sy-btn" data-c="plan-x">取消</button>` : `<button type="button" class="sy-btn" data-c="off">今天不進學院</button>`}</div>`)}</div>`;
   }
 
   /* ---------- 系統面板 ---------- */
   const V = {};
-  const VT = { checkin: "打卡面板", focus: "專注面板", progress: "推甄進度", tasks: "今日任務", wrong: "錯題・弱點", quiz: "抽考", dash: "宿主數據" };
+  const VT = { checkin: "日常功課", focus: "閉關修煉", progress: "推甄之路", tasks: "學院任務", wrong: "心魔（弱點）", quiz: "大師考核", dash: "魂力面板" };
   async function renderView(w) {
-    const k = C.view, back = `<button type="button" class="sy-back" data-v="">← 返回任務</button>`;
+    const k = C.view, back = `<button type="button" class="sy-back" data-v="">← 回到修煉</button>`;
     w.innerHTML = `${hud()}<div class="sy-center">${panel(`【${VT[k]}】`, `<p class="sy-dim">讀取中……</p>`, "sy-wide")}</div>${dock()}`;
     let body = "";
     try { body = await (VIEWS[k] || (async () => ""))(); } catch (e) { body = `<p class="sy-dim">讀取失敗：${esc(e.message)}</p>`; }
@@ -134,15 +139,15 @@
     async focus() {
       const s = cur(), t = timer();
       if (t) return `<div class="sy-timer"><p class="sy-dim">${esc(t.subject || "")}${t.goal ? "・" + esc(t.goal) : ""}</p><p class="sy-clock" id="sy-fclk">--:--</p><div class="sy-ring"><i id="sy-fbar"></i></div>
-        <div class="sy-acts"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">結束專注</button>${window.DouluoCalm && window.Douluo && window.Douluo.isOn && window.Douluo.isOn() ? `<button type="button" class="sy-btn" data-c="froom">修煉室</button>` : ""}</div></div>`;
+        <div class="sy-acts"><button type="button" class="sy-btn" data-c="fpause" id="sy-fp">暫停</button><button type="button" class="sy-btn pri" data-c="fend">出關</button>${window.DouluoCalm && window.Douluo && window.Douluo.isOn && window.Douluo.isOn() ? `<button type="button" class="sy-btn" data-c="froom">進入修煉室</button>` : ""}</div></div>`;
       const sel = document.getElementById("focus-subject"), opts = sel ? [...sel.options].filter(o => o.value && o.value !== "__custom__").map(o => o.value) : [];
       const want = s && s.t === "focus" ? s : null, norm = window.PopQuiz && window.PopQuiz.normSubj ? window.PopQuiz.normSubj : (x => x);
       const pre = want ? opts.find(o => o === want.subj || norm(o) === norm(want.subj) || o.includes(want.subj || "§") || String(want.subj || "").includes(o)) : null;
       const m0 = want ? want.min || 50 : 50;
       return `<div class="sy-form"><label>科目<select id="sy-fs">${opts.map(o => `<option ${o === pre ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>
-        <label>這次要完成<input type="text" id="sy-fg" maxlength="80" value="${esc(want ? String(want.label).replace(/^[^：]+：/, "") : "")}"></label>
+        <label>這次要參悟<input type="text" id="sy-fg" maxlength="80" value="${esc(want ? String(want.label).replace(/^[^：]+：/, "") : "")}"></label>
         <label>時間<span class="sy-mins">${[...new Set([25, 50, 90, m0])].sort((a, b) => a - b).map(m => `<button type="button" data-fm="${m}" class="${m0 === m ? "on" : ""}">${m} 分</button>`).join("")}</span></label>
-        <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="fstart">開始專注</button></div></div>`;
+        <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="fstart">開始閉關</button></div></div>`;
     },
     async progress() {
       const t = today(), { data } = await db.from("study_items").select("id, subject, title, plan_date, done").eq("user_id", currentUser.id).lte("plan_date", addDay(t, 6)).order("plan_date").order("sort").limit(400);
@@ -161,12 +166,12 @@
     async wrong() {
       const ws = window.PopQuiz && window.PopQuiz.weakSummary ? await window.PopQuiz.weakSummary() : { n: 0, by: {} };
       const since = addDay(today(), -7), { data } = await db.from("quiz_log").select("question, grade, created_at").eq("grade", 0).gte("created_at", since + "T00:00:00+08:00").order("created_at", { ascending: false }).limit(15);
-      return `<div class="sy-row"><span>弱點題（錯 3 次以上）</span><b>${ws.n} 題</b></div>${Object.entries(ws.by).map(([k, n]) => `<div class="sy-row sm"><span>${esc(k)}</span><b>${n}</b></div>`).join("")}
-        <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="weak" ${ws.n ? "" : "disabled"}>刷弱點</button></div>
+      return `<p class="sy-dim">錯 3 次以上的題目會化成心魔。斬掉它們，魂力才穩。</p><div class="sy-row"><span>心魔（弱點題）</span><b>${ws.n} 隻</b></div>${Object.entries(ws.by).map(([k, n]) => `<div class="sy-row sm"><span>${esc(k)}</span><b>${n}</b></div>`).join("")}
+        <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="weak" ${ws.n ? "" : "disabled"}>斬心魔</button></div>
         <h4 class="sy-h">最近 7 天答錯<small>${(data || []).length}</small></h4>${(data || []).map(x => `<p class="sy-li">✗ ${esc(x.question)}</p>`).join("") || `<p class="sy-dim">這週沒有答錯的紀錄</p>`}`;
     },
     async quiz() {
-      return `<p class="sy-dim">選擇題數。系統會依這週在讀的章節、到期與錯過的題目出題。</p><div class="sy-acts">${[3, 5, 10, 20].map(n => `<button type="button" class="sy-btn" data-qn="${n}">${n} 題</button>`).join("")}</div>`;
+      return `<div class="sy-who sm">${pic("master", 44)}<small>大師：「要考幾題，你自己選。」</small></div><div class="sy-acts">${[3, 5, 10, 20].map(n => `<button type="button" class="sy-btn" data-qn="${n}">${n} 題</button>`).join("")}</div>`;
     },
     async dash() {
       const t = today(), wk = addDay(t, -6);
@@ -179,9 +184,9 @@
       const fm = Math.round((fs.data || []).reduce((a, x) => a + (x.duration_seconds || 0), 0) / 60), tl2 = tk.data || [], q = ql.data || [], s7 = si.data || [];
       const days = [...Array(7)].map((_, i) => addDay(wk, i)), by = {}; (fw.data || []).forEach(x => { by[x.session_date] = (by[x.session_date] || 0) + (x.duration_seconds || 0) / 60; });
       const mx = Math.max(60, ...days.map(d => by[d] || 0));
-      const stat = (l, v, sub) => `<div class="sy-stat"><small>${l}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
-      return `<div class="sy-stats">${stat("今日專注", fm >= 60 ? `${Math.floor(fm / 60)}h ${fm % 60}m` : `${fm}m`)}${stat("今日任務", `${tl2.filter(x => x.completed).length}/${tl2.length}`)}${stat("今日考核正確率", q.length ? `${Math.round(q.filter(x => x.grade > 0).length / q.length * 100)}%` : "—", `${q.length} 題`)}${stat("本週推甄", `${s7.filter(x => x.done).length}/${s7.length}`)}</div>
-        <h4 class="sy-h">近 7 天專注（分鐘）</h4><div class="sy-bars">${days.map(d => `<div><small>${Math.round(by[d] || 0)}</small><i style="height:${Math.round((by[d] || 0) / mx * 100)}%"></i><em>${md(d)}</em></div>`).join("")}</div>`;
+      const st0 = dl() && dl().d; const stat = (l, v, sub) => `<div class="sy-stat"><small>${l}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
+      return `<div class="sy-stats">${stat("魂力等級", st0 ? `${st0.level} 級` : "—", st0 ? `${(st0.state.rings || []).length} 個魂環` : "")}${stat("今日閉關", fm >= 60 ? `${Math.floor(fm / 60)}h ${fm % 60}m` : `${fm}m`)}${stat("今日任務", `${tl2.filter(x => x.completed).length}/${tl2.length}`)}${stat("考核正確率", q.length ? `${Math.round(q.filter(x => x.grade > 0).length / q.length * 100)}%` : "—", `${q.length} 題`)}${stat("本週推甄", `${s7.filter(x => x.done).length}/${s7.length}`)}</div>
+        <h4 class="sy-h">近 7 天閉關（分鐘）</h4><div class="sy-bars">${days.map(d => `<div><small>${Math.round(by[d] || 0)}</small><i style="height:${Math.round((by[d] || 0) / mx * 100)}%"></i><em>${md(d)}</em></div>`).join("")}</div>`;
     }
   };
   const timer = () => { try { return typeof focusTimer !== "undefined" ? focusTimer : null; } catch (_) { return null; } };
@@ -208,17 +213,17 @@
       if (s.t === "focus" && s.ref && !(opt && opt.keep)) await db.from("study_items").update({ done: true, done_at: new Date().toISOString() }).eq("id", s.ref);
       s.done = true; if (opt && opt.skip) s.skip = true;
       const nx = C.r.steps.findIndex(x => !x.done); C.r.idx = nx < 0 ? C.r.steps.length : nx; await save(); C.view = null;
-      if (!(opt && opt.skip)) { await say(`叮——<br>【任務完成】${esc(s.label)}`, 1600);
-        if (nx >= 0 && window.PopQuiz && window.PopQuiz.chain) { await say("【系統考核】即將開始・3 題", 1300); C.msg = null; render(); await quiz3(); } }
-      if (nx >= 0) await say(`叮——<br>【新任務發布】${esc(C.r.steps[nx].label)}`, 1500);
-      C.msg = null; render();
+      if (!(opt && opt.skip)) { C.who = "tangsan"; await say(`${pick(["做得好。", "這一關過了。", "魂力又凝實了一點。"])}<br><b>【完成】${esc(s.label)}</b>`, 1700);
+        if (nx >= 0 && window.PopQuiz && window.PopQuiz.chain) { C.who = "master"; await say("大師：「別高興太早。考你 3 題。」", 1400); C.msg = null; render(); await quiz3(); } }
+      if (nx >= 0) { C.who = "master"; await say(`下一關：<br><b>${esc(C.r.steps[nx].label)}</b>`, 1500); }
+      C.msg = null; C.who = null; if (!(opt && opt.skip)) try { const D = window.Douluo; if (D && D.load) D.load(true); } catch (_) {} render();
     } finally { C.busy = false; }
   }
   function askStudy() {
     const s = cur(); if (!s) return;
     C.msg = null; C.view = null; render();
-    shell().innerHTML = `<div class="sy-center">${panel("【系統詢問】", `<p class="sy-big">${esc(s.label)}</p><p class="sy-dim">這個推甄項目讀完了嗎？</p>
-      <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="st-all">讀完了・項目打勾</button><button type="button" class="sy-btn" data-c="st-keep">這段結束・還沒讀完</button></div>`, "sy-pop")}</div>`;
+    shell().innerHTML = `<div class="sy-center">${panel("【出關】", `<div class="sy-who">${pic("tangsan", 64)}<small>唐三</small></div><p class="sy-big">${esc(s.label)}</p><p class="sy-dim">這一章參悟完了嗎？</p>
+      <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="st-all">參悟完了・推甄項目打勾</button><button type="button" class="sy-btn" data-c="st-keep">還沒讀完・下次繼續</button></div>`, "sy-pop")}</div>`;
   }
 
   async function onClick(e) {
@@ -238,12 +243,12 @@
         if (!l) return document.getElementById("sy-add-l").focus(); P.push({ id: uid(), t: ty, label: l, min: ty === "focus" ? m : undefined }); }
       if (a === "plan-x") { C.plan = null; return render(); }
       if (a === "start") { const done = C.r ? C.r.steps.filter(s => s.done) : []; C.r = { day: today(), steps: [...done, ...P], idx: done.length, out_at: null }; C.plan = null; await save();
-        const s = cur(); if (s) { await say(`叮——<br>【系統綁定成功】今日主線 ${C.r.steps.length} 項`, 1500); await say(`【新任務發布】${esc(s.label)}`, 1300); C.msg = null; } }
+        const s = cur(); if (s) { C.who = "master"; await say(`今天的修煉，${C.r.steps.length} 關。<br>一關一關來。`, 1600); await say(`第一關：<br><b>${esc(s.label)}</b>`, 1300); C.msg = null; C.who = null; } }
       return render();
     }
     const s = cur();
     if (a === "out") { C.r.out_at = new Date().toISOString(); C.view = null; await save(); return render(); }
-    if (a === "back-in") { C.r.out_at = null; await save(); await say("叮——<br>歡迎回來。任務繼續。", 1200); C.msg = null; return render(); }
+    if (a === "back-in") { C.r.out_at = null; await save(); C.who = "xiaowu"; await say("你回來啦！繼續修煉吧。", 1300); C.msg = null; C.who = null; return render(); }
     if (a === "skip") return complete({ skip: true });
     if (a === "done") return s && s.t === "focus" && s.ref ? askStudy() : complete();
     if (a === "st-all") return complete();
@@ -311,51 +316,56 @@
 
   const st = document.createElement("style");
   st.textContent = `
-  body.calm-lock{overflow:hidden}body.calm-lock .ft,body.calm-lock .ft-mini,body.calm-lock #dl-float{display:none!important}
-  #calm-ov{--cy:#5ee7ff;--cy2:rgba(94,231,255,.35);position:fixed;inset:0;z-index:9500;background:radial-gradient(ellipse at 50% 30%,#0b1a33 0%,#050a16 60%,#02040a 100%);color:#d8f6ff;font-family:"Noto Sans TC",system-ui,sans-serif;overflow:hidden}
-  .sy-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(94,231,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(94,231,255,.05) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);pointer-events:none}
-  .sy-scan{position:absolute;left:0;right:0;height:120px;background:linear-gradient(180deg,transparent,rgba(94,231,255,.06),transparent);animation:syScan 7s linear infinite;pointer-events:none}@keyframes syScan{from{top:-120px}to{top:100%}}
+  body.calm-lock{overflow:hidden}body.calm-lock .ft,body.calm-lock .ft-mini,body.calm-lock #dl-float,body.calm-lock .dl-bubble{display:none!important}
+  #calm-ov{--cy:#f4c96b;--cy2:rgba(244,201,107,.38);position:fixed;inset:0;z-index:9500;background:radial-gradient(ellipse at 50% 25%,#1d1640 0%,#0b0a1f 55%,#040309 100%);color:#efe6cf;font-family:"Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+  .sy-grid{position:absolute;inset:0;background-image:radial-gradient(circle at 50% 42%,transparent 118px,rgba(241,196,15,.10) 119px,transparent 121px),radial-gradient(circle at 50% 42%,transparent 170px,rgba(155,89,182,.10) 171px,transparent 173px),radial-gradient(circle at 50% 42%,transparent 226px,rgba(231,76,60,.08) 227px,transparent 229px),radial-gradient(1.5px 1.5px at 20% 30%,rgba(216,255,156,.5),transparent),radial-gradient(1.5px 1.5px at 75% 65%,rgba(216,255,156,.4),transparent),radial-gradient(1px 1px at 40% 80%,rgba(216,255,156,.4),transparent);background-size:auto;animation:syRings 40s linear infinite;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);pointer-events:none}
+  .sy-scan{position:absolute;inset:auto 0 0 0;height:40%;background:radial-gradient(ellipse at 50% 100%,rgba(60,160,110,.16),transparent 70%);pointer-events:none}@keyframes syRings{50%{opacity:.6}}
   .sy-wrap{position:relative;height:100%;display:flex;flex-direction:column;overflow:auto}
-  .sy-hud{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px 18px 6px;font-size:12.5px;letter-spacing:.08em;color:#9fdcf0}.sy-hud small{grid-column:1/3;opacity:.7}
-  .sy-prog{grid-column:1/3;height:3px;background:rgba(94,231,255,.15);overflow:hidden}.sy-prog i{display:block;height:100%;background:var(--cy);box-shadow:0 0 8px var(--cy)}.sy-prog.big{height:6px;margin:0 0 6px}
+  .sy-hud{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px 18px 6px;font-size:12.5px;letter-spacing:.08em;color:#d9c79a}.sy-hud small{grid-column:1/3;opacity:.7}
+  .sy-prog{grid-column:1/3;height:3px;background:rgba(244,201,107,.15);overflow:hidden}.sy-prog i{display:block;height:100%;background:var(--cy);box-shadow:0 0 8px var(--cy)}.sy-prog.big{height:6px;margin:0 0 6px}
   .sy-center{flex:1;display:flex;align-items:center;justify-content:center;padding:14px}
-  .sy-panel{position:relative;width:min(520px,100%);border:1px solid var(--cy2);background:linear-gradient(180deg,rgba(14,40,70,.72),rgba(6,16,32,.88));box-shadow:0 0 0 1px rgba(94,231,255,.08) inset,0 0 30px rgba(94,231,255,.15);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:syIn .45s ease both}
+  .sy-panel{position:relative;width:min(520px,100%);border:1px solid var(--cy2);background:linear-gradient(180deg,rgba(40,30,80,.78),rgba(14,10,32,.9));box-shadow:0 0 0 1px rgba(244,201,107,.08) inset,0 0 30px rgba(244,201,107,.15);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:syIn .45s ease both}
   .sy-panel.sy-wide{width:min(620px,100%)}.sy-panel.sy-gold{--cy:#ffd479;--cy2:rgba(255,212,121,.4)}
   @keyframes syIn{from{opacity:0;transform:scale(.96);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
   .sy-ph{padding:10px 16px;border-bottom:1px solid var(--cy2);color:var(--cy);font-weight:700;letter-spacing:.12em;font-size:14px;text-shadow:0 0 8px var(--cy2)}
   .sy-pb{padding:16px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 230px);overflow:auto}
-  .sy-big{font-size:21px;font-weight:700;line-height:1.5;margin:0;color:#f0fbff}.sy-dim{margin:0;font-size:14px;line-height:1.7;color:#a9cfe0}
+  .sy-big{font-size:21px;font-weight:700;line-height:1.5;margin:0;color:#fff8e6}.sy-dim{margin:0;font-size:14px;line-height:1.7;color:#cdbf9e}
   .sy-type{font-size:18px;line-height:1.9;letter-spacing:.08em;margin:0;text-align:center}
   .sy-pop .sy-pb{padding:26px 18px}
-  .sy-row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-top:1px dashed rgba(94,231,255,.18);padding-top:8px}.sy-row span{color:#8cc3d8}.sy-row b{color:#e8fbff;font-weight:600}.sy-row.sm{border:0;padding:0 0 0 8px;font-size:13px}
+  .sy-row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-top:1px dashed rgba(244,201,107,.18);padding-top:8px}.sy-row span{color:#c3ae85}.sy-row b{color:#fff6e0;font-weight:600}.sy-row.sm{border:0;padding:0 0 0 8px;font-size:13px}
   .sy-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
   #calm-ov button{font-family:inherit;cursor:pointer}
-  .sy-btn{border:1px solid var(--cy2);background:rgba(94,231,255,.06);color:#d8f6ff;padding:10px 16px;font-size:14.5px;letter-spacing:.06em;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-  .sy-btn.pri{background:linear-gradient(90deg,rgba(94,231,255,.9),rgba(120,180,255,.9));color:#02121c;font-weight:700;border-color:transparent;box-shadow:0 0 16px rgba(94,231,255,.45)}.sy-btn:disabled{opacity:.35}
-  .sy-link{border:0;background:none;color:#7fb2c6;font-size:13px;padding:2px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
-  .sy-next{margin:4px 0 0;font-size:12.5px;color:#6f9fb3}
-  #calm-ov input[type=text],#calm-ov input[type=number],#calm-ov select{background:rgba(0,10,20,.6);border:1px solid var(--cy2);color:#e8fbff;padding:10px 12px;font-size:15px;font-family:inherit;min-width:0;border-radius:0}
+  .sy-btn{border:1px solid var(--cy2);background:rgba(244,201,107,.06);color:#efe6cf;padding:10px 16px;font-size:14.5px;letter-spacing:.06em;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .sy-btn.pri{background:linear-gradient(90deg,rgba(244,201,107,.9),rgba(230,150,60,.9));color:#1d1405;font-weight:700;border-color:transparent;box-shadow:0 0 16px rgba(244,201,107,.45)}.sy-btn:disabled{opacity:.35}
+  .sy-link{border:0;background:none;color:#a8946d;font-size:13px;padding:2px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+  .sy-next{margin:4px 0 0;font-size:12.5px;color:#8c7b5a}
+  #calm-ov input[type=text],#calm-ov input[type=number],#calm-ov select{background:rgba(0,10,20,.6);border:1px solid var(--cy2);color:#fff6e0;padding:10px 12px;font-size:15px;font-family:inherit;min-width:0;border-radius:0}
   #sy-vow{flex:1;min-width:200px}
-  .sy-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}.sy-list li{padding:7px 8px;background:rgba(94,231,255,.05);border-left:2px solid var(--cy2)}
-  .sy-list em{font-style:normal;font-size:11px;color:var(--cy);border:1px solid var(--cy2);padding:0 5px;margin-right:6px}.sy-list small{color:#7fb2c6;margin-left:6px}
-  .sy-ops{float:right;display:inline-flex;gap:3px}.sy-ops button{border:1px solid var(--cy2);background:none;color:#bfefff;padding:0 8px}.sy-ops button:disabled{opacity:.25}
-  .sy-add{display:flex;gap:6px;flex-wrap:wrap}.sy-add input[type=text]{flex:1;min-width:120px}.sy-add input[type=number]{width:66px}.sy-add button{border:1px solid var(--cy2);background:none;color:#d8f6ff;padding:0 14px}
-  .sy-dock{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:6px 10px}.sy-dock button{border:1px solid rgba(94,231,255,.25);background:rgba(6,20,36,.7);color:#9fdcf0;padding:8px 12px;font-size:13px;letter-spacing:.1em}.sy-dock button.on{color:#02121c;background:var(--cy)}
-  .sy-foot{display:flex;gap:14px;justify-content:center;padding:4px 10px 18px}.sy-foot button{border:0;background:none;color:#5f8aa0;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+  .sy-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}.sy-list li{padding:7px 8px;background:rgba(244,201,107,.05);border-left:2px solid var(--cy2)}
+  .sy-list em{font-style:normal;font-size:11px;color:var(--cy);border:1px solid var(--cy2);padding:0 5px;margin-right:6px}.sy-list small{color:#a8946d;margin-left:6px}
+  .sy-ops{float:right;display:inline-flex;gap:3px}.sy-ops button{border:1px solid var(--cy2);background:none;color:#f1e2bd;padding:0 8px}.sy-ops button:disabled{opacity:.25}
+  .sy-add{display:flex;gap:6px;flex-wrap:wrap}.sy-add input[type=text]{flex:1;min-width:120px}.sy-add input[type=number]{width:66px}.sy-add button{border:1px solid var(--cy2);background:none;color:#efe6cf;padding:0 14px}
+  .sy-dock{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:6px 10px}.sy-dock button{border:1px solid rgba(244,201,107,.25);background:rgba(6,20,36,.7);color:#d9c79a;padding:8px 12px;font-size:13px;letter-spacing:.1em}.sy-dock button.on{color:#1d1405;background:var(--cy)}
+  .sy-foot{display:flex;gap:14px;justify-content:center;padding:4px 10px 18px}.sy-foot button{border:0;background:none;color:#7d6d50;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
   .sy-back{align-self:flex-start;border:0;background:none;color:var(--cy);font-size:13px;padding:0}
-  .sy-h{margin:8px 0 0;font-size:13px;color:var(--cy);letter-spacing:.12em;display:flex;justify-content:space-between}.sy-h small{color:#7fb2c6}
-  .sy-chk{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:9px 8px;border:1px solid rgba(94,231,255,.12);background:rgba(94,231,255,.03);font-size:14.5px;cursor:pointer}
-  .sy-chk input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:1.5px solid var(--cy);margin:0;display:grid;place-items:center;cursor:pointer}.sy-chk input:checked{background:var(--cy);box-shadow:0 0 8px var(--cy)}.sy-chk input:checked::after{content:"✓";color:#02121c;font-size:13px;font-weight:900}
-  .sy-chk.ok span{color:#6f9fb3;text-decoration:line-through}.sy-chk small{color:#7fb2c6;font-size:11.5px}.sy-red{color:#ff8a8a!important}
-  .sy-li{margin:0;font-size:13px;color:#b9d9e6;line-height:1.6}
-  .sy-form{display:flex;flex-direction:column;gap:10px}.sy-form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#8cc3d8;letter-spacing:.08em}
-  .sy-mins{display:flex;gap:6px}.sy-mins button{flex:1;border:1px solid var(--cy2);background:none;color:#d8f6ff;padding:9px 0}.sy-mins button.on{background:var(--cy);color:#02121c;font-weight:700}
-  .sy-timer{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}.sy-clock{font:300 64px/1 ui-monospace,"SF Mono",monospace;letter-spacing:.06em;margin:6px 0;color:#f0fbff;text-shadow:0 0 18px rgba(94,231,255,.6)}
-  .sy-ring{width:100%;height:4px;background:rgba(94,231,255,.15)}.sy-ring i{display:block;height:100%;width:0;background:var(--cy);box-shadow:0 0 10px var(--cy);transition:width 1s linear}
-  .sy-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sy-stat{border:1px solid rgba(94,231,255,.2);padding:10px;display:flex;flex-direction:column;gap:2px}.sy-stat small{color:#8cc3d8;font-size:12px}.sy-stat b{font-size:22px;color:#f0fbff}.sy-stat em{font-style:normal;font-size:11.5px;color:#6f9fb3}
-  .sy-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:130px;align-items:end}.sy-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}.sy-bars i{width:70%;background:linear-gradient(180deg,var(--cy),rgba(94,231,255,.25));min-height:2px}.sy-bars small{font-size:10.5px;color:#bfefff}.sy-bars em{font-style:normal;font-size:10px;color:#6f9fb3}
-  body.calm-lock .pq-modal .vg-card{background:linear-gradient(180deg,#0e2846,#06101f)!important;color:#d8f6ff!important;border:1px solid rgba(94,231,255,.4)!important;box-shadow:0 0 30px rgba(94,231,255,.25)!important;border-radius:0!important}
-  body.calm-lock .pq-modal .vg-title::before{content:"【系統考核】";color:#5ee7ff}
+  .sy-h{margin:8px 0 0;font-size:13px;color:var(--cy);letter-spacing:.12em;display:flex;justify-content:space-between}.sy-h small{color:#a8946d}
+  .sy-chk{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:9px 8px;border:1px solid rgba(244,201,107,.12);background:rgba(244,201,107,.03);font-size:14.5px;cursor:pointer}
+  .sy-chk input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:1.5px solid var(--cy);margin:0;display:grid;place-items:center;cursor:pointer}.sy-chk input:checked{background:var(--cy);box-shadow:0 0 8px var(--cy)}.sy-chk input:checked::after{content:"✓";color:#1d1405;font-size:13px;font-weight:900}
+  .sy-chk.ok span{color:#8c7b5a;text-decoration:line-through}.sy-chk small{color:#a8946d;font-size:11.5px}.sy-red{color:#ff8a8a!important}
+  .sy-li{margin:0;font-size:13px;color:#dccdab;line-height:1.6}
+  .sy-form{display:flex;flex-direction:column;gap:10px}.sy-form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#c3ae85;letter-spacing:.08em}
+  .sy-mins{display:flex;gap:6px}.sy-mins button{flex:1;border:1px solid var(--cy2);background:none;color:#efe6cf;padding:9px 0}.sy-mins button.on{background:var(--cy);color:#1d1405;font-weight:700}
+  .sy-timer{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}.sy-clock{font:300 64px/1 ui-monospace,"SF Mono",monospace;letter-spacing:.06em;margin:6px 0;color:#fff8e6;text-shadow:0 0 18px rgba(244,201,107,.6)}
+  .sy-ring{width:100%;height:4px;background:rgba(244,201,107,.15)}.sy-ring i{display:block;height:100%;width:0;background:var(--cy);box-shadow:0 0 10px var(--cy);transition:width 1s linear}
+  .sy-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sy-stat{border:1px solid rgba(244,201,107,.2);padding:10px;display:flex;flex-direction:column;gap:2px}.sy-stat small{color:#c3ae85;font-size:12px}.sy-stat b{font-size:22px;color:#fff8e6}.sy-stat em{font-style:normal;font-size:11.5px;color:#8c7b5a}
+  .sy-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:130px;align-items:end}.sy-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}.sy-bars i{width:70%;background:linear-gradient(180deg,var(--cy),rgba(244,201,107,.25));min-height:2px}.sy-bars small{font-size:10.5px;color:#f1e2bd}.sy-bars em{font-style:normal;font-size:10px;color:#8c7b5a}
+  .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
+  .sy-hunt{color:#9fe0a8!important;opacity:1!important}
+  .sy-who{display:flex;flex-direction:column;align-items:center;gap:4px}.sy-who small{color:#d9c79a;font-size:12.5px}.sy-who.sm{flex-direction:row;gap:10px;align-items:center;justify-content:flex-start;padding-bottom:6px;border-bottom:1px dashed rgba(244,201,107,.18)}.sy-who.sm small{font-size:13px;line-height:1.5}
+  .sy-who .dl-pic,.sy-who img{border-radius:50%;box-shadow:0 0 14px rgba(244,201,107,.4)}
+  .sy-ph{font-family:"Noto Serif TC",serif}.sy-big{font-family:"Noto Serif TC",serif}.sy-type{font-family:"Noto Serif TC",serif}
+  body.calm-lock .pq-modal .vg-card{background:linear-gradient(180deg,#281e50,#0e0a20)!important;color:#efe6cf!important;border:1px solid rgba(244,201,107,.4)!important;box-shadow:0 0 30px rgba(244,201,107,.25)!important;border-radius:0!important}
+  body.calm-lock .pq-modal .vg-title::before{content:"【大師考核】";color:#f4c96b}
   `;
   document.head.appendChild(st);
 })();
