@@ -32,3 +32,7 @@ begin
 end $$;
 revoke all on function public.douluo_world() from public, anon;
 grant execute on function public.douluo_world() to authenticated;
+
+-- 2026-12-08：前兩天的專注修改改成多退少補（sync_focus_reward、douluo_sync 的帳本）
+-- sync_focus_reward：p_date 在前兩天內 → set_reward(全額照新時數)
+-- douluo_sync：session_date >= 今天-2 的新增／修改都照差額調整

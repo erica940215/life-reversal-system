@@ -9918,7 +9918,7 @@ function openFocusEditor(sessionId) {
         ${session
           ? "日期不能改；要改到別天，請刪掉這筆再補記一筆。"
           : "忘記開計時器的時候用。"}
-        今天的修改和補記，專注獎勵照算；前兩天的改少了會收回獎勵，改多或補記不會多給。
+        今天和前兩天的修改、補記都會照新的時數重算獎勵：改少收回，改多或補記補給。
       </p>
 
     `,
@@ -10073,11 +10073,11 @@ async function saveFocusEditor(session) {
 
   } else {
 
-    /* 前兩天：時數改少了，該收回的獎勵會收回（改多或補記不會多給） */
+    /* 前兩天：照新的時數重算獎勵，改少收回、改多或補記補給 */
     const reward = await syncFocusReward(dateText, true);
     const delta = reward ? Number(reward.delta_exp || 0) : 0;
     showToast(`✅ ${session ? "已修改" : "已補記"} ${formatShortDate(dateText)} ${subject} ${formatDuration(minutes * 60)}` +
-      (delta < 0 ? `・收回 ${-delta} EXP / ${-Number(reward.delta_gold || 0)} 金幣` : "（改多或補記前幾天不會多給獎勵）"));
+      (delta < 0 ? `・收回 ${-delta} EXP / ${-Number(reward.delta_gold || 0)} 金幣` : delta > 0 ? `・補給 ${delta} EXP / ${Number(reward.delta_gold || 0)} 金幣` : ""));
 
   }
 

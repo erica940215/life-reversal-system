@@ -164,7 +164,7 @@
         <label>這次要參悟<input type="text" id="sy-fg" maxlength="80" value="${esc(want ? String(want.label).replace(/^[^：]+：/, "") : "")}"></label>
         <label>計時方式<span class="sy-mins"><button type="button" data-fmode="down" class="on">倒計時</button><button type="button" data-fmode="up">正計時（想停再停）</button></span></label>
         <label class="sy-dmin">時間<span class="sy-mins">${[...new Set([25, 50, 90, m0])].sort((a, b) => a - b).map(m => `<button type="button" data-fm="${m}" class="${m0 === m ? "on" : ""}">${m} 分</button>`).join("")}</span></label>
-        <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="fstart">開始閉關</button></div></div>`;
+        <div class="sy-acts"><button type="button" class="sy-btn pri" data-c="fstart">開始閉關</button></div></div>${await logHtml()}`;
     },
     async progress() {
       const t = today(), { data } = await db.from("study_items").select("id, subject, title, plan_date, done").eq("user_id", currentUser.id).lte("plan_date", addDay(t, 6)).order("plan_date").order("sort").limit(400);
@@ -206,6 +206,23 @@
         <h4 class="sy-h">近 7 天閉關（分鐘）</h4><div class="sy-bars">${days.map(d => `<div><small>${Math.round(by[d] || 0)}</small><i style="height:${Math.round((by[d] || 0) / mx * 100)}%"></i><em>${md(d)}</em></div>`).join("")}</div>`;
     }
   };
+  /* 閉關紀錄：今天和前兩天，可以改時間／分鐘、刪除、補記，改完獎勵和魂力會照新時數重算（多退少補） */
+  async function logHtml() {
+    const t = today(), from = addDay(t, -2);
+    const { data } = await db.from("focus_sessions").select("*").eq("user_id", currentUser.id).gte("session_date", from).order("started_at", { ascending: false }).limit(60);
+    const rows = data || []; window.__focusPast = rows.filter(r => r.session_date !== t);
+    const tm = iso => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" });
+    const by = {}; rows.forEach(r => { (by[r.session_date] = by[r.session_date] || []).push(r); });
+    const day = d => d === t ? "今天" : d === addDay(t, -1) ? "昨天" : "前天";
+    return `<h4 class="sy-h">閉關紀錄<small>忘了出關？點 ✏️ 改時間</small></h4>
+      ${[t, addDay(t, -1), from].map(d => { const L = by[d] || [], m = Math.round(L.reduce((a, r) => a + (r.duration_seconds || 0), 0) / 60);
+        return `<div class="sy-row sm"><span>${day(d)} ${md(d)}</span><b>${m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`}</b></div>
+          ${L.map(r => `<div class="sy-log"><span>${tm(r.started_at)}${r.ended_at ? "–" + tm(r.ended_at) : ""}</span><span>${esc(r.subject || "")}</span><b>${Math.round((r.duration_seconds || 0) / 60)} 分</b><button type="button" data-fe="${r.id}" title="修改">✏️</button><button type="button" data-fd="${r.id}" title="刪除">🗑️</button></div>`).join("")}
+          <button type="button" class="sy-link" data-fa="${d}">＋ 補記到${day(d)}</button>`; }).join("")}
+      <p class="sy-dim" style="font-size:12.5px">改少會收回多拿的經驗、金幣和魂力；改多或補記會補給你。只能改今天和前兩天。</p>`;
+  }
+  /* 編輯視窗關掉後，重新整理紀錄 */
+  function afterEdit() { let n = 0; const w = () => { const m = document.getElementById("modal"); if (m && m.style.display !== "none" && n++ < 600) return setTimeout(w, 500); setTimeout(() => { if (C.view === "focus" && !timer()) renderView(shell()); }, 800); }; setTimeout(w, 500); }
   const timer = () => { try { return typeof focusTimer !== "undefined" ? focusTimer : null; } catch (_) { return null; } };
   /* ---------- 閉關：只剩一盞燈 ---------- */
   const L = { hideAt: 0, nextLine: 0, start: 0 };
@@ -277,6 +294,9 @@
     const t = e.target; if (!t || !t.closest) return;
     if (t.closest(".sy-lamp") && !t.closest("button")) return showUi();
     const vb = t.closest("[data-v]"); if (vb) { if (document.querySelector("#calm-ov .sy-lamp")) try { amb() && amb().stop(); } catch (_) {} C.view = vb.dataset.v || null; return C.view ? renderView(shell()) : render(); }
+    const fe = t.closest("[data-fe]"); if (fe && typeof openFocusEditor === "function") { openFocusEditor(Number(fe.dataset.fe)); return afterEdit(); }
+    const fd = t.closest("[data-fd]"); if (fd && typeof deleteFocusSession === "function") { await deleteFocusSession(Number(fd.dataset.fd)); return setTimeout(() => { if (C.view === "focus") renderView(shell()); }, 800); }
+    const fa = t.closest("[data-fa]"); if (fa && typeof openFocusEditor === "function") { openFocusEditor(null); setTimeout(() => { const d = document.getElementById("fe-date"); if (d) d.value = fa.dataset.fa; }, 60); return afterEdit(); }
     const qn = t.closest("[data-qn]"); if (qn && window.PopQuiz) return window.PopQuiz.self(Number(qn.dataset.qn));
     const fmo = t.closest("[data-fmode]"); if (fmo) { fmo.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === fmo)); const d = document.querySelector("#calm-ov .sy-dmin"); if (d) d.style.display = fmo.dataset.fmode === "up" ? "none" : ""; return; }
     const fm = t.closest("[data-fm]"); if (fm) { fm.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === fm)); return; }
@@ -440,6 +460,9 @@
   .sy-open{font:22px "Noto Serif TC",serif;letter-spacing:.5em;color:#efe6cf;animation:syIn 1.2s ease}
   .sy-sub{position:absolute;left:16px;right:16px;top:22%;z-index:3;text-align:center;font:15px/1.8 "Noto Serif TC",serif;color:#fff6e0;opacity:0;margin:0;padding:8px 14px;background:rgba(0,0,0,.55);border-radius:4px;pointer-events:none}.sy-sub.show{animation:syLine 9s ease forwards}
   .sy-sp{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#f4c96b;margin-bottom:2px}.sy-sp img,.sy-sp .dl-emo{width:30px!important;height:30px!important;border-radius:50%;font-size:16px}
+  body.calm-lock #modal{z-index:9800!important}
+  .sy-log{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:8px;align-items:center;padding:7px 8px;border:1px solid rgba(244,201,107,.12);font-size:13.5px}.sy-log span:first-child{color:#c3ae85;font-variant-numeric:tabular-nums}.sy-log b{color:#fff6e0;font-weight:600}
+  .sy-log button{border:0;background:none;font-size:15px;padding:0 2px}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
   .sy-hunt{color:#9fe0a8!important;opacity:1!important}
   .sy-who{display:flex;flex-direction:column;align-items:center;gap:4px}.sy-who small{color:#d9c79a;font-size:12.5px}.sy-who.sm{flex-direction:row;gap:10px;align-items:center;justify-content:flex-start;padding-bottom:6px;border-bottom:1px dashed rgba(244,201,107,.18)}.sy-who.sm small{font-size:13px;line-height:1.5}
