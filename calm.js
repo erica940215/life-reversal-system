@@ -139,6 +139,12 @@
         grp.items.push({ id: "l" + inp.dataset.id, el: inp, t: (n.querySelector(".pj-st") || n).textContent.trim(), tag: (n.querySelector(".lf-tag") || {}).textContent || "", done: inp.checked }); }); }
     V.scr = out; return out;
   }
+  /* 打卡後只更新勾選狀態和數字，不重畫整個面板（避免畫面跳動） */
+  function syncCk() {
+    if (C.view !== "checkin") return; const pb = document.querySelector("#calm-ov .sy-pb"); if (!pb) return;
+    const g = scrape(), hs = pb.querySelectorAll(".sy-h small");
+    g.forEach((x, gi) => { x.items.forEach(i => { const c = pb.querySelector(`[data-ck="${i.id}"]`); if (c) { c.checked = i.done; c.closest(".sy-chk").classList.toggle("ok", i.done); } }); if (hs[gi]) hs[gi].textContent = `${x.items.filter(i => i.done).length}/${x.items.length}`; });
+  }
   const VIEWS = {
     async checkin() {
       await new Promise(r => setTimeout(r, 200));
@@ -318,7 +324,7 @@
   }
   async function onChange(e) {
     const t = e.target;
-    if (t.dataset.ck) { const it = (V.scr || []).flatMap(g => g.items).find(x => x.id === t.dataset.ck); if (it && it.el) it.el.click(); t.closest(".sy-chk").classList.toggle("ok", t.checked); setTimeout(() => { if (C.view === "checkin") renderView(shell()); }, 1200); return; }
+    if (t.dataset.ck) { const it = (V.scr || []).flatMap(g => g.items).find(x => x.id === t.dataset.ck); if (it && it.el) it.el.click(); t.closest(".sy-chk").classList.toggle("ok", t.checked); setTimeout(syncCk, 900); return; }
     if (t.dataset.si) { await db.from("study_items").update({ done: t.checked, done_at: t.checked ? new Date().toISOString() : null }).eq("id", Number(t.dataset.si)); t.closest(".sy-chk").classList.toggle("ok", t.checked); return; }
     if (t.dataset.tk) { try { await toggleTask(Number(t.dataset.tk), t.checked, null); } catch (_) {} t.closest(".sy-chk").classList.toggle("ok", t.checked); return; }
   }
@@ -443,4 +449,19 @@
   body.calm-lock .pq-modal .vg-title::before{content:"【大師考核】";color:#f4c96b}
   `;
   document.head.appendChild(st);
+})();
+
+/* 📌 今日頁打卡時畫面不要跳：勾選打卡項目後，清單重畫的那一秒內把捲動位置固定住 */
+(function () {
+  let lock = null;
+  function hold() {
+    const y = window.scrollY, until = Date.now() + 1200; lock = { y, until };
+    const keep = () => { if (!lock || Date.now() > lock.until) { lock = null; return; } if (Math.abs(window.scrollY - lock.y) > 2) window.scrollTo(0, lock.y); requestAnimationFrame(keep); };
+    requestAnimationFrame(keep);
+  }
+  const inCheckin = t => t && t.closest && t.closest("#morning-list, #today-life, #today-checkin, #tw-today, .morning-item, .pj-steps");
+  document.addEventListener("pointerdown", e => { if (inCheckin(e.target) && e.target.closest("input, label, button")) hold(); }, true);
+  document.addEventListener("change", e => { if (inCheckin(e.target)) hold(); }, true);
+  /* 使用者自己滑動就放開，不跟他搶 */
+  ["wheel", "touchmove"].forEach(ev => window.addEventListener(ev, () => { lock = null; }, { passive: true }));
 })();
