@@ -115,7 +115,20 @@
     if (x.c.type === "cloze") return { sub: "🧠 複習卡・填空", q: String(d.text || "").replace(/\{\{.+?\}\}/g, "＿＿"), a: (String(d.text || "").match(/\{\{(.+?)\}\}/g) || []).map(s => s.slice(2, -2)).join("、"), hint: "想出空格的答案再翻開" };
     return { sub: "🧠 複習卡・問答", q: plain(d.q), a: plain(d.a), hint: "想好答案再翻開" };
   }
+  /* 📊 今日題數目標：12/20 前 100 題、12/31 前 60 題、之後 40 題（跨裝置，從 quiz_log 算） */
+  const DG = { day: null, n: 0, at: 0 };
+  const dailyGoal = () => { const t = today(); return t <= "2026-12-20" ? 100 : t <= "2026-12-31" ? 60 : 40; };
+  async function syncDaily() {
+    const t = today(); if (DG.day === t && Date.now() - DG.at < 5 * 60e3) return;
+    try { const { count } = await db.from("quiz_log").select("id", { count: "exact", head: true }).gte("created_at", t + "T06:00:00+08:00"); if (count != null) { DG.n = count; DG.day = t; DG.at = Date.now(); } } catch (_) {}
+  }
+  function dailyHtml() {
+    const g = dailyGoal(), n = DG.day === today() ? DG.n : 0, left = Math.max(0, g - n);
+    return `<div class="pq-daily"><span>${left ? `📊 今天 ${n}／${g} 題・還差 <b>${left}</b> 題` : `🎉 今天目標達成 ${n}／${g} 題`}</span><i><em style="width:${Math.min(100, n / g * 100)}%"></em></i></div>`;
+  }
+  function paintDaily() { document.querySelectorAll(".pq-daily").forEach(el => { el.outerHTML = dailyHtml(); }); }
   function open(x, manual, how) {
+    syncDaily().then(paintDaily);
     how = how || "auto";
     document.querySelector(".pq-modal")?.remove();
     const Q = q(x); let left = manual ? 0 : 45, tm = null, done = false;
@@ -126,7 +139,7 @@
       else if (Q.o && phase === "ans") body += `<p class="tb-note" style="text-align:center">${picked === Q.ans ? "⭕ 答對了！" : "❌ 這題要再看一下"}　已記錄</p><div class="ln-grades" style="grid-template-columns:1fr"><button type="button" class="g2" data-pqx="1">好</button></div>`;
       else if (phase === "q") body += `<button type="button" class="btn btn-primary" data-pqr="1" style="width:100%;margin-top:10px">翻開答案</button>`;
       else body += `<div class="ln-grades"><button type="button" class="g0" data-pqg="0">😵 忘了<small>明天再考</small></button><button type="button" class="g1" data-pqg="1">🤔 模糊</button><button type="button" class="g2" data-pqg="2">😊 記得</button></div>`;
-      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${(how === "open" && !manual) || how === "self" ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : how === "weak" ? `・🔥 弱點 ${CHAIN_N - CHAIN}/${CHAIN_N}` : ""}</div>${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
+      m.innerHTML = `<div class="vg-card"><div class="vg-title" style="text-align:center">⚡ 隨時抽考${(how === "open" && !manual) || how === "self" ? `・第 ${CHAIN_N - CHAIN}/${CHAIN_N} 題` : how === "weak" ? `・🔥 弱點 ${CHAIN_N - CHAIN}/${CHAIN_N}` : ""}</div>${dailyHtml()}${!manual && phase === "q" ? `<div class="ln-timer" style="text-align:center">${left}</div>` : ""}${body}
         <div class="pq-foot">${(how === "open" && !manual) || how === "weak" || how === "self" ? `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "跳過這題" : "下一題"}</button><button type="button" class="btn ghost" data-pqstop="1">${how === "self" ? "先做到這" : "今天先到這"}</button>` : `<button type="button" class="btn ghost" data-pqx="1">${phase === "q" ? "先跳過" : "關閉"}</button><button type="button" class="btn ghost" data-pqn="1">再考一題</button>`}</div></div>`;
     };
     const next = () => { if ((how === "open" || how === "weak" || how === "self") && CHAIN > 0) { CHAIN--; setTimeout(() => now(how !== "open", how), 500); }
@@ -138,7 +151,7 @@
         if (x.kind === "kb") { if (window.KB && window.KB.schedule) { window.KB.schedule(x.c, g, "pop"); next = x.c.due; } }
         else { const { data } = await db.rpc("learn_review", { p_id: x.n.id, p_grade: g }); if (data && data.next_days) next = `${data.next_days} 天後`; if (window.LearnBox) window.LearnBox.load(); }
       } catch (_) {}
-      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: how === "weak" ? "weak" : manual ? "manual" : how, tag: x.kind === "kb" && x.c.data && x.c.data.lang ? x.c.data.lang : null }); } catch (_) {}
+      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: how === "weak" ? "weak" : manual ? "manual" : how, tag: x.kind === "kb" && x.c.data && x.c.data.lang ? x.c.data.lang : null }); if (DG.day === today()) DG.n++; else { DG.at = 0; await syncDaily(); } paintDaily(); } catch (_) {}
       const s = st(); s.n = (s.day === today() ? s.n || 0 : 0) + 1; s.day = today(); setSt(s); refreshCard();
       toast((g >= 2 ? "😊 記得！" : g === 1 ? "🤔 再熟一點就好" : "😵 沒關係，很快會再考") + (next ? `　下次：${String(next).length === 10 ? Number(next.slice(5, 7)) + "/" + Number(next.slice(8)) : next}` : ""));
     }
@@ -257,6 +270,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
+    .pq-daily{margin:4px 0 8px;font-size:12.5px;text-align:center;opacity:.9}.pq-daily b{color:#e67e22}.pq-daily i{display:block;height:4px;border-radius:2px;background:rgba(127,127,127,.2);margin-top:4px;overflow:hidden}.pq-daily em{display:block;height:100%;background:linear-gradient(90deg,#f1c40f,#e67e22)}
     .pq-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .pq-row { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; align-items: center; } .pq-row select { background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 3px 6px; }
     .pq-opts { display: grid; gap: 6px; margin-top: 10px; } .pq-opts .btn { text-align: left; white-space: normal; }
