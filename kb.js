@@ -95,6 +95,8 @@
     const weak = K.points.filter(p => p.learned_at && cardsOfPt(p.id).some(c => c.reps)).map(p => [p, ptM(p)]).sort((a, b) => a[1] - b[1]).slice(0, 5);
     return `<section class="card kb-hero"><div class="kb-top"><div><h2 style="margin:0">🧠 複習</h2><p class="tr-note">導入講義、筆記、照片，我幫你拆成由簡單到難的知識點，做成各種題目，照遺忘曲線排複習。</p></div></div>
         <div class="tc-score"><div><small>今天到期</small><b>${due}</b><small>張卡</small></div><div><small>可學新卡</small><b>${nw}</b><small>每天上限 ${NEW_PER_DAY}</small></div><div><small>今天做了</small><b>${K.todayN}</b><small>${K.todayN >= 10 ? "✅ 任務完成" : "做滿 10 張有星屑"}</small></div></div>
+        <div class="kb-quick"><b>📥 讀完一章就導入（兩步）</b><ol><li>按「複製提示詞」→ 貼到 ChatGPT／Claude／Gemini，連同講義（文字、PDF、照片）一起送出</li><li>把 AI 的回覆整段複製 → 按「貼上導入」</li></ol>
+          <div class="tr-row"><button type="button" class="btn btn-primary" data-kb="cpprompt" style="flex:1">📋 複製提示詞</button><button type="button" class="btn btn-primary" data-kb="import" style="flex:1">＋ 貼上導入</button></div></div>
         <p class="tr-note" style="margin:4px 0 8px">AI 額度用完也能導入：<a href="#" data-kb="fmt">📐 固定格式＋免費 AI 聊天提示詞</a></p>
         <div class="tr-row"><button type="button" class="btn btn-primary" data-kb="review" style="flex:2" ${due + nw ? "" : "disabled"}>▶️ 開始今日複習（${due + nw}）</button><button type="button" class="btn" data-kb="import" style="flex:1">＋ 導入資料</button></div>
         ${K.cards.length ? `<button type="button" class="btn" data-kb="listen" style="width:100%;margin-top:6px">🎧 聽著複習（念問題 → 停 3 秒 → 念答案，可以關螢幕）</button>` : ""}</section>
@@ -705,6 +707,7 @@
   async function onClick(e) {
     const b = e.target.closest("[data-kb]"); if (!b) return; const a = b.dataset.kb, v = b.dataset.v, id = /^\d+$/.test(v || "") ? Number(v) : v;
     if (a === "import") importModal();
+    if (a === "cpprompt") return copy(window.KBFormat.PROMPT, "📋 提示詞複製好了：貼到 AI 聊天，再附上講義");
     if (a === "review") review(id || null);
     if (a === "subj") { K.subj = v; render(); }
     if (a === "open") { if (String(id).startsWith("tmp")) return toast("還在整理中，好了會通知你"); K.view = id; render(); window.scrollTo(0, 0); }
@@ -732,6 +735,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
+    .kb-quick { margin: 10px 0; padding: 12px; border-radius: 14px; border: 2px solid #f39c12; background: rgba(243,156,18,.1); } .kb-quick b { font-size: 15px; } .kb-quick ol { margin: 6px 0 10px; padding-left: 20px; font-size: 13.5px; line-height: 1.7; }
     .kb-top { display: flex; justify-content: space-between; } .kb-subs { margin-bottom: 6px; }
     .kb-src, .kb-weak { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid rgba(127,127,127,.12); cursor: pointer; } .kb-src:last-child { border-bottom: 0; }
     .kb-ic { font-size: 24px; } .kb-grow, .kb-weak > div { flex: 1; min-width: 0; } .kb-src b, .kb-weak b { display: block; font-size: 14.5px; } .kb-src small, .kb-weak small { display: block; font-size: 11.5px; opacity: .65; margin-top: 2px; } .kb-src em, .kb-weak em { font-style: normal; font-weight: 700; font-size: 13px; }
@@ -781,5 +785,5 @@
   function boot() { try { ensurePage(); } catch (e) { console.warn(e); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   (function wait2(n) { if (!hasDb()) { if (n < 60) setTimeout(() => wait2(n + 1), 1000); return; } load(); })(0);
-  window.KB = { importFor: (subject, title) => { if (typeof showPage === "function") showPage("kb"); setTimeout(() => importModal({ subject, title }), 300); }, load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
+  window.KB = { copyPrompt: () => copy(window.KBFormat.PROMPT, "📋 提示詞複製好了：貼到 AI 聊天，再附上講義"), importFor: (subject, title) => { if (typeof showPage === "function") showPage("kb"); setTimeout(() => importModal({ subject, title }), 300); }, load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
 })();

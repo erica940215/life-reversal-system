@@ -172,7 +172,8 @@
       const [a1, a2] = await Promise.all([db.from("study_items").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id), db.from("study_items").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id).eq("done", true)]);
       const tot = a1.count || 0, dn = a2.count || 0, pc = tot ? Math.round(dn / tot * 100) : 0;
       const row = x => `<label class="sy-chk ${x.done ? "ok" : ""}"><input type="checkbox" data-si="${x.id}" ${x.done ? "checked" : ""}><span>${esc(x.subject)}・${esc(x.title)}</span><small class="${x.plan_date < t && !x.done ? "sy-red" : ""}">${md(x.plan_date)}</small></label>`;
-      return `<div class="sy-row"><span>總進度</span><b>${dn}／${tot}（${pc}%）</b></div><div class="sy-prog big"><i style="width:${pc}%"></i></div>
+      const imp = `<div class="sy-imp"><b>📥 讀完一章就導入</b><small>① 複製提示詞，貼到 AI 聊天＋附上講義　② 把 AI 回覆貼回來</small><div class="sy-acts"><button type="button" class="sy-btn pri" data-c="cpp">📋 複製提示詞</button><button type="button" class="sy-btn pri" data-c="imp">＋ 貼上導入</button></div></div>`;
+      return imp + `<div class="sy-row"><span>總進度</span><b>${dn}／${tot}（${pc}%）</b></div><div class="sy-prog big"><i style="width:${pc}%"></i></div>
         ${late.length ? `<h4 class="sy-h">逾期未完成<small>${late.length}</small></h4>${late.map(row).join("")}` : ""}<h4 class="sy-h">今天起 7 天</h4>${now.map(row).join("") || `<p class="sy-dim">沒有排定的項目</p>`}`;
     },
     async tasks() {
@@ -328,6 +329,8 @@
       s.label = `心念：「${v.trim()}」`; return complete(); }
     if (a === "task") { try { if (typeof toggleTask === "function") await toggleTask(s.ref, true, null); } catch (_) {} return complete(); }
     if (a === "wrap") { if (window.WrapUp) window.WrapUp.open(); return; }
+    if (a === "cpp") { if (window.KB && window.KB.copyPrompt) window.KB.copyPrompt(); return; }
+    if (a === "imp") { if (window.KB && window.KB.importFor) window.KB.importFor(); return; }
     if (a === "weak") { if (window.PopQuiz) window.PopQuiz.weak(); return; }
     if (a === "fstart") {
       const sel = document.getElementById("focus-subject"), sub = (document.getElementById("sy-fs") || {}).value, goal = (document.getElementById("sy-fg") || {}).value || "", on = document.querySelector("#calm-ov [data-fm].on"), mins = on ? Number(on.dataset.fm) : 50, md0 = document.querySelector("#calm-ov [data-fmode].on"), mode = md0 ? md0.dataset.fmode : "down";
@@ -463,6 +466,7 @@
   body.calm-lock #modal{z-index:9800!important}
   .sy-log{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:8px;align-items:center;padding:7px 8px;border:1px solid rgba(244,201,107,.12);font-size:13.5px}.sy-log span:first-child{color:#c3ae85;font-variant-numeric:tabular-nums}.sy-log b{color:#fff6e0;font-weight:600}
   .sy-log button{border:0;background:none;font-size:15px;padding:0 2px}
+  .sy-imp{border:1px solid var(--cy);background:rgba(244,201,107,.08);padding:10px 12px;display:flex;flex-direction:column;gap:4px}.sy-imp b{color:var(--cy)}.sy-imp small{color:#cdbf9e;font-size:12.5px}
   .sy-rings{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.sy-rings i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 6px var(--c)}
   .sy-hunt{color:#9fe0a8!important;opacity:1!important}
   .sy-who{display:flex;flex-direction:column;align-items:center;gap:4px}.sy-who small{color:#d9c79a;font-size:12.5px}.sy-who.sm{flex-direction:row;gap:10px;align-items:center;justify-content:flex-start;padding-bottom:6px;border-bottom:1px dashed rgba(244,201,107,.18)}.sy-who.sm small{font-size:13px;line-height:1.5}
