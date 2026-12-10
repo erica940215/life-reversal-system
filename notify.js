@@ -168,7 +168,10 @@
     if (!ov || !NT.open) return;
     const keep = document.getElementById("nt-time");
     if (keep) NT.newTime = keep.value || NT.newTime;
-    ov.querySelector(".nt-panel").innerHTML = `<div class="nt-head"><h2>🔔 提醒通知</h2><button type="button" class="nt-x" data-nt="close" aria-label="關閉">✕</button></div>${bodyHtml()}`;
+    const upd = !!window.__siteUpdate;
+    ov.querySelector(".nt-panel").innerHTML = `<div class="nt-head"><h2>🔔 提醒通知</h2><button type="button" class="nt-x" data-nt="close" aria-label="關閉">✕</button></div>
+      <div class="nt-box ${upd ? "warn" : ""}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span>${upd ? "🔄 網站有新版本" : "🔄 網站版本"}</span><button type="button" class="nt-btn${upd ? "" : " ghost"}" id="nt-upd">${upd ? "立即更新" : "重新整理"}</button></div>${bodyHtml()}`;
+    const ub = ov.querySelector("#nt-upd"); if (ub) ub.onclick = () => { location.href = location.pathname + "?r=" + Date.now() + location.hash; };
   }
 
   async function openPanel() {

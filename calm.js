@@ -505,14 +505,12 @@
       if (latest && cur && latest !== cur) show();
     } catch (_) {}
   }
+  /* 不另外跳視窗：在右上角「🔔 提醒」按鈕加紅點，更新按鈕放在提醒通知面板裡 */
   function show() {
-    shown = true; const b = document.createElement("div"); b.id = "upd-bar";
-    b.innerHTML = `🔄 有新版 <button type="button">更新</button>`;
-    b.querySelector("button").onclick = () => { location.href = location.pathname + "?r=" + Date.now() + location.hash; };
-    document.body.appendChild(b);
-    const st = document.createElement("style");
-    st.textContent = `#upd-bar{position:fixed;right:12px;bottom:84px;z-index:20000;font-size:13px!important;padding:6px 8px 6px 12px!important;background:#1d1640;color:#fff3d6;padding:8px 10px 8px 14px;border-radius:24px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:14px;display:flex;gap:10px;align-items:center}#upd-bar button{border:0;border-radius:16px;background:#f4c96b;color:#1d1405;font-weight:700;padding:6px 12px;cursor:pointer}`;
-    document.head.appendChild(st);
+    shown = true; window.__siteUpdate = true;
+    const mark = () => { const b = document.getElementById("nt-open"); if (!b) return setTimeout(mark, 2000); if (!b.querySelector(".upd-dot")) { b.style.position = "relative"; b.insertAdjacentHTML("beforeend", `<span class="upd-dot" title="網站有新版本"></span>`); } };
+    mark();
+    const st = document.createElement("style"); st.textContent = `.upd-dot{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#e74c3c;box-shadow:0 0 0 2px #fff}`; document.head.appendChild(st);
   }
   setTimeout(check, 8000); setInterval(check, 5 * 60e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
