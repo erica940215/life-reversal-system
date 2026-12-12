@@ -121,7 +121,7 @@ async function home() {
   app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div>
     <div id="live"></div><h2>⏳ 星時存量</h2><div id="credits"></div>
     <h2>💰 星時錢包</h2><div id="wallet"></div>
-    <h2>📜 今日星約</h2><div class="small" style="margin-bottom:8px">＝ 序光計畫今天的任務，打勾就算完成，獎勵自動進錢包</div><div id="tasks"></div>`;
+    <div class="row"><h2 class="grow">📜 今日星約</h2><button class="btn ghost" onclick="toast('更新星約中…');sigReset()">↻ 更新</button></div><div class="small" style="margin-bottom:8px">＝ 序光計畫今天的任務，打勾就算完成，獎勵自動進錢包</div><div id="tasks"></div>`;
   const cs = await rpc("applock_get_credits");
   if (!target && cs.length) target = cs[0].package_name;
   $("#credits").innerHTML = cs.length ? cs.map(c => {
