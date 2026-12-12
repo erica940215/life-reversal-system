@@ -86,7 +86,8 @@ const planet = m => m >= 12000 ? "星雲" : m >= 9000 ? "環狀行星" : m >= 60
 const gridN = h => h >= 300 ? 8 : h >= 200 ? 7 : h >= 100 ? 6 : h >= 50 ? 5 : 4;
 const lakeCap = h => h >= 100 ? 10 : h >= 50 ? 6 : 3;
 const FSTAGE = ["魚苗", "幼魚", "成魚", "魚王"];
-const fishNeed = r => [0, 3, 8, 15].map(x => Math.floor(x * ({ 珍: 1.5, 華: 2, 仙: 3 }[r] || 1)));
+let PEACOCK = false;
+const fishNeed = r => [0, 3, 8, 15].map(x => Math.floor(x * ({ 珍: 1.5, 華: 2, 仙: 3 }[r] || 1) * (PEACOCK ? 0.7 : 1)));
 const fishStage = f => { const n = fishNeed(f.rarity); let s = 0; n.forEach((v, i) => { if (f.feeds >= v) s = i; }); return s; };
 const CODEX = [
   ["每日之樹", TIER_TREE.map((n, i) => [n, `當天專注 ${[1, 2, 3.5, 5, 6][i]} 小時`])],
@@ -96,6 +97,17 @@ const CODEX = [
   ["週地標", [["石燈", "一週 5 小時"], ["神木", "一週 20 小時"], ["星之神殿", "一週 30 小時"], ["天文台", "一週 40 小時"]]],
   ["月星球", [["星塵", "一個月 10 小時"], ["小月亮", "60 小時"], ["紅色行星", "100 小時"], ["環狀行星", "150 小時"], ["星雲", "200 小時"]]],
 ];
+
+/* ───────── 星靈 ───────── */
+const SPIRITS = [
+  ["星狐", "普", s => `星屑餌 +${20 * s}%`], ["夜鴞", "普", () => "晚上 8 點後專注 30 分以上，星輝石 +1"], ["雲羊", "普", () => "每次專注額外 +1 星屑餌"],
+  ["螢火鼠", "普", s => `券碎片掉率 20% → ${30 + 5 * (s - 1)}%`], ["玉兔", "珍", () => "每日之樹的升階門檻 -10 分鐘"], ["星龜", "珍", () => "魚超過 3 天沒餵也不會變瘦"],
+  ["光鹿", "珍", () => "連續專注獎勵：每 3 天 → 每 2 天"], ["水晶貓", "珍", s => `種子掉率 15% → ${22 + 3 * (s - 1)}%`], ["小星龍", "華", () => "祈願保底：10 抽 → 8 抽"],
+  ["極光蝶", "華", s => `異色機率 1% → ${(3 + .5 * (s - 1)).toFixed(1)}%`], ["月光狼", "華", () => "專注換券：每 2 小時 → 每 1.5 小時"], ["琉璃孔雀", "華", () => "魚長大需要的餵食次數 -30%"],
+  ["天鯨", "仙", () => "每天多 1 次免費祈願"], ["鳳凰", "仙", () => "不滿 1 小時的日子也會長出小樹苗"], ["麒麟", "仙", s => `星輝石 +${50 + 10 * (s - 1)}%`],
+];
+SPIRITS.forEach(([n], i) => SPR[n] = "spirit_" + i);
+SPIRITS.forEach(([n]) => sprite(n));
 
 /* ───────── 星空背景 ───────── */
 (function sky() {
@@ -112,11 +124,11 @@ const CODEX = [
 
 /* ───────── 分頁 ───────── */
 let tab = "home", timers = [];
-const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["isle", "🏝<br>星嶼"], ["apps", "🔒<br>封印"]];
+const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["spirit", "🦊<br>星靈"], ["isle", "🏝<br>星嶼"], ["apps", "🔒<br>封印"]];
 function show(t) {
   tab = t; timers.forEach(clearInterval); timers = []; isleStop = true;
   $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === t ? "on" : ""}" onclick="show('${k}')">${l}</button>`).join("");
-  ({ home: home, gacha: gacha, isle: isle, apps: apps })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
+  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
 }
 
 /* ───────── 星時 ───────── */
@@ -215,11 +227,53 @@ function reveal(r, appName) {
   m.onclick = () => { m.remove(); show("gacha"); };
 }
 
+/* ───────── 星靈頁 ───────── */
+let summoning = false;
+async function spirit() {
+  const st = await rpc("applock_spirit_state");
+  const owned = Object.fromEntries(st.owned.map(o => [o.name, o]));
+  const row = (n, eq) => {
+    const [, r, buff] = SPIRITS.find(x => x[0] === n), o = owned[n];
+    return `<div class="card row" style="opacity:${o ? 1 : .55}"><img src="${IMG + SPR[n]}.png" style="width:56px;height:56px;object-fit:contain" class="${o ? "" : "sil"}">
+      <div class="grow"><b style="color:${RCOL[r]}">${o ? n + " " + "★".repeat(o.stars) : "？？？"}</b><div class="small" style="color:${o ? "var(--star)" : "var(--muted)"}">${buff(o?.stars || 1)}</div></div>
+      ${o ? `<button class="btn ${eq ? "ghost" : ""}" onclick="equip('${n}',${!eq})">${eq ? "卸下" : "裝備"}</button>` : ""}</div>`;
+  };
+  $("#app").innerHTML = `<h1>🦊 星靈召喚</h1><div class="sub">收集住在星嶼的小夥伴，裝備後讓讀書更有回報</div>
+    <div class="card row"><span style="font-size:30px">💎</span><span class="big grow">${st.stones}</span>
+      <div style="text-align:right" class="small">再 ${30 - st.pity} 抽必得華以上<br>收集 ${st.owned.length}/${SPIRITS.length}</div></div>
+    <div class="small" style="margin-bottom:10px">💎 每專注 1 小時 +1，10 顆召喚一次 ・ 普 55% ・ 珍 30% ・ 華 12% ・ 仙 3% ・ 重複升星（最多 ★5）</div>
+    <button class="btn" style="width:100%" ${st.stones >= 10 ? "" : "disabled"} onclick="summon()">${st.stones >= 10 ? "✦ 召喚星靈（10 💎）" : `星輝石不足，再專注 ${10 - st.stones} 小時`}</button>
+    <h2>⚔️ 裝備中 ${st.equipped.length}/${st.slots}</h2><div class="small" style="margin-bottom:8px">累計專注 100 小時開第 2 格、300 小時開第 3 格<br>夜行三友：星狐＋夜鴞＋月光狼 → 夜鴞的星輝石加倍</div>
+    ${st.equipped.length ? st.equipped.map(n => row(n, true)).join("") : `<div class="small">還沒有裝備星靈</div>`}
+    <h2>📖 星靈圖鑑</h2>${["普", "珍", "華", "仙"].map(r => `<div style="color:${RCOL[r]};font-weight:700;margin:8px 0 4px">【${r}】</div>` +
+      SPIRITS.filter(x => x[1] === r && !st.equipped.includes(x[0])).map(x => row(x[0], false)).join("")).join("")}`;
+  window.equip = async (n, on) => {
+    if (on && st.equipped.length >= st.slots) return toast("裝備欄滿了，先卸下一隻");
+    try { await rpc("applock_equip", { p_name: n, p_on: on }); if (on) toast(`✨ ${n} 開始陪你讀書了`); show("spirit"); } catch (e) { toast("失敗：" + e.message); }
+  };
+  window.summon = async () => {
+    if (summoning) return; summoning = true;
+    try {
+      const r = await rpc("applock_summon"), [, , buff] = SPIRITS.find(x => x[0] === r.name), c = RCOL[r.rarity];
+      const m = document.createElement("div"); m.className = "modal";
+      m.innerHTML = `<div class="box" style="text-align:center"><div class="reveal-glow" style="background:radial-gradient(${c}AA,transparent 70%)"></div>
+        <div class="fade"><img src="${IMG + SPR[r.name]}.png" style="width:190px;height:190px;object-fit:contain">
+        <div style="font-size:28px;font-weight:700;color:${c}">【${r.rarity}】${r.name}</div>
+        <div style="color:var(--gold);font-weight:700">${r.dup ? "重複！升到 " + "★".repeat(r.stars) : "✨ 新的星靈加入了！"}</div>
+        <div style="margin-top:8px">${buff(r.stars)}</div><div class="small" style="margin-top:30px">點任意處繼續</div></div></div>`;
+      document.body.appendChild(m);
+      requestAnimationFrame(() => { $(".reveal-glow", m).style.transform = "scale(1.7)"; $(".fade", m).style.opacity = 1; });
+      m.onclick = () => { m.remove(); show("spirit"); };
+    } catch (e) { toast("失敗：" + e.message); } finally { summoning = false; }
+  };
+}
+
 /* ───────── 星嶼 ───────── */
 let isleStop = true, isleMode = "zone";
 async function isle() {
   const app = $("#app");
   const d = await rpc("applock_get_isle");
+  PEACOCK = (d.buffs?.["琉璃孔雀"] || 0) > 0;
   const hours = d.total_minutes / 60;
   const tiles = buildTiles(d);
   const todayMin = tiles.find(t => t.today)?.minutes || 0;
@@ -351,6 +405,12 @@ function drawIsle(cv, d, tiles) {
       else if (tl.today) { x.globalAlpha = .45; drawBottom("小樹苗", cx, cy, tw * .5); x.globalAlpha = 1; }
       if (tl.today) { dia(r, c); x.strokeStyle = `rgba(245,213,138,${.55 + .4 * Math.sin(t * 3)})`; x.lineWidth = 2.5; x.stroke(); x.lineWidth = 1; }
     }
+    (d.equipped || []).forEach((name, i) => {
+      const u = (t * .04 + i / 3) % 1;
+      const [pr, pc] = u < .25 ? [1.15, .3 + u * 4 * (C - .6)] : u < .5 ? [1.15 + (u - .25) * 4 * (R - 1.6), C - .3]
+        : u < .75 ? [R - .45, C - .3 - (u - .5) * 4 * (C - .6)] : [R - .45 - (u - .75) * 4 * (R - 1.6), .3];
+      drawCenter(name, gx(pr, pc), gy(pr, pc) - tw * .18 - Math.abs(Math.sin(t * 6 + i)) * tw * .05, tw * .42, u >= .5);
+    });
     if (winter) { x.fillStyle = "rgba(255,255,255,.8)"; flakes.forEach(([fx, fy, sp]) => { x.beginPath(); x.arc(fx * W + Math.sin(t + fy * 9) * 8, (fy * H + t * 20 * sp) % H, 2 * sp, 0, 7); x.fill(); }); }
     requestAnimationFrame(frame);
   }
