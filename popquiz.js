@@ -120,11 +120,14 @@
   const dailyGoal = () => { const t = today(); return t <= "2026-12-20" ? 100 : t <= "2026-12-31" ? 60 : 40; };
   async function syncDaily() {
     const t = today(); if (DG.day === t && Date.now() - DG.at < 5 * 60e3) return;
-    try { const { count } = await db.from("quiz_log").select("id", { count: "exact", head: true }).gte("created_at", t + "T06:00:00+08:00"); if (count != null) { DG.n = count; DG.day = t; DG.at = Date.now(); } } catch (_) {}
+    /* 一個數字：抽考答的題＋🧠 複習做的卡，合起來算今天的題數 */
+    try { const [a, b] = await Promise.all([db.from("quiz_log").select("id", { count: "exact", head: true }).gte("created_at", t + "T06:00:00+08:00"),
+        db.from("kb_log").select("id", { count: "exact", head: true }).eq("day", t)]);
+      if (a.count != null) { DG.n = a.count + (b.count || 0); DG.day = t; DG.at = Date.now(); } } catch (_) {}
   }
   function dailyHtml() {
     const g = dailyGoal(), n = DG.day === today() ? DG.n : 0, left = Math.max(0, g - n);
-    return `<div class="pq-daily"><span>${left ? `📊 今天 ${n}／${g} 題・還差 <b>${left}</b> 題` : `🎉 今天目標達成 ${n}／${g} 題`}</span><i><em style="width:${Math.min(100, n / g * 100)}%"></em></i></div>`;
+    return `<div class="pq-daily"><span>${left ? `📊 今天 ${n}／${g} 題（抽考＋複習）・還差 <b>${left}</b> 題` : `🎉 今天目標達成 ${n}／${g} 題`}</span><i><em style="width:${Math.min(100, n / g * 100)}%"></em></i></div>`;
   }
   function paintDaily() { document.querySelectorAll(".pq-daily").forEach(el => { el.outerHTML = dailyHtml(); }); }
   function open(x, manual, how) {
@@ -295,5 +298,5 @@
     if (!list.length) return toast(subject ? `🔥 ${subject} 目前沒有弱點題` : "🔥 目前沒有弱點題（同一題錯 3 次以上才算）");
     WEAKQ = list.slice(0, 20); CHAIN_N = WEAKQ.length; CHAIN = CHAIN_N - 1; now(true, "weak");
   }
-  window.PopQuiz = { chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
+  window.PopQuiz = { dailyHtml: () => dailyHtml(), bump: () => { if (DG.day === today()) DG.n++; paintDaily(); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
 })();

@@ -12,11 +12,11 @@
   const addDay = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const STEPS = ["沒做完的任務", "推甄進度", "反省", "列明天"];
 
-  async function open() {
+  async function open(startStep) {
     if (!hasDb()) return;
     const d = today();
     try { if (window.Douluo && window.Douluo.isOn && window.Douluo.isOn()) window.Douluo.load(true); } catch (_) {}
-    const S = { step: 0, tasks: [], act: {}, items: [], refl: {}, dirty: false, busy: false };
+    const S = { step: Number(startStep) || 0, rate: null, tasks: [], act: {}, items: [], refl: {}, dirty: false, busy: false };
     const [tk, rf] = await Promise.all([
       db.from("tasks").select("id, title, completed, skipped").eq("task_date", d).limit(200),
       db.from("daily_reflections").select("reflection, improvement, learned").eq("user_id", currentUser.id).eq("reflect_date", d).maybeSingle()]);
@@ -45,6 +45,8 @@
           <label class="tw-lab">📘 今天學到什麼<textarea data-wr="learned" rows="2" maxlength="500" placeholder="一句話也可以">${esc(S.refl.learned)}</textarea></label>`;
       const moved = Object.values(S.act).filter(a => a === "move").length;
       return `<p class="vg-note">最後一步：把明天要做的事列好，明天早上打開就能直接開始。${moved ? `<br>（剛剛延到明天的 ${moved} 件已經在明天的清單裡了）` : ""}</p>
+        <p class="tc-h4" style="margin-top:10px">⭐ 給今天一個評價（會產生今日總結）</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[["good", "⭐ 表現不錯"], ["normal", "🙂 普通"], ["bad", "🔥 明天重新開始"]].map(([k, n]) => `<button type="button" class="tr-chip sm ${S.rate === k ? "on" : ""}" data-wurate="${k}">${n}</button>`).join("")}</div>
         <button type="button" class="btn btn-primary" data-wu="tomorrow" style="width:100%">🌙 列明天的任務</button>
         ${window.DouluoLife ? window.DouluoLife.campfireHtml() : ""}`;
     }
@@ -62,7 +64,7 @@
       S.dirty = false; if (window.ImproveBox) window.ImproveBox.load(); if (typeof loadReflections === "function") try { loadReflections(); } catch (_) {}
       return true;
     }
-    async function finish() { if (typeof loadTasks === "function") try { await loadTasks(); } catch (_) {} if (window.DayPlan) window.DayPlan.load(); }
+    async function finish() { if (S.rate && typeof dailyWrapUp === "function") { const r = S.rate; S.rate = null; try { await dailyWrapUp(r); } catch (_) {} } if (typeof loadTasks === "function") try { await loadTasks(); } catch (_) {} if (window.DayPlan) window.DayPlan.load(); }
 
     m.addEventListener("input", e => { const f = e.target.closest("[data-wr]"); if (f) { S.refl[f.dataset.wr] = f.value; S.dirty = true; } });
     m.addEventListener("change", async e => {
@@ -74,6 +76,7 @@
     });
     m.addEventListener("click", async e => {
       if (e.target === m) return;
+      const rt = e.target.closest("[data-wurate]"); if (rt) { S.rate = S.rate === rt.dataset.wurate ? null : rt.dataset.wurate; return draw(); }
       const b = e.target.closest("[data-wu]"); if (!b || S.busy) return; const a = b.dataset.wu;
       if (a === "close") { m.remove(); return finish(); }
       if (a === "back") { if (S.step === 2 && !(await saveRefl())) return; S.step--; return draw(); }
@@ -96,13 +99,14 @@
 
   function addButton() {
     const card = document.getElementById("wrapup-card"); if (!card || card.querySelector(".wu-open")) return;
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-primary wu-open"; b.textContent = "🌙 一鍵收尾（4 步）";
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-primary wu-open"; b.textContent = "🌙 一鍵收尾（任務・推甄・反省・評價・明天）";
     b.addEventListener("click", open);
     const h = card.querySelector(":scope > h2"); h ? h.after(b) : card.prepend(b);
   }
   const st = document.createElement("style");
   st.textContent = `
     .wu-open { width: 100%; margin: 4px 0 8px; }
+    #wrapup-card > p, #wrapup-card > div:has(> .wrapup-btn), #wrapup-card #reflect-box { display: none !important; }
     .wu-dots { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 10px; } .wu-dots span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(127,127,127,.15); opacity: .7; }
     .wu-dots span.on { background: #7c5cff; color: #fff; opacity: 1; } .wu-dots span.ok { background: rgba(63,185,80,.25); opacity: 1; }
     .wu-body { max-height: 55vh; overflow: auto; }

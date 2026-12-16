@@ -4,12 +4,13 @@
    另外新增「📊 數據」頁（今日 → 📊 數據），一般模式也看得到 */
 (function () {
   const LS = "miniMode";
-  const ALLOW = new Set(["today", "stats", "progress", "tasks", "focus", "toeic", "vocab", "kb", "terms", "wrong", "dash", "life", "improve"]);
+  const ALLOW = new Set(["today", "stats", "records", "progress", "tasks", "focus", "toeic", "vocab", "kb", "terms", "wrong", "dash", "life", "improve"]);
   const TODAY_KEEP = [".page-title", ".game-mode-bar", ".subnav", ".dp-banner", "#mini-hub", "#cram-bar", "#pg-today", "#morning-card", "#today-checkin", "#today-life", "#im-today", "#habits-card", "#tasks-card", "#health-card", "#wrapup-card"];
   const hasDb = () => typeof db !== "undefined" && db && typeof currentUser !== "undefined" && currentUser;
   const toast = m => (typeof showToast === "function" ? showToast(m) : console.log(m));
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let on = false; try { on = localStorage.getItem(LS) === "1"; } catch (_) {}
+  /* 極簡模式已併進 🌙 沉靜模式：沉靜開著＝畫面自動精簡，不再有獨立開關 */
+  let on = false; try { on = localStorage.getItem("calmOn") === "1"; } catch (_) {}
 
   const todayStr = () => (typeof getToday === "function" ? getToday() : new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10));
   const addDay = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -72,6 +73,7 @@
     if (on) loadHub();
   }
   async function setOn(v) {
+    if (window.Calm && window.Calm.set) return window.Calm.set(v);
     on = v; paint();
     if (!hasDb()) return;
     const { error } = await db.from("user_settings").upsert({ user_id: currentUser.id, mini_mode: v, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
@@ -80,9 +82,12 @@
   async function loadRemote() {
     const { data, error } = await db.from("user_settings").select("mini_mode, mini_extra").eq("user_id", currentUser.id).maybeSingle();
     if (!error && data && Array.isArray(data.mini_extra)) { extra = data.mini_extra; paintExtra(); }
-    if (!error && data && data.mini_mode !== on) { on = !!data.mini_mode; paint(); }
+    follow();
   }
-  function addToggle() {
+  function follow() { const c = !!(window.Calm && window.Calm.on && window.Calm.on()); if (c !== on) { on = c; paint(); } }
+  setInterval(follow, 1500);
+  function addToggle() { const old = document.getElementById("mini-toggle"); if (old) old.remove(); }
+  function addToggleOld() {
     const bar = document.querySelector('.page[data-page="today"] .game-mode-bar');
     if (!bar || document.getElementById("mini-toggle")) return;
     bar.style.gap = "8px"; bar.style.flexWrap = "wrap";

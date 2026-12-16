@@ -31,7 +31,7 @@
       db.from("kb_log").select("id", { count: "exact", head: true }).eq("day", t),
       db.from("kb_log").select("id", { count: "exact", head: true }).eq("day", t).eq("mode", "new")]);
     if (s.error && /kb_sources/.test(s.error.message)) { K.err = "資料庫還沒設定：到 Supabase 執行 sql/2026-11-13_複習系統.sql"; K.loaded = true; render(); return; }
-    K.sources = s.data || []; K.points = p.data || []; K.cards = c.data || []; K.todayN = l.count || 0; K.newToday = n.count || 0; K.loaded = true; K.err = null;
+    K.sources = s.data || []; K.points = p.data || []; K.cards = c.data || []; K.todayN = l.count || 0; K.newToday = n.count || 0; K.loaded = true; K.err = null; if (window.PopQuiz && window.PopQuiz.syncDaily) window.PopQuiz.syncDaily();
     render(); renderToday();
     /* 伺服器已經拆好知識點、但題卡還沒做完的（例如中途關掉頁面）：自動接著做 */
     K.sources.filter(x => x.status === "cards" && ptsOf(x.id).some(p => !p.cards_ready)).forEach(x => makeCards(x.id));
@@ -94,7 +94,7 @@
     const list = K.sources.filter(s => K.subj === "全部" || s.subject === K.subj);
     const weak = K.points.filter(p => p.learned_at && cardsOfPt(p.id).some(c => c.reps)).map(p => [p, ptM(p)]).sort((a, b) => a[1] - b[1]).slice(0, 5);
     return `<section class="card kb-hero"><div class="kb-top"><div><h2 style="margin:0">🧠 複習</h2><p class="tr-note">導入講義、筆記、照片，我幫你拆成由簡單到難的知識點，做成各種題目，照遺忘曲線排複習。</p></div></div>
-        <div class="tc-score"><div><small>今天到期</small><b>${due}</b><small>張卡</small></div><div><small>可學新卡</small><b>${nw}</b><small>每天上限 ${NEW_PER_DAY}</small></div><div><small>今天做了</small><b>${K.todayN}</b><small>${K.todayN >= 10 ? "✅ 任務完成" : "做滿 10 張有星屑"}</small></div></div>
+        <div class="tc-score"><div><small>今天到期</small><b>${due}</b><small>張卡</small></div><div><small>可學新卡</small><b>${nw}</b><small>每天上限 ${NEW_PER_DAY}</small></div></div>${window.PopQuiz && window.PopQuiz.dailyHtml ? window.PopQuiz.dailyHtml() : ""}
         <div class="kb-quick"><b>📥 讀完一章就導入（兩步）</b><ol><li>按「複製提示詞」→ 貼到 ChatGPT／Claude／Gemini，連同講義（文字、PDF、照片）一起送出</li><li>把 AI 的回覆整段複製 → 按「貼上導入」</li></ol>
           <div class="tr-row"><button type="button" class="btn btn-primary" data-kb="cpprompt" style="flex:1">📋 複製提示詞</button><button type="button" class="btn btn-primary" data-kb="import" style="flex:1">＋ 貼上導入</button></div></div>
         <p class="tr-note" style="margin:4px 0 8px">AI 額度用完也能導入：<a href="#" data-kb="fmt">📐 固定格式＋免費 AI 聊天提示詞</a></p>
@@ -146,7 +146,7 @@
     const due = dueCards().length, nw = Math.min(newLeft(), newCards(null, 99).length), un = K.sources.map(s => nextUnit(s.id)).find(u => u.length);
     box.innerHTML = `<h2>🧠 今日複習 ${due + nw ? `<small class="nb-prog">${due + nw} 張</small>` : K.sources.length ? "✅" : ""}</h2>
       ${!K.sources.length ? `<p class="tr-note">導入講義或筆記，AI 幫你做成題目、排好複習。</p><button type="button" class="btn" style="width:100%" data-kbg="import">＋ 導入資料</button>`
-        : `<p class="tr-note">到期 ${due} 張・新卡 ${nw} 張・今天做了 ${K.todayN} 張</p>${due + nw ? `<button type="button" class="btn btn-primary" style="width:100%" data-kbg="review">▶️ 開始複習</button>` : `<p>🎉 今天的複習都完成了！</p>`}<button type="button" class="btn" style="width:100%;margin-top:6px" data-kbg="listen">🎧 聽著複習</button>${un ? `<button type="button" class="btn" style="width:100%;margin-top:6px" data-kbg="learn" data-v="${un[0].source_id}">📖 學下一個單元：${esc(un[0].title)}…</button>` : ""}`}`;
+        : `<p class="tr-note">到期 ${due} 張・新卡 ${nw} 張</p>${window.PopQuiz && window.PopQuiz.dailyHtml ? window.PopQuiz.dailyHtml() : ""}${due + nw ? `<button type="button" class="btn btn-primary" style="width:100%" data-kbg="review">▶️ 開始複習</button>` : `<p>🎉 今天的複習都完成了！</p>`}<button type="button" class="btn" style="width:100%;margin-top:6px" data-kbg="listen">🎧 聽著複習</button>${un ? `<button type="button" class="btn" style="width:100%;margin-top:6px" data-kbg="learn" data-v="${un[0].source_id}">📖 學下一個單元：${esc(un[0].title)}…</button>` : ""}`}`;
   }
 
   /* ---------- 導入 ---------- */
@@ -521,7 +521,7 @@
     const CRAM_END = "2027-01-10", cap = t < CRAM_END ? 7 : 9999;
     const due = addDays(t, g === 0 ? 1 : Math.min(ivl, cap)), row = { reps, lapses, ease: Math.round(ease * 100) / 100, ivl, due, last_at: new Date().toISOString() };
     Object.assign(c, row); db.from("kb_cards").update(row).eq("id", c.id).then(() => {});
-    db.from("kb_log").insert({ card_id: c.id, source_id: c.source_id, grade: g, mode }).then(() => {}); K.todayN++; if (mode === "new") K.newToday++;
+    db.from("kb_log").insert({ card_id: c.id, source_id: c.source_id, grade: g, mode }).then(() => {}); K.todayN++; if (mode === "new") K.newToday++; if (window.PopQuiz && window.PopQuiz.bump) window.PopQuiz.bump();
   }
 
   /* ---------- 練習畫面（複習／學習小測驗／綜合測驗共用） ---------- */

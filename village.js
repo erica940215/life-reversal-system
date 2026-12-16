@@ -43,25 +43,32 @@
     if (!hasDb()) return;
     const [{ data, error }, wx] = await Promise.all([db.rpc("tomorrow_preview"), weather()]);
     if (error) return toast(/tomorrow_preview/.test(error.message) ? "明日預覽卡的資料庫還沒設定：到 Supabase 執行 sql/2026-11-05_明日卡_村民_明信片_扭蛋.sql" : error.message);
+    try { const { data: mm } = await db.from("mainlines").select("title").eq("user_id", currentUser.id).eq("main_date", data && data.day).maybeSingle(); S.tmMain = mm ? mm.title : null; } catch (_) {}
     const d = data, wd = "一二三四五六日"[d.weekday - 1], w = wx && (WX[wx.code] || ["🌡️", "天氣"]);
-    const top = d.top;
+    const top = S.tmMain ? { title: S.tmMain, task_id: ((d.tasks || []).find(t => t.title === S.tmMain) || {}).id || null } : null;
     const tasks = (d.tasks || []).map(t => `<button type="button" class="tm-task ${top && top.task_id === t.id ? "on" : ""}" data-tid="${t.id}"><span>${top && top.task_id === t.id ? "⭐" : "☆"}</span>${esc(t.title)}<small>${esc(t.category || "")}</small></button>`).join("");
     const reps = (d.repeat || []).map(t => `<div class="tm-rep">🔁 ${esc(t.title)}</div>`).join("");
     const m = modal(`<div class="tm-head"><div class="tm-date">${String(d.day).slice(5).replace("-", "/")}<small>星期${wd}</small></div>
         ${w ? `<div class="tm-wx"><span>${w[0]}</span><div><b>${w[1]}</b><small>${wx.min}～${wx.max}°C・降雨 ${wx.rain}%${wx.rain >= 50 ? "・記得帶傘 ☂️" : ""}</small></div></div>` : `<div class="tm-wx"><small>天氣暫時讀不到</small></div>`}</div>
       <div class="tm-hint ${d.good ? "" : "bad"}">🎴 ${esc(d.hint)}</div>
-      <div class="tm-sec">📋 明天的行程・點 ☆ 選「最重要的一件事」</div>
+      <div class="tm-sec">📋 明天的行程・點 ☆ 選明天的 🎯 主線</div>
       <div class="tm-list">${tasks || `<p class="tm-none">明天還沒有排任務</p>`}${reps}</div>
-      <div class="tm-own"><input id="tm-top" maxlength="120" placeholder="或自己寫：明天最重要的一件事" value="${top && !top.task_id ? esc(top.title) : ""}"><button type="button" class="btn btn-small" data-tm="own">設定</button></div>
-      <p class="tm-top">${top ? `⭐ 明天最重要：<b>${esc(top.title)}</b>・明早會排在最上面` : "還沒選明天最重要的一件事"}</p>
+      <div class="tm-own"><input id="tm-top" maxlength="120" placeholder="或自己寫：明天的主線" value="${top && !top.task_id ? esc(top.title) : ""}"><button type="button" class="btn btn-small" data-tm="own">設定</button></div>
+      <p class="tm-top">${top ? `🎯 明天的主線：<b>${esc(top.title)}</b>` : "還沒選明天的主線"}</p>
       <button type="button" class="btn btn-primary" data-vx="1" style="width:100%">🌙 好，晚安</button>`, "tm-card");
     m.addEventListener("click", async e => {
       const b = e.target.closest("[data-tid],[data-tm]");
       if (!b) return;
       const tid = b.dataset.tid ? Number(b.dataset.tid) : null, title = b.dataset.tm ? m.querySelector("#tm-top").value : null;
-      const { error: er } = await db.rpc("top_task_set", { p_task_id: tid, p_title: title });
+      /* 「最重要的一件事」併進主線：直接設成明天的 🎯 主線（完成 +50 EXP） */
+      const nm = (tid ? ((d.tasks || []).find(t => t.id === tid) || {}).title : title || "").trim();
+      if (!nm) return;
+      const { data: ex } = await db.from("mainlines").select("id, completed").eq("user_id", currentUser.id).eq("main_date", d.day).maybeSingle();
+      if (ex && ex.completed) return toast("明天的主線已經完成了");
+      const { error: er } = ex ? await db.from("mainlines").update({ title: nm, updated_at: new Date().toISOString() }).eq("id", ex.id)
+        : await db.from("mainlines").insert({ user_id: currentUser.id, main_date: d.day, title: nm });
       if (er) return toast(er.message);
-      m.remove(); toast("⭐ 明天最重要的一件事設定好了"); openTomorrow();
+      S.tmMain = nm; m.remove(); toast("🎯 明天的主線設定好了"); openTomorrow();
     });
   }
 
@@ -80,8 +87,7 @@
   function renderTop() {
     const box = slot("tp-today", "de-today");
     if (!box) return;
-    box.hidden = !S.top;
-    if (!S.top) return;
+    box.hidden = true; return; /* 已併進 🎯 今日主線 */
     box.className = "card vg-today tp-card" + (S.top.done ? " done" : "");
     box.innerHTML = `<div class="tp-row"><span class="tp-star">${S.top.done ? "🌟" : "⭐"}</span><div><small>今天最重要的一件事</small><b>${esc(S.top.title)}</b></div>
       ${S.top.done ? `<span class="tp-ok">完成！✨ +20</span>` : S.top.task_id ? `<small class="tp-sub">在下面的任務裡勾完它</small>` : `<button type="button" class="btn btn-small btn-primary" data-tp="done">完成了</button>`}</div>`;

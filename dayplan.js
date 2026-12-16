@@ -56,6 +56,8 @@
     day = day || today(); const t = today(), isTm = day !== t, have = isTm ? D.tomorrowTasks : D.todayTasks;
     const cats = catOptions(), rows = [{ title: "", difficulty: "normal", category: cats[0][0] }];
     const moveIds = new Set();
+    let mainPick = null, mainRow = null;
+    try { const { data } = await db.from("mainlines").select("id, title, completed").eq("user_id", currentUser.id).eq("main_date", day).maybeSingle(); mainRow = data || null; mainPick = mainRow ? mainRow.title : null; } catch (_) {}
     let study = [];
     try { if (window.StudyProgress && window.StudyProgress.dueFor) { const linked = new Set(have.map(x => x.study_item_id).filter(Boolean)); study = (await window.StudyProgress.dueFor(day)).filter(x => !linked.has(x.id)); } } catch (_) {}
     const m = document.createElement("div"); m.className = "vg-modal dp-modal";
@@ -73,13 +75,15 @@
         <p class="tc-h4">✍️ 新增</p>${rows.map(rowHtml).join("")}
         <button type="button" class="btn btn-small" data-add="1">＋ 再加一件</button>
         ${D.tpl.length ? `<details class="dp-tpl"><summary>💡 從以前的任務挑（點一下加入）</summary><div class="dp-chips">${D.tpl.map((x, i) => `<button type="button" class="tr-chip sm" data-tp="${i}">${esc(x.title)}</button>`).join("")}</div></details>` : ""}
+        ${(() => { const names = [...new Set([...have.filter(x => !x.completed || (mainRow && x.title === mainRow.title)).map(x => x.title), ...D.yesterdayLeft.filter(x => moveIds.has(x.id)).map(x => x.title), ...rows.map(r => r.title.trim()).filter(Boolean)])];
+          return names.length ? `<p class="tc-h4">🎯 選一件當主線（完成 +50 EXP +30 金幣）</p><div class="dp-chips">${names.map(n => `<button type="button" class="tr-chip sm ${mainPick === n ? "on" : ""}" data-main="${esc(n)}" ${mainRow && mainRow.completed ? "disabled" : ""}>${mainPick === n ? "🎯 " : "☆ "}${esc(n)}</button>`).join("")}</div>` : ""; })()}
         <p class="dp-sum ${total > SUGGEST ? "over" : ""}">${isTm ? "明天" : "今天"}共 <b>${total}</b> 件${total > SUGGEST ? "　⚠️ 有點多，確定都做得完嗎？" : total ? "　👍" : ""}</p>
         <button type="button" class="btn btn-primary" data-ok="1" style="width:100%">✅ 就這些，${isTm ? "明天見" : "開始今天"}</button>
         <button type="button" class="btn" data-vx="1" style="width:100%;margin-top:6px">${D.planned[day] ? "關閉" : "晚點再列"}</button></div>`;
       const first = m.querySelector('input[data-f="title"]:placeholder-shown'); if (first && !m._focused) { m._focused = 1; setTimeout(() => first.focus(), 50); }
     };
     const sync = e => { const el = e.target.closest("[data-r]"); if (el) rows[Number(el.dataset.r)][el.dataset.f] = el.value; };
-    m.addEventListener("input", sync); m.addEventListener("change", e => { sync(e); if (e.target.dataset.f !== "title") return; });
+    m.addEventListener("input", sync); m.addEventListener("change", e => { sync(e); if (e.target.dataset.f !== "title") return; m._focused = 1; draw(); });
     m.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.f === "title") { e.preventDefault(); sync(e); rows.push({ title: "", difficulty: "normal", category: rows[rows.length - 1].category }); m._focused = 0; draw(); const ins = m.querySelectorAll('input[data-f="title"]'); ins[ins.length - 1].focus(); } });
     m.addEventListener("click", async e => {
       if (e.target === m || e.target.closest("[data-vx]")) return m.remove();
@@ -90,6 +94,7 @@
         if (at >= 0) { rows.splice(at, 1); if (!rows.length) rows.push({ title: "", difficulty: "normal", category: cats[0][0] }); return draw(); }
         const cat = (cats.find(c => c[0] === "study") || cats[0])[0], r = { title: `${x.subject} ${x.title}`, difficulty: "normal", category: cat, sid: id }, empty = rows.find(r => !r.title.trim());
         empty ? Object.assign(empty, r) : rows.push(r); return draw(); }
+      const mp = e.target.closest("[data-main]"); if (mp) { mainPick = mainPick === mp.dataset.main ? null : mp.dataset.main; return draw(); }
       const tp = e.target.closest("[data-tp]"); if (tp) { const x = D.tpl[Number(tp.dataset.tp)], empty = rows.find(r => !r.title.trim()), r = { title: x.title, difficulty: x.difficulty || "normal", category: x.category || cats[0][0] };
         empty ? Object.assign(empty, r) : rows.push(r); return draw(); }
       const ok = e.target.closest("[data-ok]"); if (!ok) return; ok.disabled = true;
@@ -99,9 +104,12 @@
             return { user_id: currentUser.id, title: r.title.trim(), category: r.category, difficulty: r.difficulty, exp_reward: rw.exp, gold_reward: rw.gold, task_date: day, completed: false, ...(r.sid ? { study_item_id: r.sid } : {}) }; });
           const { error } = await db.from("tasks").insert(ins); if (error) throw error; }
         if (moveIds.size) { const { error } = await db.from("tasks").update({ task_date: day }).in("id", [...moveIds]); if (error) throw error; }
+        if (mainPick && !(mainRow && mainRow.completed) && !(mainRow && mainRow.title === mainPick)) {
+          const q = mainRow ? db.from("mainlines").update({ title: mainPick, updated_at: new Date().toISOString() }).eq("id", mainRow.id) : db.from("mainlines").insert({ user_id: currentUser.id, main_date: day, title: mainPick });
+          const { error } = await q; if (error) throw error; }
         await db.from("task_day_plan").upsert({ user_id: currentUser.id, day, keep: [] }, { onConflict: "user_id,day" });
       } catch (err) { ok.disabled = false; return toast(err.message || String(err)); }
-      m.remove(); await load(); if (typeof loadTasks === "function") { try { await loadTasks(); } catch (_) {} }
+      m.remove(); await load(); if (!isTm && typeof loadMainline === "function") { try { await loadMainline(); } catch (_) {} } if (typeof loadTasks === "function") { try { await loadTasks(); } catch (_) {} }
       const n = list.length + moveIds.size;
       toast(n ? `📝 ${isTm ? "明天" : "今天"}加了 ${n} 件事${isTm ? "，早點睡 🌙" : "，從第一件開始！"}` : `📝 ${isTm ? "明天" : "今天"}先不加新的`);
     });
@@ -136,4 +144,19 @@
     load(); document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); }); })(0);
   if (typeof window.applyPage === "function") { const base = window.applyPage; window.applyPage = function (name) { const r = base.apply(this, arguments); if (name === "today" || name === "tasks") setTimeout(render, 0); return r; }; }
   window.DayPlan = { load, open };
+})();
+
+/* 🎯 主線＝任務：勾完跟主線同名的今日任務，主線一起完成（+50）；取消也一起收回 */
+(function () {
+  if (typeof window.toggleTask !== "function") return;
+  const base = window.toggleTask;
+  window.toggleTask = async function (id, completed) {
+    const r = await base.apply(this, arguments);
+    try {
+      const t = (typeof currentTasks !== "undefined" && Array.isArray(currentTasks) ? currentTasks : []).find(x => String(x.id) === String(id));
+      const m = typeof todayMainline !== "undefined" ? todayMainline : null;
+      if (t && m && t.title.trim() === m.title.trim() && !!m.completed !== !!completed && typeof toggleMainlineDone === "function") await toggleMainlineDone(!!completed);
+    } catch (_) {}
+    return r;
+  };
 })();

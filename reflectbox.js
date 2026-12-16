@@ -6,6 +6,8 @@
   const today = () => (typeof appDateOf === "function" ? appDateOf(Date.now()) : new Date(Date.now() - 6 * 3600e3).toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" }));
 
   async function open(kind) {
+    /* 反省已併進一鍵收尾：直接打開收尾的「反省」那一步（反省、改善、學到什麼都在那裡） */
+    if (window.WrapUp && window.WrapUp.open) return window.WrapUp.open(2);
     if (typeof db === "undefined" || !currentUser) return;
     const d = today();
     const { data } = await db.from("daily_reflections").select("reflection, improvement, learned").eq("user_id", currentUser.id).eq("reflect_date", d).maybeSingle();

@@ -6,15 +6,15 @@
 ========================================================= */
 (function () {
   const GROUPS = [
-    { key: "today", pages: ["today", "stats"] },
+    { key: "today", pages: ["today", "stats", "records", "dash"] },
     { key: "tasks", pages: ["tasks", "calendar", "projects"] },
-    { key: "focus", pages: ["focus", "progress", "vocab", "toeic", "kb", "terms", "wrong", "dash"] },
-    { key: "life", pages: ["life", "records", "improve", "ideas", "trade", "stock"] },
+    { key: "focus", pages: ["focus", "progress", "vocab", "toeic", "kb", "terms", "wrong"] },
+    { key: "life", pages: ["life", "improve", "ideas", "trade", "stock"] },
     { key: "game", icon: "🎮", label: "遊戲", pages: ["rpg", "farm", "doom"] }
   ];
   const LABEL = {
     today: "🏠 今日", stats: "📊 數據", tasks: "📋 任務", calendar: "📅 日曆", projects: "🎯 專案",
-    focus: "⏱️ 專注", progress: "📈 進度", vocab: "📖 單字", toeic: "🎯 多益", kb: "🧠 複習", terms: "🔤 術語", wrong: "📝 錯題本", dash: "📊 儀表板", life: "🌿 生活", records: "📊 紀錄", improve: "🎯 改善",
+    focus: "⏱️ 專注", progress: "📈 進度", vocab: "📖 單字", toeic: "🎯 多益", kb: "🧠 複習", terms: "🔤 術語", wrong: "📝 錯題本", dash: "📊 數據・讀書", life: "🌿 生活", records: "📊 數據・今天", improve: "🎯 改善",
     ideas: "💡 想法", trade: "📈 模擬交易", stock: "🔎 股票分析", rpg: "⚔️ 冒險", farm: "🏝️ 星露島", doom: "☢️ 末世"
   };
   const groupOf = p => GROUPS.find(g => g.pages.includes(p));

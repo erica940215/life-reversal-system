@@ -2681,7 +2681,7 @@ async function editTask(taskId) {
 
   if (isRepeatInstance(task)) {
 
-    notes.push("這裡只會改今天這一份；要改以後每天的，請到「任務管理 → 重複任務」。");
+    notes.push("這裡只會改今天這一份；要改以後每天的，請到「任務管理 → 任務建議清單」。");
 
   }
 
@@ -2859,7 +2859,7 @@ async function deleteTask(taskId) {
         <p>要怎麼處理「${escapeHtml(task.title)}」？</p>
         <p class="small-note">
           「只跳過今天」：今天不做，明天照常出現。<br>
-          「停止整個重複任務」：以後都不會出現，可以在「任務管理 → 重複任務」恢復或刪除。
+          「停止整個重複任務」：以後都不會出現，可以在「任務管理 → 任務建議清單」恢復或刪除。
         </p>
       `,
 
@@ -3030,7 +3030,7 @@ async function stopRepeatFromTask(task) {
   }
 
 
-  showToast("已停止。可以在「任務管理 → 重複任務」恢復或刪除");
+  showToast("已停止。可以在「任務管理 → 任務建議清單」恢復或刪除");
 
   await loadTasks();
 
@@ -3499,7 +3499,7 @@ function renderManagedRepeat(list) {
 
     list.innerHTML = `
       <div class="empty-state">
-        還沒有重複任務。新增任務時選「重複任務」就會出現在這裡
+        建議清單是空的。新增任務時選「加進任務建議清單」就會出現在這裡
       </div>
     `;
 
@@ -7990,23 +7990,11 @@ function renderMainline() {
 
     body.innerHTML = `
 
-      <div class="mainline-question">今天最重要的一件事是？</div>
+      <div class="mainline-question">今天的主線還沒選</div>
 
-      <div class="mainline-form">
+      <p class="small-note">在「☀️ 今天要完成什麼」列任務時，點 ☆ 把其中一件標成主線；勾完那件任務，主線就一起完成。</p>
 
-        <input
-          type="text"
-          id="mainline-input"
-          maxlength="100"
-          placeholder="例如：計概進制與編碼複習"
-          onkeydown="if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) setMainline()"
-        >
-
-        <select id="mainline-goal">${goalOptionsHtml(null)}</select>
-
-        <button class="btn btn-primary" onclick="setMainline()">設定主線</button>
-
-      </div>
+      <button class="btn btn-primary" type="button" data-dp="today" style="margin:6px 0">📝 列今天的事＋選主線</button>
 
       ${reuse}
 
