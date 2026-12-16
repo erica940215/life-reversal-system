@@ -477,7 +477,7 @@ async function spirit() {
   const owned = Object.fromEntries(st.owned.map(o => [o.name, o]));
   const row = (n, eq) => {
     const [, r, buff] = SPIRITS.find(x => x[0] === n), o = owned[n];
-    return `<div class="card row" style="opacity:${o ? 1 : .55}"><img src="${IMG + SPR[n]}.png" style="width:56px;height:56px;object-fit:contain;${o?.evolved ? "filter:drop-shadow(0 0 8px #FFD778) drop-shadow(0 0 3px #FFD778)" : ""}" class="${o ? "" : "sil"}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${SPIRIT_EMOJI[n] || "✨"}',style:'font-size:40px;width:56px;text-align:center'}))">
+    return `<div class="card row" style="opacity:${o ? 1 : .55}"><img src="${IMG + (o?.evolved ? "evo_" : "") + SPR[n]}.png" style="width:56px;height:56px;object-fit:contain;${o?.evolved ? "filter:drop-shadow(0 0 6px #FFD778)" : ""}" class="${o ? "" : "sil"}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${SPIRIT_EMOJI[n] || "✨"}',style:'font-size:40px;width:56px;text-align:center'}))">
       <div class="grow"><b style="color:${RCOL[r]}">${o ? n + " " + "★".repeat(o.stars) : "？？？"}</b>${o?.evolved ? `<div class="small" style="color:var(--gold);font-weight:700">✦ 已進化・效果 +2 星</div>` : ""}<div class="small" style="color:${o ? "var(--star)" : "var(--muted)"}">${buff((o?.stars || 1) + (o?.evolved ? 2 : 0))}</div>${o ? bondTag(o.affinity || 0) : ""}</div>
       ${o && o.affinity >= 100 && !o.evolved ? `<button class="btn" style="margin-right:6px" onclick="evolve('${n}')">進化</button>` : ""}
       ${!o ? "" : eq ? `<button class="btn ghost" onclick="equip('${n}',false)">卸下</button>` : out.has(n) ? `<b style="color:var(--gold)">🧭 遠征中</b>`
@@ -557,7 +557,7 @@ async function isle() {
     <h2>🗺 島嶼擴建</h2><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
     ${[["❄ 雪原", 200, "霜晶雪松", "極地冰魚", "#1B2A55,#BFD9F5"], ["🌸 浮空花園", 500, "浮空花樹", "雲朵鯉", "#3A2357,#F3B6D2"], ["⚓ 星海港口", 1000, "燈塔珊瑚樹", "星港海馬", "#0E2340,#2F7FA8"]].map(([n, need, t, f, g], i) => {
       const open = i < (d.regions || 0), hrs = Math.floor(d.total_minutes / 60);
-      return `<div class="card" style="opacity:${open ? 1 : .6}"><div style="height:130px;border-radius:14px;background:url('${IMG}region_bg${i}.png') center/cover,linear-gradient(${g});display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:8px">
+      return `<div class="card" style="opacity:${open ? 1 : .6}"><div style="height:130px;border-radius:14px;background:url('${IMG}region_bg${i}.png') center 75%/cover,linear-gradient(${g});display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:8px">
         ${open ? imgTag(t, "", "height:110px;object-fit:contain") + imgTag(f, "", "height:60px;object-fit:contain;margin-bottom:30px") : `<span style="font-size:42px;align-self:center">🔒</span>`}</div>
         <b style="color:${open ? "var(--gold)" : "var(--star)"};display:block;margin-top:8px">${open ? "" : "🔒 "}${n}</b>
         <div class="small">${open ? `已解鎖・專屬：${t}、${f}` : `累積專注 ${need} 小時解鎖（目前 ${hrs} 小時）・專屬：${t}、${f}`}</div>
