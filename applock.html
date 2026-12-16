@@ -81,12 +81,15 @@ const SPR = {
   星燈籠: "decor_0", 鞦韆: "decor_1", 小木屋: "decor_2", 鳥居: "decor_3", 望遠鏡: "decor_4", 星光長椅: "decor_5", 許願噴泉: "decor_6", 星之拱門: "decor_7",
   星願券: "item_ticket", 券碎片: "item_shard", 星屑餌: "item_food", 種子袋: "item_seed",
   星光餌: "item_bait", 星露肥: "item_dew", 流沙瓶: "item_hourglass", 回春葉: "item_leaf", 續命燭: "item_candle", 靜夜符: "item_charm", 彗星: "item_comet",
+  霜晶雪松: "region_t0", 浮空花樹: "region_t1", 燈塔珊瑚樹: "region_t2", 極地冰魚: "region_f0", 雲朵鯉: "region_f1", 星港海馬: "region_f2",
+  商人燈車: "visit_d0", 旅人帳篷: "visit_d1", 占星塔: "visit_d2", 精靈蘑菇屋: "visit_d3", 流浪商人: "visit_v0", 星之旅人: "visit_v1", 占星師: "visit_v2", 迷路小精靈: "visit_v3",
   雪晶鯉: "season_f12", 金錦鯉王: "season_f1", 戀心河豚: "season_f2", 星光聖誕樹: "season_d12", 新年燈籠: "season_d1", 玫瑰拱門: "season_d2",
 };
 const imgs = {};
 const ALT = { 糖果樹: "開花樹", 櫻花雨樹: "開花樹", 水晶藤: "極光杉", 星河柳: "風鈴木", 珊瑚樹: "開花樹", 雷光樹: "世界樹", 許願井: "石燈", 星之城堡: "星之神殿",
   雙星: "環狀行星", 銀河: "星雲", 虹光燈魚: "霞光鯉", 夜光烏賊: "月影水母", 幽靈魟: "星斑魟", 寶石河豚: "琉璃金魚", 極光錦鯉: "霞光鯉", 星之海龍: "彗尾龍魚",
-  雪晶鯉: "琉璃金魚", 金錦鯉王: "極光錦鯉", 戀心河豚: "寶石河豚",
+  雪晶鯉: "琉璃金魚", 金錦鯉王: "極光錦鯉", 戀心河豚: "寶石河豚", 極地冰魚: "雪晶鯉", 雲朵鯉: "霞光鯉", 星港海馬: "寶石河豚",
+  霜晶雪松: "極光杉", 浮空花樹: "櫻花雨樹", 燈塔珊瑚樹: "珊瑚樹",
   電路花: "盛開花", 羅盤花: "盛開花", 樹狀花: "盛開花", 字母花: "盛開花", 晶格花: "盛開花", 光纖花: "盛開花" };
 function sprite(name) {
   const f = SPR[name]; if (!f) return null;
@@ -94,13 +97,13 @@ function sprite(name) {
   if (imgs[f].bad && ALT[name]) return sprite(ALT[name]);
   return imgs[f];
 }
-const DECOR_EMOJI = { 星燈籠: "🏮", 鞦韆: "🪢", 小木屋: "🏡", 鳥居: "⛩️", 望遠鏡: "🔭", 星光長椅: "🪑", 許願噴泉: "⛲", 星之拱門: "🌉", 星光聖誕樹: "🎄", 新年燈籠: "🧧", 玫瑰拱門: "🌹" };
+const DECOR_EMOJI = { 星燈籠: "🏮", 鞦韆: "🪢", 小木屋: "🏡", 鳥居: "⛩️", 望遠鏡: "🔭", 星光長椅: "🪑", 許願噴泉: "⛲", 星之拱門: "🌉", 商人燈車: "🛒", 旅人帳篷: "⛺", 占星塔: "🗼", 精靈蘑菇屋: "🍄", 流浪商人: "🧳", 星之旅人: "🧙", 占星師: "🔮", 迷路小精靈: "🧚", 星光聖誕樹: "🎄", 新年燈籠: "🧧", 玫瑰拱門: "🌹" };
 function imgTag(name, cls = "", style = "") {
   const alt = ALT[name] ? `this.onerror=null;this.src='${IMG + SPR[ALT[name]]}.png';this.style.filter='hue-rotate(150deg)'` : `this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${DECOR_EMOJI[name] || "✨"}',style:'font-size:34px'}))`;
   return `<img src="${IMG + SPR[name]}.png" class="${cls}" style="${style}" onerror="${alt}">`;
 }
 Object.keys(SPR).forEach(sprite);
-const RARE = ["星砂仙人掌", "燈籠果樹", "風鈴木", "極光杉", "時鐘樹", "雙子樹", "月桂", "鳳凰梧桐", "世界樹", "糖果樹", "櫻花雨樹", "水晶藤", "星河柳", "珊瑚樹", "雷光樹"];
+const RARE = ["星砂仙人掌", "燈籠果樹", "風鈴木", "極光杉", "時鐘樹", "雙子樹", "月桂", "鳳凰梧桐", "世界樹", "糖果樹", "櫻花雨樹", "水晶藤", "星河柳", "珊瑚樹", "雷光樹", "霜晶雪松", "浮空花樹", "燈塔珊瑚樹"];
 const TIER_MIN = [60, 120, 210, 300, 360], TIER_TREE = ["小樹苗", "成樹", "開花樹", "星果樹", "星辰巨木"];
 const landmark = m => m >= 3000 ? "星之城堡" : m >= 2400 ? "天文台" : m >= 1800 ? "星之神殿" : m >= 1200 ? "神木" : m >= 600 ? "許願井" : m >= 300 ? "石燈" : null;
 const planet = m => m >= 15000 ? "銀河" : m >= 12000 ? "星雲" : m >= 10500 ? "雙星" : m >= 9000 ? "環狀行星" : m >= 6000 ? "紅色行星" : m >= 3600 ? "小月亮" : m >= 600 ? "星塵" : null;
@@ -120,6 +123,8 @@ const CODEX = [
   ["週地標", [["石燈", "一週 5 小時"], ["許願井", "一週 10 小時"], ["神木", "一週 20 小時"], ["星之神殿", "一週 30 小時"], ["天文台", "一週 40 小時"], ["星之城堡", "一週 50 小時"]]],
   ["月星球", [["星塵", "一個月 10 小時"], ["小月亮", "60 小時"], ["紅色行星", "100 小時"], ["環狀行星", "150 小時"], ["雙星", "175 小時"], ["星雲", "200 小時"], ["銀河", "250 小時"]]],
   ["裝飾", Object.keys(DECOR_EMOJI).slice(0, 8).map(n => [n, "祈願 10% 掉落"])],
+  ["擴建", [["霜晶雪松", "雪原專屬樹"], ["極地冰魚", "雪原專屬魚"], ["浮空花樹", "浮空花園專屬樹"], ["雲朵鯉", "浮空花園專屬魚"], ["燈塔珊瑚樹", "星海港口專屬樹"], ["星港海馬", "星海港口專屬魚"]]],
+  ["訪客", [["商人燈車", "流浪商人的委託"], ["旅人帳篷", "星之旅人的委託"], ["占星塔", "占星師的委託"], ["精靈蘑菇屋", "迷路小精靈的委託"]]],
   ["季節限定", [["雪晶鯉", "12 月・魚 10%"], ["星光聖誕樹", "12 月・裝飾"], ["金錦鯉王", "1 月・魚 10%"], ["新年燈籠", "1 月・裝飾"], ["戀心河豚", "2 月・魚 10%"], ["玫瑰拱門", "2 月・裝飾"]]],
 ];
 
@@ -177,7 +182,7 @@ async function report() {
   const ratio = ph ? r.total / ph : 99, sp = (r.equipped || [])[0] || "星狐";
   const line = r.total === 0 ? "這週好安靜……下週我們一起把星星點亮吧。" : diff > 0 && ratio > 5 ? "比上週更努力了！手機也控制得很好，我都看在眼裡 ✦"
     : diff > 0 ? "專注變多了，很棒！不過手機時間還可以再少一點點喔。" : ratio > 5 ? "雖然專注比上週少一點，但你很自律，沒有被手機拐走。" : "這週有點累了吧？休息完再出發，我會陪著你。";
-  $("#app").innerHTML = `${back}<h1>📊 星象週報</h1><div class="sub">一週的星光軌跡</div>
+  $("#app").innerHTML = `${back}<h1>📊 星象週報</h1><div class="sub">一週的星光軌跡</div><button class="btn ghost" style="width:100%;margin-top:10px" onclick="show('year')">🗓 打開年度星圖</button>
     <div class="row" style="margin:12px 0"><button class="btn ghost" onclick="repOff++;show('report')">‹</button><b class="grow" style="text-align:center">${r.start.slice(5).replace("-", "/")} – ${r.end.slice(5).replace("-", "/")}</b><button class="btn ghost" onclick="if(repOff>0){repOff--;show('report')}">›</button></div>
     <div class="card row"><div class="grow"><div class="small">本週專注</div><div class="big" style="color:var(--gold)">${hm(r.total)}</div><div class="small" style="color:${diff >= 0 ? "var(--mint)" : "var(--rose)"}">${diff >= 0 ? "▲ 比上週多 " : "▼ 比上週少 "}${hm(Math.abs(diff))}</div></div>
       <div style="text-align:right"><div class="small">任務完成</div><b style="font-size:22px">${r.tasks_done}/${r.tasks_all}</b></div></div>
@@ -264,6 +269,44 @@ async function stars() {
   window.claimC = async (k, n) => { try { await rpc("applock_claim_achv", { p_key: k, p_reward: 20, p_item: "星露肥" }); alert(`🌌 ${n}完成！\n你成為了「${n}守護者」\n獲得 💎20 ＋ 星露肥`); show("stars"); } catch (e) { toast("失敗：" + e.message); } };
 }
 
+
+/* ───────── 年度星圖 ───────── */
+let yearShown = new Date().getFullYear();
+async function yearMap() {
+  const arr = await rpc("applock_year_map", { p_year: yearShown }), m = Object.fromEntries(arr.map(x => [x.day, x.minutes]));
+  $("#app").innerHTML = `<div class="small" style="cursor:pointer" onclick="show('report')">‹ 返回</div><h1>🗓 年度星圖</h1><div class="sub">一年裡的每一天，都是一顆星</div>
+    <div class="row" style="margin:12px 0"><button class="btn ghost" onclick="yearShown--;show('year')">‹</button><b class="grow" style="text-align:center;font-size:18px">${yearShown}</b><button class="btn ghost" onclick="if(yearShown<new Date().getFullYear()){yearShown++;show('year')}">›</button></div>
+    <canvas id="ymap" width="1080" height="1566" style="width:100%;border-radius:18px"></canvas>
+    <button class="btn" style="width:100%;margin-top:12px" id="ysave">⬇ 下載圖片</button>`;
+  const c = $("#ymap"), g = c.getContext("2d"), W = 1080, H = 1566, year = yearShown;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0B1030"); bg.addColorStop(1, "#2A1F55"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  let seed = year; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 160; i++) { g.beginPath(); g.arc(rnd() * W, rnd() * H, rnd() * 2.2, 0, 7); g.fill(); }
+  const key = (mo, d) => `${year}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  let total = 0, days = 0, best = 0, run = 0, top = null;
+  for (let mo = 1; mo <= 12; mo++) for (let d = 1; d <= new Date(year, mo, 0).getDate(); d++) { const v = m[key(mo, d)] || 0; total += v; if (v > 0) { days++; run++; best = Math.max(best, run); if (!top || v > top[1]) top = [key(mo, d), v]; } else run = 0; }
+  g.textAlign = "center"; g.fillStyle = "#F5D58A"; g.font = "bold 72px sans-serif"; g.fillText(`${year} 星圖`, W / 2, 120);
+  g.fillStyle = "#9AA3C7"; g.font = "30px sans-serif"; g.fillText("序光計畫・以秩序為始，以成長為證", W / 2, 170);
+  const gx = 110, gy = 230, cw = (W - gx - 50) / 31, ch = (H - gy - 260) / 12;
+  for (let mo = 1; mo <= 12; mo++) {
+    g.textAlign = "right"; g.fillStyle = "#9AA3C7"; g.font = "26px sans-serif"; g.fillText(mo + "月", gx - 18, gy + (mo - .5) * ch + 9);
+    for (let d = 1; d <= new Date(year, mo, 0).getDate(); d++) {
+      const v = m[key(mo, d)] || 0, x = gx + (d - .5) * cw, y = gy + (mo - .5) * ch;
+      if (v <= 0) { g.fillStyle = "rgba(180,190,255,.18)"; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); continue; }
+      const k = Math.min(1, v / 480), r = 4 + 11 * k, gr = g.createRadialGradient(x, y, 0, x, y, r * 2.4);
+      gr.addColorStop(0, `rgba(255,220,140,${(.47 * k + .23).toFixed(2)})`); gr.addColorStop(1, "rgba(255,220,140,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 2.4, 0, 7); g.fill();
+      g.fillStyle = v >= 360 ? "#F5D58A" : `rgb(${200 + 55 * k | 0},215,255)`; g.beginPath(); g.arc(x, y, r * .55, 0, 7); g.fill();
+    }
+  }
+  g.textAlign = "center";
+  [["總專注", `${total / 60 | 0} 小時`], ["有讀書的日子", `${days} 天`], ["最長連續", `${best} 天`], ["最亮的一天", top ? `${top[0].slice(5).replace("-", "/")}・${(top[1] / 60).toFixed(1)}h` : "—"]].forEach(([k, v], i) => {
+    const x = W * (i + .5) / 4; g.fillStyle = "#F5D58A"; g.font = "bold 38px sans-serif"; g.fillText(v, x, H - 150); g.fillStyle = "#9AA3C7"; g.font = "24px sans-serif"; g.fillText(k, x, H - 110);
+  });
+  g.fillStyle = "rgba(255,255,255,.47)"; g.font = "22px sans-serif"; g.fillText("星星越亮＝那天讀越久・金色＝6 小時以上", W / 2, H - 50);
+  $("#ysave").onclick = () => { const a = document.createElement("a"); a.download = `序光星圖_${year}.png`; a.href = c.toDataURL("image/png"); a.click(); };
+}
+
 /* ───────── 流星許願 ───────── */
 let meteorEl = null;
 async function meteorCheck() {
@@ -313,7 +356,7 @@ const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["spirit", 
 function show(t) {
   tab = t; timers.forEach(clearInterval); timers = []; isleStop = true;
   $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === t ? "on" : ""}" onclick="show('${k}')">${l}</button>`).join("");
-  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
+  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
 }
 
 /* ───────── 星時 ───────── */
@@ -322,9 +365,20 @@ async function home() {
   const app = $("#app");
   app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" onclick="show('report')">📊 週報</button><button class="btn ghost grow" onclick="show('stars')">🌌 星座</button><button class="btn ghost grow" onclick="show('achv')">🏅 成就</button><button class="btn ghost grow" onclick="show('bag')">🎒 背包</button></div>
-    <div id="live"></div><h2>⏳ 星時存量</h2><div id="credits"></div>
+    <div id="visit"></div><div id="live"></div><h2>⏳ 星時存量</h2><div id="credits"></div>
     <h2>💰 星時錢包</h2><div id="wallet"></div>
     <div class="row"><h2 class="grow">📜 今日星約</h2><button class="btn ghost" onclick="toast('更新星約中…');sigReset()">↻ 更新</button></div><div class="small" style="margin-bottom:8px">＝ 序光計畫今天的任務，打勾就算完成，獎勵自動進錢包</div><div id="tasks"></div>`;
+  rpc("applock_visitor").then(v => {
+    const wd = "日一二三四五六"[new Date(v.day + "T00:00:00").getDay()];
+    $("#visit").innerHTML = `<div class="card row" style="margin-top:12px">${imgTag(v.who = v.visitor, "", "width:56px;height:56px;object-fit:contain")}<div class="grow">${
+      v.claimed ? `<b style="color:var(--gold)">✨ 本週訪客：${v.visitor}</b><div class="small">委託完成，${v.decor}已經住進你的島了</div>`
+      : v.today ? `<b style="color:var(--gold)">🚪 ${v.visitor} 來訪了！</b><div>${v.line}</div><div class="small" style="color:var(--rose)">今天 ${hm(v.done)} / ${hm(v.need)}・獎勵：${v.decor}＋💎5</div>
+          <div style="height:8px;background:#ffffff22;border-radius:4px;margin-top:4px"><div style="height:8px;width:${Math.min(100, 100 * v.done / v.need)}%;background:var(--gold);border-radius:4px"></div></div>`
+      : v.past ? `<b>👣 本週訪客已經離開了</b><div class="small">${v.visitor} 星期${wd} 來過。下週會有新的訪客，每週隨機一天</div>`
+      : `<b>🔮 本週有訪客會在星期${wd} 來</b><div class="small">是誰呢……那天記得多讀一點</div>`}</div>
+      ${v.today && !v.claimed && v.done >= v.need ? `<button class="btn" onclick="visitDone()">完成</button>` : ""}</div>`;
+  }).catch(() => {});
+  window.visitDone = async () => { try { const dc = await rpc("applock_visitor_claim"); alert(`🎁 訪客很開心！\n留下了「${dc}」＋💎5，已經擺到你的星嶼上`); show("home"); } catch (e) { toast("失敗：" + e.message); } };
   const cs = await rpc("applock_get_credits");
   if (!target && cs.length) target = cs[0].package_name;
   $("#credits").innerHTML = cs.length ? cs.map(c => {
@@ -423,8 +477,9 @@ async function spirit() {
   const owned = Object.fromEntries(st.owned.map(o => [o.name, o]));
   const row = (n, eq) => {
     const [, r, buff] = SPIRITS.find(x => x[0] === n), o = owned[n];
-    return `<div class="card row" style="opacity:${o ? 1 : .55}"><img src="${IMG + SPR[n]}.png" style="width:56px;height:56px;object-fit:contain" class="${o ? "" : "sil"}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${SPIRIT_EMOJI[n] || "✨"}',style:'font-size:40px;width:56px;text-align:center'}))">
-      <div class="grow"><b style="color:${RCOL[r]}">${o ? n + " " + "★".repeat(o.stars) : "？？？"}</b><div class="small" style="color:${o ? "var(--star)" : "var(--muted)"}">${buff(o?.stars || 1)}</div>${o ? bondTag(o.affinity || 0) : ""}</div>
+    return `<div class="card row" style="opacity:${o ? 1 : .55}"><img src="${IMG + SPR[n]}.png" style="width:56px;height:56px;object-fit:contain;${o?.evolved ? "filter:drop-shadow(0 0 8px #FFD778) drop-shadow(0 0 3px #FFD778)" : ""}" class="${o ? "" : "sil"}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${SPIRIT_EMOJI[n] || "✨"}',style:'font-size:40px;width:56px;text-align:center'}))">
+      <div class="grow"><b style="color:${RCOL[r]}">${o ? n + " " + "★".repeat(o.stars) : "？？？"}</b>${o?.evolved ? `<div class="small" style="color:var(--gold);font-weight:700">✦ 已進化・效果 +2 星</div>` : ""}<div class="small" style="color:${o ? "var(--star)" : "var(--muted)"}">${buff((o?.stars || 1) + (o?.evolved ? 2 : 0))}</div>${o ? bondTag(o.affinity || 0) : ""}</div>
+      ${o && o.affinity >= 100 && !o.evolved ? `<button class="btn" style="margin-right:6px" onclick="evolve('${n}')">進化</button>` : ""}
       ${!o ? "" : eq ? `<button class="btn ghost" onclick="equip('${n}',false)">卸下</button>` : out.has(n) ? `<b style="color:var(--gold)">🧭 遠征中</b>`
         : `<button class="btn ghost" style="margin-right:6px" onclick="expGo('${n}')">遠征</button><button class="btn" onclick="equip('${n}',true)">裝備</button>`}</div>`;
   };
@@ -445,6 +500,11 @@ async function spirit() {
     ${st.equipped.length ? st.equipped.map(n => row(n, true)).join("") : `<div class="small">還沒有裝備星靈</div>`}
     <h2>📖 星靈圖鑑</h2>${["普", "珍", "華", "仙"].map(r => `<div style="color:${RCOL[r]};font-weight:700;margin:8px 0 4px">【${r}】</div>` +
       SPIRITS.filter(x => x[1] === r && !st.equipped.includes(x[0])).map(x => row(x[0], false)).join("")).join("")}`;
+  window.evolve = async n => {
+    if (!confirm(`✦ ${n} 要進化嗎？\n\n羈絆的力量可以讓牠進化成第二型態\n需要：💎30 ＋ 彗星 ×1（你有 ${st.comets || 0} 個）\n效果：buff 等同再升 2 星`)) return;
+    try { await rpc("applock_evolve", { p_name: n }); alert(`✦ ${n} 進化成功！`); show("spirit"); }
+    catch (e) { toast(/NEED_COMET/.test(e.message) ? "需要彗星（祈願或流星可以拿到）" : /NO_STONES/.test(e.message) ? "星輝石不夠" : "失敗：" + e.message); }
+  };
   window.expGo = n => {
     $("#exppick").innerHTML = `<div class="card"><b>${n} 要出門多久？</b>${[[2, "星輝石／券碎片"], [4, "道具＋星輝石"], [8, "稀有種子或裝飾＋星輝石"]].map(([h, t]) =>
       `<button class="btn ghost" style="display:block;width:100%;margin-top:8px" onclick="expStart('${n}',${h})">${h} 小時（${t}）</button>`).join("")}</div>`;
@@ -494,6 +554,14 @@ async function isle() {
     <div style="text-align:right;margin-top:8px">${[["zone", "🌳 分區"], ["calendar", "📅 日曆"]].map(([k, l]) => `<span class="chip ${k === isleMode ? "on" : ""}" onclick="isleMode='${k}';show('isle')">${l}</span>`).join("")}</div>
     <canvas id="isle"></canvas>
     <div class="small" style="text-align:center">🌳 一棵樹 = 一天 ・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>點湖面進入水族館</div>
+    <h2>🗺 島嶼擴建</h2><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
+    ${[["❄ 雪原", 200, "霜晶雪松", "極地冰魚", "#1B2A55,#BFD9F5"], ["🌸 浮空花園", 500, "浮空花樹", "雲朵鯉", "#3A2357,#F3B6D2"], ["⚓ 星海港口", 1000, "燈塔珊瑚樹", "星港海馬", "#0E2340,#2F7FA8"]].map(([n, need, t, f, g], i) => {
+      const open = i < (d.regions || 0), hrs = Math.floor(d.total_minutes / 60);
+      return `<div class="card" style="opacity:${open ? 1 : .6}"><div style="height:130px;border-radius:14px;background:url('${IMG}region_bg${i}.png') center/cover,linear-gradient(${g});display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:8px">
+        ${open ? imgTag(t, "", "height:110px;object-fit:contain") + imgTag(f, "", "height:60px;object-fit:contain;margin-bottom:30px") : `<span style="font-size:42px;align-self:center">🔒</span>`}</div>
+        <b style="color:${open ? "var(--gold)" : "var(--star)"};display:block;margin-top:8px">${open ? "" : "🔒 "}${n}</b>
+        <div class="small">${open ? `已解鎖・專屬：${t}、${f}` : `累積專注 ${need} 小時解鎖（目前 ${hrs} 小時）・專屬：${t}、${f}`}</div>
+        ${open ? "" : `<div style="height:8px;background:#ffffff22;border-radius:4px;margin-top:6px"><div style="height:8px;width:${Math.min(100, 100 * hrs / need)}%;background:var(--gold);border-radius:4px"></div></div>`}</div>`; }).join("")}
     <h2>🐟 魚群</h2><div class="row small" style="margin-bottom:8px"><img src="${IMG}item_food.png" style="width:32px"><span style="color:var(--gold)">星屑餌 ${d.food} 顆（每專注 30 分＋1）</span></div>
     <div id="fishes"></div><h2>🌱 種子背包</h2><div id="seeds"></div><h2>🎁 裝飾</h2><div class="small">${(d.decor || []).length ? Object.entries((d.decor || []).reduce((a, x) => (a[x.name] = (a[x.name] || 0) + 1, a), {})).map(([k, v]) => `${DECOR_EMOJI[k]} ${k} ×${v}`).join("　") + "<br>（擺在分區模式的空地上）" : "祈願時有 10% 機率掉落裝飾，會自動擺到島上的空地"}</div><h2>📖 星嶼圖鑑</h2><div id="codex"></div>`;
   liveFocus($("#live"));
