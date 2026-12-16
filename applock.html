@@ -104,7 +104,9 @@ function imgTag(name, cls = "", style = "") {
 }
 Object.keys(SPR).forEach(sprite);
 const RARE = ["星砂仙人掌", "燈籠果樹", "風鈴木", "極光杉", "時鐘樹", "雙子樹", "月桂", "鳳凰梧桐", "世界樹", "糖果樹", "櫻花雨樹", "水晶藤", "星河柳", "珊瑚樹", "雷光樹", "霜晶雪松", "浮空花樹", "燈塔珊瑚樹"];
-const TIER_MIN = [60, 120, 210, 300, 360], TIER_TREE = ["小樹苗", "成樹", "開花樹", "星果樹", "星辰巨木"];
+const TIER_MIN = [1, 60, 180, 300, 420], TIER_TREE = ["小樹苗", "普通樹", "稀有樹", "華麗樹", "傳說樹"];
+const TREE_LV = { 星砂仙人掌: 1, 糖果樹: 1, 燈籠果樹: 2, 風鈴木: 2, 櫻花雨樹: 2, 水晶藤: 2, 極光杉: 3, 時鐘樹: 3, 雙子樹: 3, 星河柳: 3, 珊瑚樹: 3, 霜晶雪松: 3, 浮空花樹: 3, 燈塔珊瑚樹: 3, 月桂: 4, 雷光樹: 4, 鳳凰梧桐: 4, 世界樹: 4 };
+const LV_TXT = ["🌱 小樹苗級・未滿 1 小時", "🌳 普通級・1 小時", "💎 稀有級・3 小時", "✨ 華麗級・5 小時", "👑 傳說級・7 小時"];
 const landmark = m => m >= 3000 ? "星之城堡" : m >= 2400 ? "天文台" : m >= 1800 ? "星之神殿" : m >= 1200 ? "神木" : m >= 600 ? "許願井" : m >= 300 ? "石燈" : null;
 const planet = m => m >= 15000 ? "銀河" : m >= 12000 ? "星雲" : m >= 10500 ? "雙星" : m >= 9000 ? "環狀行星" : m >= 6000 ? "紅色行星" : m >= 3600 ? "小月亮" : m >= 600 ? "星塵" : null;
 const gridN = h => h >= 300 ? 8 : h >= 200 ? 7 : h >= 100 ? 6 : h >= 50 ? 5 : 4;
@@ -114,8 +116,8 @@ let PEACOCK = false, UNICORN = false, ROSECAT = false;
 const fishNeed = r => [0, 3, 8, 15].map(x => Math.floor(x * ({ 珍: 1.5, 華: 2, 仙: 3 }[r] || 1) * (PEACOCK ? 0.7 : 1) * (UNICORN ? 0.8 : 1) * (ROSECAT ? 0.9 : 1)));
 const fishStage = f => { const n = fishNeed(f.rarity); let s = 0; n.forEach((v, i) => { if (f.feeds >= v) s = i; }); return s; };
 const CODEX = [
-  ["每日之樹", TIER_TREE.map((n, i) => [n, `當天專注 ${[1, 2, 3.5, 5, 6][i]} 小時`])],
-  ["稀有樹", RARE.map(n => [n, "祈願掉落種子"])],
+  ["每日之樹", [["小樹苗", LV_TXT[0]], ["成樹", LV_TXT[1]], ["開花樹", LV_TXT[1]], ["星辰巨木", LV_TXT[4]], ["星果樹", "舊版的樹・現在只能用種子種出"]]],
+  ["稀有樹", RARE.filter(n => TREE_LV[n]).map(n => [n, LV_TXT[TREE_LV[n]] + "・也能用種子指定"])],
   ["花草", [["小草", "單次不到 1 小時"], ["花苞", "單次 1 小時"], ["盛開花", "單次 2 小時"], ["星光花", "單次 3 小時"],
     ["電路花", "計概 1 小時以上"], ["羅盤花", "MIS 1 小時以上"], ["樹狀花", "資料結構 1 小時以上"], ["字母花", "多益 1 小時以上"], ["晶格花", "資料庫 1 小時以上"], ["光纖花", "網路 1 小時以上"]]],
   ["星魚", [["霞光鯉", "凡/普・白天讀最多"], ["星斑魟", "凡/普・晚上讀最多"], ["月影水母", "凡/普・深夜讀最多"], ["琉璃金魚", "珍・3.5 小時"], ["彗尾龍魚", "華・5 小時"], ["銀河鯨", "仙・6 小時"],
@@ -134,7 +136,7 @@ const SPIRITS = [
   ["螢火鼠", "普", s => `券碎片掉率 20% → ${30 + 5 * (s - 1)}%`], ["玉兔", "珍", () => "每日之樹的升階門檻 -10 分鐘"], ["星龜", "珍", () => "魚超過 3 天沒餵也不會變瘦"],
   ["光鹿", "珍", () => "連續專注獎勵：每 3 天 → 每 2 天"], ["水晶貓", "珍", s => `種子掉率 15% → ${22 + 3 * (s - 1)}%`], ["小星龍", "華", () => "祈願保底：10 抽 → 8 抽"],
   ["極光蝶", "華", s => `異色機率 1% → ${(3 + .5 * (s - 1)).toFixed(1)}%`], ["月光狼", "華", () => "專注換券：每 2 小時 → 每 1.5 小時"], ["琉璃孔雀", "華", () => "魚長大需要的餵食次數 -30%"],
-  ["天鯨", "仙", () => "每天多 1 次免費祈願"], ["鳳凰", "仙", () => "不滿 1 小時的日子也會長出小樹苗"], ["麒麟", "仙", s => `星輝石 +${50 + 10 * (s - 1)}%`],
+  ["天鯨", "仙", () => "每天多 1 次免費祈願"], ["鳳凰", "仙", () => "每日之樹每一級的門檻 -15 分鐘"], ["麒麟", "仙", s => `星輝石 +${50 + 10 * (s - 1)}%`],
   ["雪兔", "普", s => `星屑餌 +${10 * s}%（可與星狐疊加）`], ["星海馬", "普", () => "魚要 5 天沒餵才會變瘦"], ["琥珀松鼠", "普", s => `種子掉率 +${3 * s}%`],
   ["星砂刺蝟", "珍", s => `券碎片掉率 +${5 * s}%`], ["晨光雲雀", "珍", () => "單次專注滿 2 小時，星輝石 +1"], ["翡翠鶴", "珍", () => "每日之樹升階門檻 -10 分（可與玉兔疊加）"],
   ["雷光鳥", "華", s => `異色機率 +${s}%`], ["星角獨角獸", "華", () => "魚餵食需求 -20%（可與孔雀疊加）"],
@@ -550,7 +552,7 @@ async function isle() {
   app.innerHTML = `<h1>🏝 星嶼</h1><div class="sub">每一次專注，都在這裡留下痕跡</div><div id="live"></div>
     <div class="card"><div class="row" style="text-align:center">${[["今天", todayMin], ["本週", wk], ["本月", mo], ["累計", d.total_minutes]].map(([k, v]) =>
       `<div class="grow"><div class="small">${k}</div><div class="big" style="font-size:20px">${(v / 60).toFixed(1)}</div><div class="small">小時</div></div>`).join("")}</div>
-      <div style="color:var(--mint);font-size:13px;margin-top:8px">🌱 ${nt >= 0 ? `今天再專注 ${hm(TIER_MIN[nt] - todayMin)}，就能長成「${TIER_TREE[nt]}」` : "今天已達星辰巨木 ✨ 記得休息"}</div></div>
+      <div style="color:var(--mint);font-size:13px;margin-top:8px">🌱 ${nt >= 0 ? `今天再專注 ${hm(TIER_MIN[nt] - todayMin)}，就能升到「${TIER_TREE[nt]}」級（隨機一種）` : "今天已達最高級：傳說樹 👑 記得休息"}</div></div>
     <div style="text-align:right;margin-top:8px">${[["zone", "🌳 分區"], ["calendar", "📅 日曆"]].map(([k, l]) => `<span class="chip ${k === isleMode ? "on" : ""}" onclick="isleMode='${k}';show('isle')">${l}</span>`).join("")}</div>
     <canvas id="isle"></canvas>
     <div class="small" style="text-align:center">🌳 一棵樹 = 一天 ・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>點湖面進入水族館</div>
@@ -612,8 +614,8 @@ function drawIsle(cv, d, tiles) {
     const treeCells = cells.filter(([r]) => r !== flowerRow);
     const cr = (1 + n) / 2, cc = (n - 1) / 2;
     const withTree = tiles.filter(t => t.tree?.tree);
-    const rare = withTree.filter(t => RARE.includes(t.tree.tree));
-    const normal = withTree.filter(t => !RARE.includes(t.tree.tree)).sort((a, b) => (b.tree.tier ?? 0) - (a.tree.tier ?? 0) || a.day.localeCompare(b.day));
+    const rare = withTree.filter(t => (t.tree.tier ?? 0) >= 3).sort((a, b) => a.tree.tree.localeCompare(b.tree.tree) || a.day.localeCompare(b.day));
+    const normal = withTree.filter(t => (t.tree.tier ?? 0) < 3).sort((a, b) => (b.tree.tier ?? 0) - (a.tree.tier ?? 0) || a.tree.tree.localeCompare(b.tree.tree) || a.day.localeCompare(b.day));
     const byCenter = treeCells.slice().sort((a, b) => ((a[0] - cr) ** 2 + (a[1] - cc) ** 2) - ((b[0] - cr) ** 2 + (b[1] - cc) ** 2));
     const rareSlots = byCenter.slice(0, rare.length); rareSlots.forEach(s => rareCells.add(key(...s)));
     const rest = treeCells.filter(s => !rareCells.has(key(...s))).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
