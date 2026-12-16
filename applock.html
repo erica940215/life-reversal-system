@@ -272,7 +272,11 @@ async function meteorCheck() {
 }
 function flyMeteor() {
   const el = document.createElement("div"); meteorEl = el;
-  el.textContent = "🌠"; el.style.cssText = "position:fixed;z-index:40;font-size:52px;cursor:pointer;padding:14px;left:0;top:0;will-change:transform";
+  el.innerHTML = `<svg width="130" height="90" viewBox="0 0 130 90"><defs><linearGradient id="mt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFE6A0" stop-opacity=".9"/><stop offset="1" stop-color="#FFE6A0" stop-opacity="0"/></linearGradient>
+    <radialGradient id="mg"><stop offset="0" stop-color="#FFF0BE"/><stop offset=".5" stop-color="#FFC878" stop-opacity=".35"/><stop offset="1" stop-color="#FFC878" stop-opacity="0"/></radialGradient></defs>
+    <path d="M28 56 L130 0 L37 65 Z" fill="url(#mt)"/><circle cx="29" cy="65" r="26" fill="url(#mg)"><animate attributeName="r" values="22;28;22" dur="1.2s" repeatCount="indefinite"/></circle>
+    <circle cx="29" cy="65" r="5" fill="#fff"/><path d="M29 50 V80 M14 65 H44" stroke="#F5D58A" stroke-width="2"/></svg>`;
+  el.style.cssText = "position:fixed;z-index:40;cursor:pointer;left:0;top:0;will-change:transform";
   document.body.appendChild(el);
   let start = null, y0 = 100;
   (function step(t) {
