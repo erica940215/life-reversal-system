@@ -108,6 +108,7 @@
   /* 一天第一次打開今日頁：主動問一次（等其他視窗關掉才問，不打斷） */
   function maybeAsk(n) {
     const t = today(); n = n || 0;
+    if (window.MorningRitual) return;   /* 晨間儀式會問 */
     if (document.body.classList.contains("mini-on") || E.err || E.logs[t] || ls.get(ASKED) === t || ls.get(HIDE)) return;
     const tp = document.querySelector('.page[data-page="today"]'); if (!tp || !tp.classList.contains("active")) return;
     if (document.querySelector(".vg-modal, .dp-modal, .tc-modal, .kb-run")) { if (n < 120) setTimeout(() => maybeAsk(n + 1), 2000); return; }
@@ -225,5 +226,5 @@
     if (name === "today") setTimeout(() => { renderCard(); maybeAsk(); }, 0); if (name === "records") setTimeout(renderAnalysis, 300); return r; }; }
   (function boot(n) { if (!hasDb() || !document.querySelector('.page[data-page="today"]')) { if (n < 60) setTimeout(() => boot(n + 1), 1000); return; }
     load(); document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); }); })(0);
-  window.Energy = { load, weekHtml: ws => `<div id="en-week" data-ws="${ws}">${weekHtml(ws)}</div>` };
+  window.Energy = { save, LV, has: () => !!E.logs[today()], load, weekHtml: ws => `<div id="en-week" data-ws="${ws}">${weekHtml(ws)}</div>` };
 })();

@@ -173,6 +173,7 @@ ${items.map((n, i) => `${i + 1}.〔${n.subject}〕${n.title}${n.note ? `（我�
   }
   /* ⚡ 隨機抽考：每天一個隨機時間之後打開網站，跳出一則 7 天以前的標題，30 秒內回答 */
   function maybePop() {
+    return;   /* 已併進「⚡ 隨時抽考」（它本來就會考今天學到什麼），不再另外跳一題 */
     const X = L.x; if (!X || !X.pop || document.hidden) return;
     const k = "learnPop:" + L.d.today; try { if (localStorage.getItem(k)) return; } catch (_) { return; }
     if (new Date().getHours() < X.pop_hour || document.querySelector(".ln-popq")) return;

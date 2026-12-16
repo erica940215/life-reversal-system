@@ -198,8 +198,9 @@
     if (!D.d) return;
     const today = D.d.stats.today, h = new Date().getHours(), lv = D.d.level, ch = chapterOf(lv);
     if (ch > (D.d.state.seen_chapter || 0) || (D.d.state.seen_chapter === 0 && !lsGet("ch0"))) { lsSet("ch0", "1"); chapterIntro(ch); D.after = daily; return; }
-    if (h >= 20 || h < 6) { if (lsGet("eve") !== today) { lsSet("eve", today); return talk("evening"); } }
-    else if (lsGet("morn") !== today) { lsSet("morn", today); return talk("morning"); }
+    /* 早安交給晨間儀式、晚上交給一鍵收尾後的夜修，不再各自跳出來 */
+    if (h >= 20 || h < 6) { if (lsGet("eve") !== today) { lsSet("eve", today); if (window.DouluoCalm) return; return talk("evening"); } }
+    else if (lsGet("morn") !== today) { lsSet("morn", today); if (window.MorningRitual) return; return talk("morning"); }
   }
   function modal(html) {
     close(); const bg = document.createElement("div"); bg.className = "dl-bg"; bg.innerHTML = `<div class="dl-box">${html}</div>`;
@@ -485,5 +486,5 @@
     @keyframes dlSlam { 0% { transform: translateY(-50px) rotate(-35deg); } 60% { transform: translateY(4px) rotate(8deg); } 100% { transform: none; } }
     @keyframes dlGrow { 0% { transform: scale(.2) rotate(-20deg); } 100% { transform: none; } }`;
   document.head.appendChild(fxSt);
-  window.Douluo = { ctx: () => ({ d: D.d, real: D.real, on: D.on, hc: D.hc, TIER, pic, modal, close, esc, pick, SEVEN, bubble, lsGet, lsSet, openPanel }), load, open: () => D.on && openPanel(), setOn, isOn: () => D.on, level: () => (D.d ? D.d.level : 1) };
+  window.Douluo = { ctx: () => ({ advice: () => masterAdvice(), addTodo, d: D.d, real: D.real, on: D.on, hc: D.hc, TIER, pic, modal, close, esc, pick, SEVEN, bubble, lsGet, lsSet, openPanel }), load, open: () => D.on && openPanel(), setOn, isOn: () => D.on, level: () => (D.d ? D.d.level : 1) };
 })();

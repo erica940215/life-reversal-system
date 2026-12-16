@@ -29,7 +29,7 @@
     const seen = new Set(); D.tpl = (tp.data || []).filter(x => !seen.has(x.title) && seen.add(x.title));
     D.loaded = true; render();
     /* 早上第一次打開：今天還沒列 → 主動問 */
-    if (!D.planned[t] && !D.asked && document.querySelector('.page[data-page="today"].active, .page[data-page="tasks"].active')) { D.asked = true; setTimeout(() => open(t), 900); }
+    if (!window.MorningRitual && !D.planned[t] && !D.asked && document.querySelector('.page[data-page="today"].active, .page[data-page="tasks"].active')) { D.asked = true; setTimeout(() => open(t), 900); }
   }
 
   function render() {

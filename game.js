@@ -856,6 +856,8 @@ function gameShouldAutoPopup() {
 
   if (!gameIsOn() || !currentUser) return false;
 
+  if (window.MorningRitual) return false;   /* 晨間儀式會幫你簽到，不再每次打開都跳 */
+
   if (!gameCheckinState.loaded || gameCheckinState.error) return false;
 
   const today = getToday();

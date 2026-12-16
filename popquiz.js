@@ -210,6 +210,7 @@
   function selfStart() { CHAIN_N = SELF.n; CHAIN = SELF.n - 1; SELF.done = false; now(true, "self"); }
   function onOpen() {
     if (!cfg.onOpen) return;
+    if (window.MorningRitual && window.MorningRitual.pending()) return;   /* 晨間儀式最後會考 3 題 */
     const go = k => { if (allowed()) { setSt(Object.assign(st(), { last: Date.now() })); CHAIN_N = 3 + Math.floor(Math.random() * 3); CHAIN = CHAIN_N - 1; now(false, "open"); } else if (k < 40 && cfg.on) setTimeout(() => go(k + 1), 15000); };
     setTimeout(() => go(0), 6000);
   }

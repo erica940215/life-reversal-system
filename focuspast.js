@@ -43,7 +43,8 @@
   })(0);
   const st = document.createElement("style");
   st.textContent = `#focus-past { margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(127,127,127,.3); }
-    .fp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; } .fp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 8px; } .fp-table td { padding: 5px 4px; border-top: 1px solid rgba(127,127,127,.13); }`;
+    .fp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; } .fp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 8px; } .fp-table td { padding: 5px 4px; border-top: 1px solid rgba(127,127,127,.13); }
+    .fp-inl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.12); font-size: 13.5px; } .fp-inl span { flex: 1; min-width: 160px; }`;
   document.head.appendChild(st);
 })();
 
@@ -54,7 +55,14 @@
   const douluo = () => { try { if (window.Douluo && window.Douluo.isOn && window.Douluo.isOn()) window.Douluo.load(true); } catch (_) {} };
   function ask(s) {
     const busy = () => document.querySelector(".dl-bg, .vg-modal, .modal-backdrop, .modal.open");
-    let n = 0; const wait = () => { if (busy() && n++ < 600) return setTimeout(wait, 1000); show(); }; setTimeout(wait, 1500);
+    /* 斗羅的「修煉結束」開著：直接把時間確認放進那個畫面，不另外跳視窗 */
+    const merge = () => { const box = [...document.querySelectorAll(".dl-bg .dl-box")].find(x => /修煉結束/.test((x.querySelector(".dl-head b") || {}).textContent || "")); if (!box || box.querySelector(".fp-inl")) return !!box;
+      const min = Math.round(s.duration_seconds / 60), row = document.createElement("div"); row.className = "fp-inl";
+      row.innerHTML = `<span>⏱️ ${tm(s.started_at)} 起・${min} 分鐘，時間對嗎？</span><button type="button" class="btn btn-small" data-fpi="ok">對</button><button type="button" class="btn btn-small" data-fpi="edit">修改</button>`;
+      row.addEventListener("click", e => { const b = e.target.closest("[data-fpi]"); if (!b) return; if (b.dataset.fpi === "edit" && typeof openFocusEditor === "function") { document.querySelectorAll(".dl-bg").forEach(x => x.remove()); openFocusEditor(Number(s.id)); } else row.innerHTML = "<span>✅ 時間確認了</span>"; });
+      const r = box.querySelector(".dl-row"); r ? r.before(row) : box.appendChild(row); return true; };
+    const dlOn = () => { try { return window.Douluo && window.Douluo.isOn && window.Douluo.isOn(); } catch (_) { return false; } };
+    let n = 0; const wait = () => { if (merge()) return; if ((busy() || (dlOn() && n < 6)) && n++ < 600) return setTimeout(wait, 1000); show(); }; setTimeout(wait, 1500);
     function show() {
       const m = document.createElement("div"); m.className = "vg-modal fp-ask"; const min = Math.round(s.duration_seconds / 60);
       m.innerHTML = `<div class="vg-card"><div class="vg-title">⏱️ 這次的時間對嗎？</div>
