@@ -227,6 +227,69 @@ async function bag() {
   };
 }
 
+
+/* ───────── 星座拼圖 ───────── */
+const CONS = [
+  ["天鷹座", "🦅", [[.1,.5],[.3,.4],[.5,.2],[.5,.5],[.7,.4],[.9,.55],[.5,.85]], [[0,1],[1,3],[3,4],[4,5],[2,3],[3,6]]],
+  ["天琴座", "🎼", [[.5,.1],[.4,.35],[.6,.35],[.3,.65],[.7,.65],[.35,.9],[.65,.9]], [[0,1],[0,2],[1,2],[1,3],[2,4],[3,5],[4,6],[5,6]]],
+  ["天鵝座", "🦢", [[.5,.05],[.5,.3],[.5,.55],[.5,.9],[.15,.4],[.85,.4],[.3,.5]], [[0,1],[1,2],[2,3],[4,6],[6,1],[1,5]]],
+  ["獵戶座", "🏹", [[.25,.1],[.75,.15],[.4,.5],[.5,.5],[.6,.5],[.25,.9],[.75,.85]], [[0,2],[1,4],[2,3],[3,4],[2,5],[4,6]]],
+  ["仙后座", "👑", [[.05,.4],[.25,.7],[.45,.45],[.65,.7],[.9,.35],[.45,.2],[.65,.2]], [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6]]],
+  ["大熊座", "🐻", [[.05,.3],[.2,.35],[.35,.4],[.5,.5],[.55,.8],[.85,.85],[.85,.5]], [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]],
+  ["天蠍座", "🦂", [[.1,.2],[.25,.3],[.35,.45],[.45,.65],[.6,.8],[.8,.8],[.9,.6]], [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]]],
+  ["雙子座", "♊", [[.3,.1],[.7,.1],[.3,.4],[.7,.4],[.25,.9],[.75,.9],[.5,.25]], [[0,2],[2,4],[1,3],[3,5],[0,6],[6,1]]],
+  ["獅子座", "🦁", [[.2,.2],[.35,.1],[.5,.2],[.45,.45],[.7,.55],[.9,.7],[.6,.8]], [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]],
+  ["天秤座", "⚖️", [[.5,.1],[.2,.35],[.8,.35],[.2,.65],[.8,.65],[.35,.9],[.65,.9]], [[0,1],[0,2],[1,3],[2,4],[3,5],[4,6]]],
+  ["鳳凰座", "🐦‍🔥", [[.5,.1],[.3,.3],[.7,.3],[.5,.5],[.1,.6],[.9,.6],[.5,.9]], [[0,3],[1,3],[2,3],[1,4],[2,5],[3,6]]],
+  ["海豚座", "🐬", [[.2,.3],[.35,.2],[.45,.35],[.3,.45],[.6,.5],[.8,.65],[.9,.85]], [[0,1],[1,2],[2,3],[3,0],[2,4],[4,5],[5,6]]],
+];
+function starSvg([, , pts, lines], lit) {
+  const P = i => [12 + pts[i][0] * 276, 10 + pts[i][1] * 110];
+  return `<svg viewBox="0 0 300 130" style="width:100%;height:130px">${lines.map(([a, b]) => { const on = a < lit && b < lit, [x1, y1] = P(a), [x2, y2] = P(b);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? "rgba(255,214,120,.8)" : "rgba(180,190,255,.2)"}" stroke-width="1.5"/>`; }).join("")}
+    ${pts.map((_, i) => { const [x, y] = P(i), on = i < lit; return (on ? `<circle cx="${x}" cy="${y}" r="10" fill="rgba(255,214,120,.25)"/>` : "") + `<circle cx="${x}" cy="${y}" r="${on ? 4.5 : 2.5}" fill="${on ? "#F5D58A" : "rgba(180,190,255,.4)"}"/>`; }).join("")}</svg>`;
+}
+async function stars() {
+  const [d, it] = await Promise.all([rpc("applock_get_isle"), rpc("applock_get_items")]);
+  const fl = d.flowers.filter(f => f.subject).sort((a, b) => a.started < b.started ? -1 : 1);
+  const subs = [...new Set(fl.map(f => f.subject))], sum = {};
+  d.flowers.forEach(f => sum[f.subject] = (sum[f.subject] || 0) + f.minutes);
+  const got = new Set(it.achv);
+  $("#app").innerHTML = `${back}<h1>🌌 星座拼圖</h1><div class="sub">每個科目都是一個星座，讀滿 5 小時點亮一顆星</div>
+    <div class="small" style="margin:10px 0">7 顆全亮＝完成，獲得「XX座守護者」稱號＋💎20＋星露肥</div>` + (subs.length ? subs.map((s, i) => {
+      const c = CONS[i % CONS.length], m = sum[s] || 0, lit = Math.min(7, Math.floor(m / 300)), key = "const:" + s, cl = got.has(key);
+      return `<div class="card"><div class="row"><div class="grow"><b style="color:${lit >= 7 ? "var(--gold)" : "var(--star)"}">${c[1]} ${c[0]}・${esc(s)}</b>
+        <div class="small" style="color:${cl ? "var(--gold)" : "var(--muted)"}">${cl ? `🏆 ${c[0]}守護者` : `${lit}/7 顆・共 ${hm(m)}${lit < 7 ? "・下一顆還要 " + hm(300 - m % 300) : ""}`}</div></div>
+        ${lit >= 7 && !cl ? `<button class="btn" onclick="claimC('${esc(key)}','${c[0]}')">領取</button>` : ""}</div>${starSvg(c, lit)}</div>`; }).join("") : `<div class="small">還沒有帶科目的專注紀錄</div>`);
+  window.claimC = async (k, n) => { try { await rpc("applock_claim_achv", { p_key: k, p_reward: 20, p_item: "星露肥" }); alert(`🌌 ${n}完成！\n你成為了「${n}守護者」\n獲得 💎20 ＋ 星露肥`); show("stars"); } catch (e) { toast("失敗：" + e.message); } };
+}
+
+/* ───────── 流星許願 ───────── */
+let meteorEl = null;
+async function meteorCheck() {
+  if (!$("#nav").innerHTML) return;
+  try { const m = await rpc("applock_meteor"); if (m.available > 0 && !meteorEl) flyMeteor(); } catch (e) {}
+}
+function flyMeteor() {
+  const el = document.createElement("div"); meteorEl = el;
+  el.textContent = "🌠"; el.style.cssText = "position:fixed;z-index:40;font-size:52px;cursor:pointer;padding:14px;left:0;top:0;will-change:transform";
+  document.body.appendChild(el);
+  let start = null, y0 = 100;
+  (function step(t) {
+    if (meteorEl !== el) return;
+    if (!start) { start = t; y0 = 100 + Math.random() * 120; }
+    const p = ((t - start) % 11000) / 7000;
+    el.style.opacity = p > 1 ? 0 : 1;
+    el.style.transform = `translate(${innerWidth - p * (innerWidth + 120)}px, ${y0 + p * 160}px)`;
+    requestAnimationFrame(step);
+  })(performance.now());
+  el.onclick = async () => {
+    meteorEl = null; el.style.transition = "all .4s"; el.style.transform += " scale(2)"; el.style.opacity = 0; setTimeout(() => el.remove(), 400);
+    try { const r = await rpc("applock_catch_meteor"); alert(`🌠 抓到流星了！\n獲得 ${r.reward}\n\n專注中每 25 分鐘會劃過一顆，最多累積 2 顆`); } catch (e) { toast("流星飛走了…"); }
+  };
+}
+setInterval(meteorCheck, 30000); setTimeout(meteorCheck, 2000);
+
 /* ───────── 星空背景 ───────── */
 (function sky() {
   const c = $("#sky"), x = c.getContext("2d"); let st = [];
@@ -246,7 +309,7 @@ const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["spirit", 
 function show(t) {
   tab = t; timers.forEach(clearInterval); timers = []; isleStop = true;
   $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === t ? "on" : ""}" onclick="show('${k}')">${l}</button>`).join("");
-  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
+  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
 }
 
 /* ───────── 星時 ───────── */
@@ -254,7 +317,7 @@ let target = null;
 async function home() {
   const app = $("#app");
   app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" onclick="show('report')">📊 週報</button><button class="btn ghost grow" onclick="show('achv')">🏅 成就</button><button class="btn ghost grow" onclick="show('bag')">🎒 背包</button></div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" onclick="show('report')">📊 週報</button><button class="btn ghost grow" onclick="show('stars')">🌌 星座</button><button class="btn ghost grow" onclick="show('achv')">🏅 成就</button><button class="btn ghost grow" onclick="show('bag')">🎒 背包</button></div>
     <div id="live"></div><h2>⏳ 星時存量</h2><div id="credits"></div>
     <h2>💰 星時錢包</h2><div id="wallet"></div>
     <div class="row"><h2 class="grow">📜 今日星約</h2><button class="btn ghost" onclick="toast('更新星約中…');sigReset()">↻ 更新</button></div><div class="small" style="margin-bottom:8px">＝ 序光計畫今天的任務，打勾就算完成，獎勵自動進錢包</div><div id="tasks"></div>`;
@@ -351,13 +414,15 @@ function reveal(r, appName) {
 /* ───────── 星靈頁 ───────── */
 let summoning = false;
 async function spirit() {
-  const st = await rpc("applock_spirit_state");
+  const [st, ex] = await Promise.all([rpc("applock_spirit_state"), rpc("applock_expeditions_get")]);
+  const out = new Set(ex.list.filter(e => !e.done).map(e => e.spirit));
   const owned = Object.fromEntries(st.owned.map(o => [o.name, o]));
   const row = (n, eq) => {
     const [, r, buff] = SPIRITS.find(x => x[0] === n), o = owned[n];
     return `<div class="card row" style="opacity:${o ? 1 : .55}"><img src="${IMG + SPR[n]}.png" style="width:56px;height:56px;object-fit:contain" class="${o ? "" : "sil"}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${SPIRIT_EMOJI[n] || "✨"}',style:'font-size:40px;width:56px;text-align:center'}))">
       <div class="grow"><b style="color:${RCOL[r]}">${o ? n + " " + "★".repeat(o.stars) : "？？？"}</b><div class="small" style="color:${o ? "var(--star)" : "var(--muted)"}">${buff(o?.stars || 1)}</div>${o ? bondTag(o.affinity || 0) : ""}</div>
-      ${o ? `<button class="btn ${eq ? "ghost" : ""}" onclick="equip('${n}',${!eq})">${eq ? "卸下" : "裝備"}</button>` : ""}</div>`;
+      ${!o ? "" : eq ? `<button class="btn ghost" onclick="equip('${n}',false)">卸下</button>` : out.has(n) ? `<b style="color:var(--gold)">🧭 遠征中</b>`
+        : `<button class="btn ghost" style="margin-right:6px" onclick="expGo('${n}')">遠征</button><button class="btn" onclick="equip('${n}',true)">裝備</button>`}</div>`;
   };
   $("#app").innerHTML = `<h1>🦊 星靈召喚</h1><div class="sub">收集住在星嶼的小夥伴，裝備後讓讀書更有回報</div>
     <div class="card row"><span style="font-size:30px">💎</span><span class="big grow">${st.stones}</span>
@@ -365,10 +430,24 @@ async function spirit() {
     <div class="small" style="margin-bottom:10px">💎 每專注 1 小時 +1，10 顆召喚一次 ・ 普 55% ・ 珍 30% ・ 華 12% ・ 仙 3% ・ 重複升星（最多 ★5）</div>
     <button class="btn" style="width:100%" ${st.stones >= 10 ? "" : "disabled"} onclick="summon()">${st.stones >= 10 ? "✦ 召喚星靈（10 💎）" : `星輝石不足，再專注 ${10 - st.stones} 小時`}</button>
     ${st.season ? `<div class="card row"><span style="font-size:40px">${SPIRIT_EMOJI[st.season]}</span><div class="grow"><b style="color:var(--gold)">❄ 本月限定：${st.season}</b><div class="small">抽到【華】時有 30% 是牠・${SPIRITS.find(x => x[0] === st.season)[2](1)}</div></div></div>` : ""}
+    <h2>🧭 星靈遠征</h2><div class="small" style="margin-bottom:8px">派沒裝備的星靈出門，你專注滿 2／4／8 小時牠就帶禮物回來（最多同時 3 隻）<br>2 小時：星輝石或券碎片・4 小時：道具＋星輝石・8 小時：稀有種子或裝飾＋星輝石</div>
+    ${ex.list.length ? ex.list.map(e => { const back = e.progress >= e.hours * 60;
+      return `<div class="card row"><span style="font-size:34px">${SPIRIT_EMOJI[e.spirit] || "✨"}</span><div class="grow"><b>${e.spirit}・${e.hours} 小時遠征</b>
+        <div class="small" style="color:${back ? "var(--gold)" : "var(--muted)"}">${e.done ? "已帶回：" + esc(e.reward) : back ? "回來了！" : "還要專注 " + hm(e.hours * 60 - e.progress)}</div>
+        ${e.done ? "" : `<div style="height:8px;background:#ffffff22;border-radius:4px;margin-top:4px"><div style="height:8px;width:${100 * e.progress / (e.hours * 60)}%;background:var(--gold);border-radius:4px"></div></div>`}</div>
+        ${!e.done && back ? `<button class="btn" onclick="expBack(${e.id},'${e.spirit}',${e.hours})">迎接</button>` : ""}</div>`; }).join("") : `<div class="small">還沒有星靈在遠征，點圖鑑裡的「遠征」出發</div>`}
+    <div id="exppick"></div>
     <h2>⚔️ 裝備中 ${st.equipped.length}/${st.slots}</h2><div class="small" style="margin-bottom:8px">累計專注 100 小時開第 2 格、300 小時開第 3 格<br>夜行三友：星狐＋夜鴞＋月光狼 → 夜鴞的星輝石加倍</div>
     ${st.equipped.length ? st.equipped.map(n => row(n, true)).join("") : `<div class="small">還沒有裝備星靈</div>`}
     <h2>📖 星靈圖鑑</h2>${["普", "珍", "華", "仙"].map(r => `<div style="color:${RCOL[r]};font-weight:700;margin:8px 0 4px">【${r}】</div>` +
       SPIRITS.filter(x => x[1] === r && !st.equipped.includes(x[0])).map(x => row(x[0], false)).join("")).join("")}`;
+  window.expGo = n => {
+    $("#exppick").innerHTML = `<div class="card"><b>${n} 要出門多久？</b>${[[2, "星輝石／券碎片"], [4, "道具＋星輝石"], [8, "稀有種子或裝飾＋星輝石"]].map(([h, t]) =>
+      `<button class="btn ghost" style="display:block;width:100%;margin-top:8px" onclick="expStart('${n}',${h})">${h} 小時（${t}）</button>`).join("")}</div>`;
+    $("#exppick").scrollIntoView({ behavior: "smooth" });
+  };
+  window.expStart = async (n, h) => { try { await rpc("applock_expedition_start", { p_spirit: n, p_hours: h }); toast(`🧭 ${n} 出發了！`); show("spirit"); } catch (e) { toast("失敗：" + e.message); } };
+  window.expBack = async (id, n, h) => { try { const g = await rpc("applock_expedition_claim", { p_id: id }); alert(`🧭 ${n} 回來了！\n牠帶回了 ${g}\n好感 +${h / 2}`); show("spirit"); } catch (e) { toast("失敗：" + e.message); } };
   window.equip = async (n, on) => {
     if (on && st.equipped.length >= st.slots) return toast("裝備欄滿了，先卸下一隻");
     try { await rpc("applock_equip", { p_name: n, p_on: on }); if (on) toast(`✨ ${n} 開始陪你讀書了`); show("spirit"); } catch (e) { toast("失敗：" + e.message); }
