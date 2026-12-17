@@ -70,7 +70,7 @@
       <p class="small-note" style="margin:0">關掉只是把它藏起來，資料都會保留，隨時可以再打開。手機和電腦會同步。</p>
       ${NG.GROUPS.map(g => `<div class="feat-g">${GROUP_NAME[g.key] || g.key}</div>${g.pages.map(p => row(p, NG.LABEL[p] || p, p === "today")).join("")}`).join("")}
       <div class="feat-g">🧱 首頁卡片與按鈕</div>${CARDS.map(c => row(c.key, c.label)).join("")}
-      ${window.Mini && window.Mini.extras ? `<div class="feat-g">🌙 沉靜模式（精簡畫面）也顯示</div>${window.Mini.extras().map(x => `<div class="feat-row"><span>${x.label}</span><button type="button" class="feat-sw ${x.on ? "on" : ""}" data-mini-ex="${x.k}" aria-label="${x.label}"></button></div>`).join("")}` : ""}</div>`;
+      ${window.Mini && window.Mini.extras ? `<div class="feat-g">🎯 極簡模式也顯示</div>${window.Mini.extras().map(x => `<div class="feat-row"><span>${x.label}</span><button type="button" class="feat-sw ${x.on ? "on" : ""}" data-mini-ex="${x.k}" aria-label="${x.label}"></button></div>`).join("")}` : ""}</div>`;
     document.body.appendChild(bg);
     bg.addEventListener("click", e => {
       if (e.target === bg || e.target.closest("[data-feat-close]")) return bg.remove();
