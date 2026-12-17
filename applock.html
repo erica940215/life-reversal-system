@@ -354,6 +354,52 @@ async function labPage() {
     catch (e) { toast(/TIER/.test(e.message) ? "要選同一等級的兩棵樹" : /SAME/.test(e.message) ? "要兩棵不同種的樹" : /ALREADY/.test(e.message) ? "這個組合已經嫁接過了" : "失敗：" + e.message); } });
 }
 
+
+/* ───────── 調回星時・星約打卡 ───────── */
+window.reclaim = async (pkg, name, left) => {
+  if (left <= 0) return toast(`${name} 沒有可以調回的星時`);
+  const v = prompt(`把 ${name} 的星時調回錢包\n目前有 ${left} 分，要調回幾分？`, String(left));
+  const m = parseInt(v, 10); if (!m || m < 1) return;
+  try { const w = await rpc("applock_reclaim", { p_package: pkg, p_minutes: Math.min(m, left) }); toast(`↩ 已調回 ${Math.min(m, left)} 分，錢包現在 ${w} 分`); show("home"); }
+  catch (e) { toast("調回失敗：" + e.message); }
+};
+window.taskTog = async (id, done, title) => {
+  if (!done && !confirm(`取消完成「${title}」？\n網站上的經驗和星屑也會收回`)) return;
+  try { const r = await rpc("applock_task_toggle", { p_id: id, p_done: done }); toast(done ? `✅ 完成「${title}」${r.task_exp ? "・經驗 +" + r.task_exp : ""}` : `↩ 已取消「${title}」`); show("home"); }
+  catch (e) { toast("打卡失敗：" + e.message); }
+};
+
+/* ───────── 可收合、可拖曳排序的區塊 ───────── */
+function initFold(page, wrap) {
+  if (!wrap) return;
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const order = (get(page + ".order") || "").split(",").filter(Boolean);
+  order.forEach(k => { const el = wrap.querySelector(`section[data-k="${k}"]`); if (el) wrap.appendChild(el); });
+  const save = () => set(page + ".order", [...wrap.children].map(x => x.dataset.k).join(","));
+  [...wrap.querySelectorAll("section")].forEach(sec => {
+    const h = sec.querySelector("h2"), body = sec.querySelector(".fb"), k = sec.dataset.k, title = h.textContent;
+    let folded = get(`${page}.fold.${k}`) === "1";
+    const paint = () => { h.textContent = (folded ? "▸ " : "▾ ") + title; body.style.display = folded ? "none" : ""; };
+    paint(); h.style.cursor = "pointer"; h.style.userSelect = "none"; h.style.webkitUserSelect = "none"; h.style.touchAction = "pan-y";
+    let timer = null, dragging = false, moved = false;
+    h.addEventListener("pointerdown", e => {
+      moved = false;
+      timer = setTimeout(() => { dragging = true; sec.style.opacity = .5; sec.style.outline = "1px dashed var(--gold)"; h.setPointerCapture(e.pointerId); navigator.vibrate && navigator.vibrate(30); }, 450);
+    });
+    h.addEventListener("pointermove", e => {
+      if (!dragging) { if (Math.abs(e.movementY) > 6) clearTimeout(timer); return; }
+      e.preventDefault(); moved = true;
+      const over = [...wrap.children].find(x => x !== sec && (() => { const r = x.getBoundingClientRect(); return e.clientY > r.top && e.clientY < r.bottom; })());
+      if (over) { const r = over.getBoundingClientRect(); wrap.insertBefore(sec, e.clientY > r.top + r.height / 2 ? over.nextSibling : over); }
+    });
+    const end = () => { clearTimeout(timer); if (dragging) { dragging = false; sec.style.opacity = ""; sec.style.outline = ""; save(); } };
+    h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+    h.addEventListener("contextmenu", e => e.preventDefault());
+    h.addEventListener("click", () => { if (moved) return; folded = !folded; set(`${page}.fold.${k}`, folded ? "1" : "0"); paint(); });
+  });
+}
+
 /* ───────── 年度星圖 ───────── */
 let yearShown = new Date().getFullYear();
 async function yearMap() {
@@ -479,9 +525,9 @@ async function home() {
   if (!target && cs.length) target = cs[0].package_name;
   $("#credits").innerHTML = cs.length ? cs.map(c => {
     const locked = c.minutes_left <= 0;
-    return `<div class="card row"><div class="grow"><b style="font-size:17px">${esc(c.display_name)}</b>
+    return `<div class="card row" style="cursor:pointer" onclick="reclaim('${c.package_name}','${esc(c.display_name)}',${c.minutes_left})"><div class="grow"><b style="font-size:17px">${esc(c.display_name)}</b>
       <div class="small" style="color:${locked ? "var(--rose)" : "var(--mint)"}">${c.used_today >= 90 ? "🌙 今日已用滿 90 分" : locked ? "🔒 封印中" : "✦ 可使用"}・今日已用 ${c.used_today}/90 分${c.banked > c.minutes_left ? "・存量 " + c.banked : ""}</div></div>
-      <span class="big" style="color:${locked ? "#5A6290" : "var(--gold)"}">${c.minutes_left}</span><span class="small">分</span></div>`;
+      <span class="big" style="color:${locked ? "#5A6290" : "var(--gold)"}">${c.minutes_left}</span><span class="small">分 ›</span></div>`;
   }).join("") : `<div class="small">還沒有封印任何 app</div>`;
   let sig = "";
   async function loadTasks() {
@@ -492,7 +538,7 @@ async function home() {
       <div style="margin:10px 0">${cs.map(c => `<span class="chip ${c.package_name === target ? "on" : ""}" onclick="target='${c.package_name}';sigReset()">${esc(c.display_name)}</span>`).join("")}</div>
       <div class="row">${[10, 30].map(m => `<button class="btn grow" ${b.wallet < m ? "disabled" : ""} onclick="give(${m})">+${m}</button>`).join("")}
       <button class="btn grow" ${b.wallet < 1 ? "disabled" : ""} onclick="give(${b.wallet})">全部</button></div></div>`;
-    $("#tasks").innerHTML = b.tasks.length ? b.tasks.map(t => `<div class="card row" style="opacity:${t.completed ? .6 : 1}"><span style="font-size:18px">${t.completed ? "✅" : "⬜"}</span>
+    $("#tasks").innerHTML = b.tasks.length ? b.tasks.map(t => `<div class="card row" style="opacity:${t.completed ? .6 : 1};cursor:pointer" onclick="taskTog(${t.id},${!t.completed},'${esc(t.title).replace(/'/g, "")}')"><span style="font-size:18px">${t.completed ? "✅" : "⬜"}</span>
       <div class="grow"><b>${esc(t.title)}</b><div class="small" style="color:var(--gold)">${dn[t.difficulty] || t.difficulty} ・ 星時 +${t.reward} 分${t.completed ? "（已入錢包）" : ""}</div></div></div>`).join("")
       : `<div class="small">序光計畫今天還沒有任務 ✨</div>`;
   }
@@ -654,7 +700,8 @@ async function isle() {
     <div style="text-align:right;margin-top:8px">${[["zone", "🌳 分區"], ["calendar", "📅 日曆"]].map(([k, l]) => `<span class="chip ${k === isleMode ? "on" : ""}" onclick="isleMode='${k}';show('isle')">${l}</span>`).join("")}</div>
     <canvas id="isle"></canvas>
     <div class="small" style="text-align:center">🌳 一棵樹 = 一天 ・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>點湖面進入水族館</div>
-    <h2>🗺 島嶼擴建</h2><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
+    <div class="small" style="color:#5A6290;margin-top:14px">點標題可以收起／展開，長按標題可以拖曳換位置</div><div id="folds">
+    <section data-k="region"><h2>🗺 島嶼擴建</h2><div class="fb"><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
     ${[["❄ 雪原", 200, "霜晶雪松", "極地冰魚", "#1B2A55,#BFD9F5"], ["🌸 浮空花園", 500, "浮空花樹", "雲朵鯉", "#3A2357,#F3B6D2"], ["⚓ 星海港口", 1000, "燈塔珊瑚樹", "星港海馬", "#0E2340,#2F7FA8"]].map(([n, need, t, f, g], i) => {
       const open = i < (d.regions || 0), hrs = Math.floor(d.total_minutes / 60);
       return `<div class="card" style="opacity:${open ? 1 : .6}"><div style="height:130px;border-radius:14px;background:url('${IMG}region_bg${i}.png') center 75%/cover,linear-gradient(${g});display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:8px">
@@ -662,9 +709,9 @@ async function isle() {
         <b style="color:${open ? "var(--gold)" : "var(--star)"};display:block;margin-top:8px">${open ? "" : "🔒 "}${n}</b>
         <div class="small">${open ? `已解鎖・專屬：${t}、${f}` : `累積專注 ${need} 小時解鎖（目前 ${hrs} 小時）・專屬：${t}、${f}`}</div>
         ${open ? "" : `<div style="height:8px;background:#ffffff22;border-radius:4px;margin-top:6px"><div style="height:8px;width:${Math.min(100, 100 * hrs / need)}%;background:var(--gold);border-radius:4px"></div></div>`}</div>`; }).join("")}
-    <h2>🐟 魚群</h2><div class="row small" style="margin-bottom:8px"><img src="${IMG}item_food.png" style="width:32px"><span style="color:var(--gold)">星屑餌 ${d.food} 顆（每專注 30 分＋1）</span></div>
-    <div id="fishes"></div><h2>🌱 種子背包</h2><div id="seeds"></div><h2>🎁 裝飾</h2><div class="small">${(d.decor || []).length ? Object.entries((d.decor || []).reduce((a, x) => (a[x.name] = (a[x.name] || 0) + 1, a), {})).map(([k, v]) => `${DECOR_EMOJI[k]} ${k} ×${v}`).join("　") + "<br>（擺在分區模式的空地上）" : "祈願時有 10% 機率掉落裝飾，會自動擺到島上的空地"}</div><h2>📖 星嶼圖鑑</h2><div id="codex"></div>`;
-  liveFocus($("#live"));
+    </div></section><section data-k="fish"><h2>🐟 魚群</h2><div class="fb"><div class="row small" style="margin-bottom:8px"><img src="${IMG}item_food.png" style="width:32px"><span style="color:var(--gold)">星屑餌 ${d.food} 顆（每專注 30 分＋1）</span></div>
+    <div id="fishes"></div></div></section><section data-k="seed"><h2>🌱 種子背包</h2><div class="fb"><div id="seeds"></div></div></section><section data-k="decor"><h2>🎁 裝飾</h2><div class="fb"><div class="small">${(d.decor || []).length ? Object.entries((d.decor || []).reduce((a, x) => (a[x.name] = (a[x.name] || 0) + 1, a), {})).map(([k, v]) => `${DECOR_EMOJI[k]} ${k} ×${v}`).join("　") + "<br>（擺在分區模式的空地上）" : "祈願時有 10% 機率掉落裝飾，會自動擺到島上的空地"}</div></div></section><section data-k="codex"><h2>📖 星嶼圖鑑</h2><div class="fb"><div id="codex"></div></div></section></div>`;
+  liveFocus($("#live")); initFold("isle", $("#folds"));
   $("#fishes").innerHTML = d.fish.length ? d.fish.slice().reverse().map((f, i) => {
     const s = fishStage(f), n = fishNeed(f.rarity);
     return `<div class="card row"><img src="${IMG + SPR[f.species]}.png" style="width:52px;height:40px;object-fit:contain${f.shiny ? ";filter:hue-rotate(150deg)" : ""}">
