@@ -12,12 +12,22 @@
     { key: "card:energy", label: "⚡ 今日精力卡", sel: "#en-today, #en-analysis, #en-week" },
     { key: "card:progress", label: "📈 今天的推甄項目", sel: "#pg-today" },
     { key: "card:dayplan", label: "☀️ 今日任務規劃提示", sel: ".dp-banner" },
-    { key: "card:gamemode", label: "🎲 遊戲模式按鈕", sel: "#game-mode-toggle" }
+    { key: "card:gamemode", label: "🎲 遊戲模式按鈕", sel: "#game-mode-toggle" },
+    { key: "card:drawer", label: "🗂️ 今日小抽屜", sel: "#today-drawer" },
+    { key: "card:spirit", label: "🐾 靈獸", sel: "#sp-float" },
+    { key: "card:room", label: "🏠 小房間按鈕", sel: '[data-a="room"]' }
   ];
   const GROUP_NAME = { today: "🏠 今日", tasks: "📋 任務", focus: "⏱️ 專注", life: "🌿 生活", game: "🎮 遊戲" };
 
+  /* 📝 考試模式：一鍵收起非考試的東西，考完一鍵打開（off.exam_mode = 開著） */
+  const EXAM = ["vocab", "toeic", "trade", "stock", "rpg", "farm", "doom", "card:drawer", "card:spirit", "card:room"];
+  function setExam(v) {
+    if (v) { EXAM.forEach(k => { off[k] = true; }); off.exam_mode = true; }
+    else { EXAM.forEach(k => { delete off[k]; }); delete off.exam_mode; }
+    refresh(); save(); toast(v ? "📝 考試模式開啟：單字、多益、理財、冒險、星露島、末世、小抽屜、靈獸、小房間都先收起來" : "🎉 考試模式關閉，全部打開了");
+  }
   const isOff = k => k !== "today" && (off[k] === true || !!(window.Mini && window.Mini.blocks(k)));
-  window.Features = { isOff, open: () => openPanel() };
+  window.Features = { isOff, open: () => openPanel(), exam: () => !!off.exam_mode, setExam: v => setExam(v) };
 
   const style = document.createElement("style");
   document.head.appendChild(style);
@@ -67,6 +77,7 @@
     const row = (k, label, locked) => `<div class="feat-row"><span>${label}</span>${locked ? `<small style="opacity:.6">固定開啟</small>` : `<button type="button" class="feat-sw ${isOff(k) ? "" : "on"}" data-feat="${k}" aria-label="${label}"></button>`}</div>`;
     const bg = document.createElement("div"); bg.className = "feat-bg";
     bg.innerHTML = `<div class="feat-box"><div style="display:flex;justify-content:space-between;align-items:center"><h3>🧩 總功能列表</h3><button type="button" class="btn btn-small" data-feat-close>完成</button></div>
+      <div class="feat-row" style="border:0;background:rgba(124,92,255,.12);border-radius:10px;padding:10px"><span><b>📝 考試模式</b><br><small style="opacity:.75">收起單字、多益、理財、冒險、星露島、末世、小抽屜、靈獸、小房間</small></span><button type="button" class="feat-sw ${off.exam_mode ? "on" : ""}" data-exam aria-label="考試模式"></button></div>
       <p class="small-note" style="margin:0">關掉只是把它藏起來，資料都會保留，隨時可以再打開。手機和電腦會同步。</p>
       ${NG.GROUPS.map(g => `<div class="feat-g">${GROUP_NAME[g.key] || g.key}</div>${g.pages.map(p => row(p, NG.LABEL[p] || p, p === "today")).join("")}`).join("")}
       <div class="feat-g">🧱 首頁卡片與按鈕</div>${CARDS.map(c => row(c.key, c.label)).join("")}
@@ -75,6 +86,7 @@
     bg.addEventListener("click", e => {
       if (e.target === bg || e.target.closest("[data-feat-close]")) return bg.remove();
       const mx = e.target.closest("[data-mini-ex]"); if (mx) { const v = !mx.classList.contains("on"); mx.classList.toggle("on", v); window.Mini.setExtra(mx.dataset.miniEx, v); return; }
+      if (e.target.closest("[data-exam]")) { setExam(!off.exam_mode); return openPanel(); }
       const b = e.target.closest("[data-feat]"); if (!b) return;
       const k = b.dataset.feat; off[k] = !isOff(k); if (!off[k]) delete off[k];
       b.classList.toggle("on", !isOff(k)); refresh(); save();

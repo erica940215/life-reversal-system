@@ -10,14 +10,14 @@
   const today = () => (typeof getToday === "function" ? getToday() : new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10));
   const plain = t => String(t == null ? "" : t).replace(/`/g, "");
   const LS = "popQuiz";
-  const DEF = { on: true, every: 30, max: 30, from: 9, to: 24, onOpen: true, v: 2 };
-  let cfg = DEF; try { const o = JSON.parse(localStorage.getItem(LS) || "{}"); cfg = Object.assign({}, DEF, o.v === 2 ? o : { on: o.on !== false }); } catch (_) {}
+  const DEF = { on: true, every: 30, max: 60, from: 7, to: 24, onOpen: true, v: 3 };
+  let cfg = DEF; try { const o = JSON.parse(localStorage.getItem(LS) || "{}"); cfg = Object.assign({}, DEF, o.v >= 2 ? o : { on: o.on !== false }); if (cfg.v !== 3) cfg = Object.assign(cfg, { max: Math.max(cfg.max || 0, 60), from: 7, v: 3 }); } catch (_) {}
   const st = () => { try { return JSON.parse(localStorage.getItem(LS + "St") || "{}"); } catch (_) { return {}; } };
   const setSt = o => { try { localStorage.setItem(LS + "St", JSON.stringify(o)); } catch (_) {} };
   /* 設定存在帳號裡（user_settings.quiz_cfg），手機電腦同步；本機也存一份 */
   const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
     if (hasDb()) db.from("user_settings").upsert({ user_id: currentUser.id, quiz_cfg: cfg, updated_at: new Date().toISOString() }, { onConflict: "user_id" }).then(r => { if (r.error) console.warn("quiz_cfg", r.error.message); }); };
-  async function loadCfg() { const { data } = await db.from("user_settings").select("quiz_cfg").eq("user_id", currentUser.id).maybeSingle(); if (data && data.quiz_cfg && data.quiz_cfg.v === 2) { cfg = Object.assign({}, DEF, data.quiz_cfg); try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} if (document.getElementById("pq-card")) card(); } }
+  async function loadCfg() { const { data } = await db.from("user_settings").select("quiz_cfg").eq("user_id", currentUser.id).maybeSingle(); if (data && data.quiz_cfg && data.quiz_cfg.v >= 2) { cfg = Object.assign({}, DEF, data.quiz_cfg); if (cfg.v !== 3) { cfg = Object.assign(cfg, { max: Math.max(cfg.max || 0, 60), from: 7, v: 3 }); saveCfg(); } try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} if (document.getElementById("pq-card")) card(); } }
 
   /* ---------- 題目來源 ---------- */
   /* ---------- 弱點與考前衝刺 ---------- */
@@ -120,14 +120,12 @@
   const dailyGoal = () => { const t = today(); return t <= "2026-12-20" ? 100 : t <= "2026-12-31" ? 60 : 40; };
   async function syncDaily() {
     const t = today(); if (DG.day === t && Date.now() - DG.at < 5 * 60e3) return;
-    /* 一個數字：抽考答的題＋🧠 複習做的卡，合起來算今天的題數 */
-    try { const [a, b] = await Promise.all([db.from("quiz_log").select("id", { count: "exact", head: true }).gte("created_at", t + "T06:00:00+08:00"),
-        db.from("kb_log").select("id", { count: "exact", head: true }).eq("day", t)]);
-      if (a.count != null) { DG.n = a.count + (b.count || 0); DG.day = t; DG.at = Date.now(); } } catch (_) {}
+    /* 一個數字：抽考＋🧠 複習，考試期間只算計概／MIS（多益、單字不算） */
+    try { const { data, error } = await db.rpc("quiz_daily_count", { p_day: t }); if (!error && data != null) { DG.n = data; DG.day = t; DG.at = Date.now(); } } catch (_) {}
   }
   function dailyHtml() {
     const g = dailyGoal(), n = DG.day === today() ? DG.n : 0, left = Math.max(0, g - n);
-    return `<div class="pq-daily"><span>${left ? `📊 今天 ${n}／${g} 題（抽考＋複習）・還差 <b>${left}</b> 題` : `🎉 今天目標達成 ${n}／${g} 題`}</span><i><em style="width:${Math.min(100, n / g * 100)}%"></em></i></div>`;
+    return `<div class="pq-daily"><span>${left ? `📊 今天 ${n}／${g} 題（計概＋MIS）・還差 <b>${left}</b> 題` : `🎉 今天目標達成 ${n}／${g} 題`}</span><i><em style="width:${Math.min(100, n / g * 100)}%"></em></i></div>`;
   }
   function paintDaily() { document.querySelectorAll(".pq-daily").forEach(el => { el.outerHTML = dailyHtml(); }); }
   function open(x, manual, how) {
@@ -154,7 +152,7 @@
         if (x.kind === "kb") { if (window.KB && window.KB.schedule) { window.KB.schedule(x.c, g, "pop"); next = x.c.due; } }
         else { const { data } = await db.rpc("learn_review", { p_id: x.n.id, p_grade: g }); if (data && data.next_days) next = `${data.next_days} 天後`; if (window.LearnBox) window.LearnBox.load(); }
       } catch (_) {}
-      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: how === "weak" ? "weak" : manual ? "manual" : how, tag: x.kind === "kb" && x.c.data && x.c.data.lang ? x.c.data.lang : null }); if (DG.day === today()) DG.n++; else { DG.at = 0; await syncDaily(); } paintDaily(); } catch (_) {}
+      try { await db.from("quiz_log").insert({ kind: x.kind === "kb" ? "kb" : "learn", item_id: x.kind === "kb" ? x.c.id : x.n.id, subject: x.kind === "kb" ? null : x.n.subject, question: String(Q.full || Q.q).slice(0, 300), grade: g, how: how === "weak" ? "weak" : manual ? "manual" : how, tag: x.kind === "kb" && x.c.data && x.c.data.lang ? x.c.data.lang : null }); DG.at = 0; await syncDaily(); paintDaily(); } catch (_) {}
       const s = st(); s.n = (s.day === today() ? s.n || 0 : 0) + 1; s.day = today(); setSt(s); refreshCard();
       toast((g >= 2 ? "😊 記得！" : g === 1 ? "🤔 再熟一點就好" : "😵 沒關係，很快會再考") + (next ? `　下次：${String(next).length === 10 ? Number(next.slice(5, 7)) + "/" + Number(next.slice(8)) : next}` : ""));
     }
@@ -250,7 +248,7 @@
       <p class="tr-note" style="margin:6px 0">這裡導入的題卡和「📚 今天學到什麼」寫的內容會合在一起，隔一段時間跳出一題考你。先考到期的，沒有到期的就隨機抽。專注中不會打擾。</p>
       <div class="pq-row"><label><input type="checkbox" data-pqc="on" ${cfg.on ? "checked" : ""}> 自動跳出</label>
         <label>每 <select data-pqc="every">${[15, 30, 60, 90, 120].map(v => `<option value="${v}" ${cfg.every === v ? "selected" : ""}>${v >= 60 ? v / 60 + " 小時" : v + " 分鐘"}</option>`).join("")}</select> 一題</label>
-        <label>一天最多 <select data-pqc="max">${[10, 20, 30, 50, 80].map(v => `<option value="${v}" ${cfg.max === v ? "selected" : ""}>${v}</option>`).join("")}</select> 題</label>
+        <label>一天最多 <select data-pqc="max">${[10, 20, 30, 50, 60, 80, 100].map(v => `<option value="${v}" ${cfg.max === v ? "selected" : ""}>${v}</option>`).join("")}</select> 題</label>
         <label><input type="checkbox" data-pqc="onOpen" ${cfg.onOpen ? "checked" : ""}> 每次打開網站連考 3～5 題</label>
         <label><select data-pqc="from">${[6, 7, 8, 9, 10, 12, 14].map(v => `<option value="${v}" ${cfg.from === v ? "selected" : ""}>${v}:00</option>`).join("")}</select> ～ <select data-pqc="to">${[20, 22, 23, 24, 26].map(v => `<option value="${v}" ${cfg.to === v ? "selected" : ""}>${v > 24 ? "凌晨 " + (v - 24) + ":00" : v + ":00"}</option>`).join("")}</select></label></div>
       <div id="pq-stats" class="tr-note" style="margin:6px 0 0">${STATS || "紀錄載入中…"}</div>
@@ -298,5 +296,5 @@
     if (!list.length) return toast(subject ? `🔥 ${subject} 目前沒有弱點題` : "🔥 目前沒有弱點題（同一題錯 3 次以上才算）");
     WEAKQ = list.slice(0, 20); CHAIN_N = WEAKQ.length; CHAIN = CHAIN_N - 1; now(true, "weak");
   }
-  window.PopQuiz = { dailyHtml: () => dailyHtml(), bump: () => { if (DG.day === today()) DG.n++; paintDaily(); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
+  window.PopQuiz = { dailyHtml: () => dailyHtml(), bump: () => { DG.at = 0; syncDaily().then(paintDaily); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
 })();

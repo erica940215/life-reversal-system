@@ -1,7 +1,7 @@
 /* ⚔️ 斗羅・相處感（斗羅模式開著才有）
    ① 早上可以回話：狀態不錯／有點累／不太想讀 → 不同回應；順便記成今天的精力（今天還沒評估才記）
    ② 專注時唐三也在修煉：頭像顯示同步計時，每 25 分鐘輕輕說一句
-   ③ 七怪依你的狀況來找你（一天最多 2 次）：沒解鎖的夥伴由唐三代為提起，不劇透
+   ③ 七怪依你的狀況來找你（一天最多 2 次；考試模式 1 次、只在休息時）：沒解鎖的夥伴由唐三代為提起，不劇透
    ④ 記得你：引用昨天的反省／學到什麼；大師追問改善清單
    ⑤ 晚上營火（一鍵收尾最後一步）＋每週日「大師的信」
    只讀現有資料；寫入只有：今天的精力（沒評估過才寫）、改善項目標成「已改善」（你按了才寫） */
@@ -98,7 +98,10 @@
   function visit() {
     const c = X(); if (!on() || !c) return;
     const t = today(), key = "visit" + t, done = (ls(key) || "").split(",").filter(Boolean);
-    if (done.length >= 2) return;
+    /* 考試模式：一天 1 次，而且只在休息時（沒在專注、沒在修煉室）出現 */
+    const exam = !!(window.Features && window.Features.exam && window.Features.exam());
+    if (done.length >= (exam ? 1 : 2)) return;
+    if (exam) { let tm = null; try { tm = focusTimer; } catch (_) {} if (tm || document.getElementById("dlc-room")) return; }
     const s = c.d.stats, h = new Date().getHours(), m = new Date().getMinutes(), R = c.real || {};
     const has = k => { const x = c.SEVEN.find(z => z.k === k); return x && x.need(s); };
     const cand = [];

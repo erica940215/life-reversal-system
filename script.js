@@ -7471,7 +7471,7 @@ async function syncMorningReward() {
 */
 /*
   專注星屑與星願券：
-  每滿 30 分鐘 +1 星屑，每滿 1 小時 +1 張普通星願券（資料庫只發今天，且每個里程碑只發一次）
+  每滿 20 分鐘 +1 星屑，每滿 1 小時 +1 張普通星願券（今天和前兩天都多退少補，每個里程碑只發一次）
 */
 
 async function claimFocusRewards(sessionDate) {
