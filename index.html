@@ -7281,16 +7281,22 @@
      你的 JS
 ================================================== -->
 
-<script src="script.js?v=20261217d"></script>
+<script>
+    /* 📝 考試模式開著時，收起來的功能（星露島、末世、模擬交易、股票、冒險、單字、多益、小房間、靈獸）先不載入，網站開得比較快；關掉考試模式會重新整理載回來 */
+    window.__examLite = (function () { try { return !!(JSON.parse(localStorage.getItem("featuresOff") || "{}") || {}).exam_mode; } catch (_) { return false; } })();
+    window.__lazySkipped = [];
+    function LZ(src) { if (window.__examLite) { window.__lazySkipped.push(src); return; } document.write('<script src="' + src + '"><\/script>'); }
+  </script>
+  <script src="script.js?v=20261217d"></script>
 <script src="focuspast.js?v=20261217a"></script>
 <script src="ai.js"></script>
 <script src="datacenter.js?v=20261105u"></script>
 <script src="game.js?v=20261217a"></script>
 <script src="accum.js?v=20261019b"></script>
-<script src="farm-data.js?v=20261030a"></script>
-<script src="farm-fish.js?v=20261101b"></script>
-<script src="farm-plus.js?v=20261105d"></script>
-<script src="farm.js?v=20261105e"></script>
+<script>LZ("farm-data.js?v=20261030a")</script>
+<script>LZ("farm-fish.js?v=20261101b")</script>
+<script>LZ("farm-plus.js?v=20261105d")</script>
+<script>LZ("farm.js?v=20261105e")</script>
 <script src="fold.js?v=20261125a"></script>
 <script src="subfold.js?v=20261108a"></script>
 <script src="drawer.js?v=20261113a"></script>
@@ -7300,7 +7306,7 @@
 <script src="overview.js?v=20261124a"></script>
 <script src="widget.js?v=20261030c"></script>
 <script src="goals.js?v=20261030a"></script>
-<script src="rpg.js?v=20261108c"></script>
+<script>LZ("rpg.js?v=20261108c")</script>
 <script src="fun.js?v=20261108d"></script>
 <script src="team.js?v=20261023d"></script>
 <script src="events.js?v=20261105e"></script>
@@ -7310,7 +7316,7 @@
 <script src="tree.js?v=20261105c"></script>
 <script src="insight.js?v=20261105c"></script>
 <script src="dayevent.js?v=20261105b"></script>
-<script src="room.js?v=20261105z"></script>
+<script>LZ("room.js?v=20261105z")</script>
 <script src="village.js?v=20261217b"></script>
 <script src="blackhole.js?v=20261127c"></script>
 <script src="challenge.js?v=20261105a"></script>
@@ -7318,37 +7324,37 @@
 <script src="twin.js?v=20261106a"></script>
 <script src="gachaplus.js?v=20261108a"></script>
 <script src="reflectbox.js?v=20261217b"></script>
-<script src="toeic.js?v=20261108b"></script>
+<script>LZ("toeic.js?v=20261108b")</script>
 <script src="learn.js?v=20261217a"></script>
 <script src="vskin.js?v=20261108a"></script>
-<script src="rpgplus.js?v=20261108b"></script>
+<script>LZ("rpgplus.js?v=20261108b")</script>
 <script src="improve.js?v=20261113b"></script>
 <script src="dayplan.js?v=20261217b"></script>
 <script src="energy.js?v=20261217a"></script>
-<script src="spirit.js?v=20261113a"></script>
+<script>LZ("spirit.js?v=20261113a")</script>
 <script src="growth.js?v=20261023c"></script>
 <script src="study.js?v=20261030a"></script>
-<script src="vocab.js?v=20261108d"></script>
+<script>LZ("vocab.js?v=20261108d")</script>
 <script src="projects.js?v=20261108b"></script>
-<script src="doom.js?v=20261105e"></script>
-<script src="trade.js?v=20261112c"></script>
-<script src="stock.js?v=20261112b"></script>
+<script>LZ("doom.js?v=20261105e")</script>
+<script>LZ("trade.js?v=20261112c")</script>
+<script>LZ("stock.js?v=20261112b")</script>
 <script src="newbie.js?v=20261112a"></script>
-<script src="toeic-bank.js?v=20261112a"></script>
-<script src="toeicsys.js?v=20261113c"></script>
-<script src="toeictest.js?v=20261113c"></script>
-<script src="toeic-words.js?v=20261113b"></script>
+<script>LZ("toeic-bank.js?v=20261112a")</script>
+<script>LZ("toeicsys.js?v=20261113c")</script>
+<script>LZ("toeictest.js?v=20261113c")</script>
+<script>LZ("toeic-words.js?v=20261113b")</script>
 <script src="toeiccommute.js?v=20261113c"></script>
 <script src="kb-format.js?v=20261209e"></script>
 <script src="kb.js?v=20261217b"></script>
-<script src="popquiz.js?v=20261217d"></script>
+<script src="popquiz.js?v=20261218a"></script>
 <script src="terms.js?v=20261201c"></script>
 <script src="dash.js?v=20261117b"></script>
 <script src="wrong.js?v=20261117a"></script>
 <script src="progress.js?v=20261201c"></script>
-<script src="wrapup.js?v=20261217b"></script>
+<script src="wrapup.js?v=20261218a"></script>
 <script src="nav.js?v=20261217b"></script>
-<script src="features.js?v=20261217d"></script>
+<script src="features.js?v=20261218a"></script>
 <script src="douluo.js?v=20261217a"></script>
 <script src="douluo-life.js?v=20261217d"></script>
 <script src="douluo-bond.js?v=20261201c"></script>

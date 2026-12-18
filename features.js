@@ -24,7 +24,8 @@
   function setExam(v) {
     if (v) { EXAM.forEach(k => { off[k] = true; }); off.exam_mode = true; }
     else { EXAM.forEach(k => { delete off[k]; }); delete off.exam_mode; }
-    refresh(); save(); toast(v ? "📝 考試模式開啟：單字、多益、理財、冒險、星露島、末世、小抽屜、靈獸、小房間都先收起來" : "🎉 考試模式關閉，全部打開了");
+    refresh(); save(); if (!v && (window.__lazySkipped || []).length) { toast("🎉 考試模式關閉，重新載入收起來的功能…"); return setTimeout(() => location.reload(), 900); }
+    toast(v ? "📝 考試模式開啟：單字、多益、理財、冒險、星露島、末世、小抽屜、靈獸、小房間都先收起來" : "🎉 考試模式關閉，全部打開了");
   }
   const isOff = k => k !== "today" && (off[k] === true || !!(window.Mini && window.Mini.blocks(k)));
   window.Features = { isOff, open: () => openPanel(), exam: () => !!off.exam_mode, setExam: v => setExam(v) };
@@ -63,6 +64,8 @@
     if (error || !data) return;
     off = {}; Object.entries(data.features || {}).forEach(([k, v]) => { if (v === false) off[k] = true; });
     refresh();
+    /* 別台裝置關掉了考試模式：這台少載的功能要補回來 */
+    if (!off.exam_mode && (window.__lazySkipped || []).length) location.reload();
   }
   async function save() {
     if (!hasDb()) return;
@@ -77,7 +80,7 @@
     const row = (k, label, locked) => `<div class="feat-row"><span>${label}</span>${locked ? `<small style="opacity:.6">固定開啟</small>` : `<button type="button" class="feat-sw ${isOff(k) ? "" : "on"}" data-feat="${k}" aria-label="${label}"></button>`}</div>`;
     const bg = document.createElement("div"); bg.className = "feat-bg";
     bg.innerHTML = `<div class="feat-box"><div style="display:flex;justify-content:space-between;align-items:center"><h3>🧩 總功能列表</h3><button type="button" class="btn btn-small" data-feat-close>完成</button></div>
-      <div class="feat-row" style="border:0;background:rgba(124,92,255,.12);border-radius:10px;padding:10px"><span><b>📝 考試模式</b><br><small style="opacity:.75">收起單字、多益、理財、冒險、星露島、末世、小抽屜、靈獸、小房間</small></span><button type="button" class="feat-sw ${off.exam_mode ? "on" : ""}" data-exam aria-label="考試模式"></button></div>
+      <div class="feat-row" style="border:0;background:rgba(124,92,255,.12);border-radius:10px;padding:10px"><span><b>📝 考試模式</b><br><small style="opacity:.75">收起單字、多益、理財、冒險、星露島、末世、小抽屜、靈獸、小房間；這些功能也先不載入，網站開比較快</small></span><button type="button" class="feat-sw ${off.exam_mode ? "on" : ""}" data-exam aria-label="考試模式"></button></div>
       <p class="small-note" style="margin:0">關掉只是把它藏起來，資料都會保留，隨時可以再打開。手機和電腦會同步。</p>
       ${NG.GROUPS.map(g => `<div class="feat-g">${GROUP_NAME[g.key] || g.key}</div>${g.pages.map(p => row(p, NG.LABEL[p] || p, p === "today")).join("")}`).join("")}
       <div class="feat-g">🧱 首頁卡片與按鈕</div>${CARDS.map(c => row(c.key, c.label)).join("")}

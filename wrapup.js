@@ -23,6 +23,8 @@
     S.tasks = (tk.data || []).filter(t => !t.completed && !t.skipped);
     S.doneN = (tk.data || []).filter(t => t.completed).length;
     S.refl = rf.data || {};
+    /* 題數沒達標就提醒（計概＋MIS） */
+    try { if (window.PopQuiz && window.PopQuiz.status) S.q = await window.PopQuiz.status(); } catch (_) {}
     try { S.items = window.StudyProgress ? (await window.StudyProgress.todayItems()).map(i => ({ ...i })) : []; } catch (_) { S.items = []; }
 
     const m = document.createElement("div"); m.className = "vg-modal wu-modal";
@@ -52,7 +54,8 @@
     }
     function draw() {
       const last = S.step === STEPS.length - 1;
-      m.innerHTML = `<div class="vg-card"><div class="vg-title">🌙 一鍵收尾</div>${dots()}<div class="wu-body">${body()}</div>
+      m.innerHTML = `<div class="vg-card"><div class="vg-title">🌙 一鍵收尾</div>${dots()}${S.q && S.q.n < S.q.g ? `<div class="wu-qwarn">📊 今天計概＋MIS 做了 <b>${S.q.n}／${S.q.g}</b> 題，還差 <b>${S.q.g - S.q.n}</b> 題
+          <div style="display:flex;gap:6px;margin-top:6px">${[10, 20].filter(k => k <= S.q.g - S.q.n + 9).map(k => `<button type="button" class="btn btn-small btn-primary" data-wuq="${k}">現在補 ${k} 題</button>`).join("")}<button type="button" class="btn btn-small" data-wuq="0">今天先這樣</button></div></div>` : ""}<div class="wu-body">${body()}</div>
         <div class="wu-nav"><button type="button" class="btn" data-wu="${S.step ? "back" : "close"}">${S.step ? "← 上一步" : "先不收尾"}</button>
         <button type="button" class="btn ${last ? "" : "btn-primary"}" data-wu="${last ? "finish" : "next"}">${last ? "完成收尾" : "下一步 →"}</button></div></div>`;
     }
@@ -76,6 +79,8 @@
     });
     m.addEventListener("click", async e => {
       if (e.target === m) return;
+      const qq = e.target.closest("[data-wuq]"); if (qq) { const k = Number(qq.dataset.wuq); if (!k) { S.q = null; return draw(); }
+        m.remove(); await finish(); if (window.PopQuiz && window.PopQuiz.chain) window.PopQuiz.chain(k); return; }
       const rt = e.target.closest("[data-wurate]"); if (rt) { S.rate = S.rate === rt.dataset.wurate ? null : rt.dataset.wurate; return draw(); }
       const b = e.target.closest("[data-wu]"); if (!b || S.busy) return; const a = b.dataset.wu;
       if (a === "close") { m.remove(); return finish(); }
@@ -106,6 +111,7 @@
   const st = document.createElement("style");
   st.textContent = `
     .wu-open { width: 100%; margin: 4px 0 8px; }
+    .wu-qwarn { background: rgba(255,170,60,.14); border: 1px solid rgba(255,170,60,.45); border-radius: 10px; padding: 8px 10px; margin: 6px 0 10px; font-size: 13.5px; }
     #wrapup-card > p, #wrapup-card > div:has(> .wrapup-btn), #wrapup-card #reflect-box { display: none !important; }
     .wu-dots { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 10px; } .wu-dots span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(127,127,127,.15); opacity: .7; }
     .wu-dots span.on { background: #7c5cff; color: #fff; opacity: 1; } .wu-dots span.ok { background: rgba(63,185,80,.25); opacity: 1; }

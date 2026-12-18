@@ -296,5 +296,5 @@
     if (!list.length) return toast(subject ? `🔥 ${subject} 目前沒有弱點題` : "🔥 目前沒有弱點題（同一題錯 3 次以上才算）");
     WEAKQ = list.slice(0, 20); CHAIN_N = WEAKQ.length; CHAIN = CHAIN_N - 1; now(true, "weak");
   }
-  window.PopQuiz = { dailyHtml: () => dailyHtml(), bump: () => { DG.at = 0; syncDaily().then(paintDaily); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
+  window.PopQuiz = { status: async () => { DG.at = 0; await syncDaily(); return { n: DG.day === today() ? DG.n : 0, g: dailyGoal() }; }, dailyHtml: () => dailyHtml(), bump: () => { DG.at = 0; syncDaily().then(paintDaily); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
 })();
