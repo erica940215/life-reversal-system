@@ -48,7 +48,8 @@
 
   /* ---------- 考試排程：回推每天要學多少 ---------- */
   function planCalc(p) {
-    const t = todayStr(), ids = (p.source_ids || []).filter(id => D.src.some(s => s.id === id)), ps = D.pts.filter(x => ids.includes(x.source_id));
+    /* 沒選資料（例如四間學校的考前倒數）＝自動包含所有計概／MIS 資料，之後新導入的也算 */
+    const t = todayStr(), raw = (p.source_ids && p.source_ids.length) ? p.source_ids : D.src.filter(s => /計概|計算機|MIS|管理資訊|資管|資訊管理/i.test(s.subject)).map(s => s.id), ids = raw.filter(id => D.src.some(s => s.id === id)), ps = D.pts.filter(x => ids.includes(x.source_id));
     const left = ps.filter(x => !x.learned_at), days = diff(t, p.exam_date), todayN = ps.filter(x => x.learned_at && appDay(x.learned_at) === t).length;
     const studyDays = days > 3 ? days - 2 : Math.max(1, days); /* 最後 2 天留給總複習 */
     const perDay = Math.ceil((left.length + todayN) / studyDays), next = ids.find(id => D.pts.some(x => x.source_id === id && !x.learned_at && x.cards_ready));
@@ -198,5 +199,5 @@
     if (name === "dash" || name === "kb") setTimeout(() => { ensurePage(); load(); }, name === "kb" ? 400 : 0); return r; }; }
   (function boot(n) { if (!hasDb()) { if (n < 60) setTimeout(() => boot(n + 1), 1000); return; } ensurePage(); load(); })(0);
   window.Dash = { load };
-  window.KBPlan = { html: () => `<div id="dash-kbplan">${planInner(true)}</div>` };
+  window.KBPlan = { D, planCalc, reload: () => load(), html: () => `<div id="dash-kbplan">${planInner(true)}</div>` };
 })();

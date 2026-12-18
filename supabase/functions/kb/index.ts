@@ -102,6 +102,19 @@ async function grade(b: any) {
   const sys = `你是親切但嚴格的老師，用繁體中文批改學生的簡答。依照得分重點給 0～100 分，feedback 2～3 句：先說他答對了什麼，再具體說漏了或錯了什麼。`;
   return await gemini(sys, [{ text: JSON.stringify({ 題目: b.q, 得分重點: b.points, 參考答案: b.model, 學生答案: String(b.answer || "").slice(0, 2000) }) }], OBJ({ score: INT, feedback: STR }, ["score", "feedback"]), 0.2);
 }
+/* ---------- 🗣️ 講給唐三聽（費曼練習）---------- */
+async function feynman(b: any) {
+  const sys = `你是「唐三」，陪對方準備台灣資管所碩士考試（計算機概論、MIS）的夥伴，溫和但認真。對方剛用自己的話解釋了一個觀念。請用繁體中文批改：
+- score：0～100，看觀念是否正確、是否講到底層原理（為什麼），而不是只背定義。
+- good：1 句，他講對的地方。
+- wrong：講錯的觀念（陣列，每項 1 句，沒有就空陣列）。
+- missing：漏掉、考試會考的重點（陣列，最多 3 項，每項 1 句）。
+- why：1～2 句，補上底層邏輯（為什麼會這樣）。
+- write：一段 2～3 句、考場手寫題可以直接寫的標準說法，專有名詞附英文。
+語氣像唐三在旁邊說話，用「你」稱呼對方。`;
+  return await gemini(sys, [{ text: JSON.stringify({ 觀念: b.title, 重點: b.summary, 關鍵詞: b.terms, 原始內容: String(b.excerpt || "").slice(0, 1500), 他的解釋: String(b.answer || "").slice(0, 2000) }) }],
+    OBJ({ score: INT, good: STR, wrong: ARR(STR), missing: ARR(STR), why: STR, write: STR }, ["score", "good", "wrong", "missing", "why", "write"]), 0.3);
+}
 /* ---------- ④ 換個方式再講一次 ---------- */
 async function explain(b: any) {
   const sys = `你是很會教書的家教，學生是台灣大學生，聽不懂時需要「換一個比喻」。用繁體中文、口語，180 字內：先給一個新的生活比喻（和原本的不同），再用 2～3 句把觀念講清楚，最後給一個「一句話記憶法」。不要用 markdown 標題。`;
@@ -138,6 +151,7 @@ Deno.serve(async (req) => {
     if (b.action === "cards") return j(await cards(b));
     if (b.action === "grade") return j(await grade(b));
     if (b.action === "explain") return j(await explain(b));
+    if (b.action === "feynman") return j(await feynman(b));
     if (b.action === "master") return j(await master(b));
     return j({ error: "unknown action" }, 400);
   } catch (e) { return j({ error: String((e as Error).message || e), quota: e instanceof AI.QuotaError }, 500); }

@@ -93,7 +93,7 @@
     const due = dueCards().length, nw = Math.min(newLeft(), newCards(null, 99).length), subs = ["全部", ...new Set(K.sources.map(s => s.subject))];
     const list = K.sources.filter(s => K.subj === "全部" || s.subject === K.subj);
     const weak = K.points.filter(p => p.learned_at && cardsOfPt(p.id).some(c => c.reps)).map(p => [p, ptM(p)]).sort((a, b) => a[1] - b[1]).slice(0, 5);
-    return `<section class="card kb-hero"><div class="kb-top"><div><h2 style="margin:0">🧠 複習</h2><p class="tr-note">導入講義、筆記、照片，我幫你拆成由簡單到難的知識點，做成各種題目，照遺忘曲線排複習。</p></div></div>
+    return `${window.ReviewPlan ? window.ReviewPlan.html() : ""}<section class="card kb-hero"><div class="kb-top"><div><h2 style="margin:0">🧠 複習</h2><p class="tr-note">導入講義、筆記、照片，我幫你拆成由簡單到難的知識點，做成各種題目，照遺忘曲線排複習。</p></div></div>
         <div class="tc-score"><div><small>今天到期</small><b>${due}</b><small>張卡</small></div><div><small>可學新卡</small><b>${nw}</b><small>每天上限 ${NEW_PER_DAY}</small></div></div>${window.PopQuiz && window.PopQuiz.dailyHtml ? window.PopQuiz.dailyHtml() : ""}
         <div class="kb-quick"><b>📥 讀完一章就導入（兩步）</b><ol><li>按「複製提示詞」→ 貼到 ChatGPT／Claude／Gemini，連同講義（文字、PDF、照片）一起送出</li><li>把 AI 的回覆整段複製 → 按「貼上導入」</li></ol>
           <div class="tr-row"><button type="button" class="btn btn-primary" data-kb="cpprompt" style="flex:1">📋 複製提示詞</button><button type="button" class="btn btn-primary" data-kb="import" style="flex:1">＋ 貼上導入</button></div></div>
@@ -615,10 +615,10 @@
   }
 
   /* 今日複習：到期卡＋新卡（由簡單到難） */
-  function review(sid) {
+  function review(sid, then) {
     const due = dueCards(sid).slice(0, 60), nw = newCards(sid, newLeft());
     const list = due.map(c => ({ card: c, mode: "review" })).concat(nw.map(c => ({ card: c, mode: "new" })));
-    runCards(list, { title: sid ? `🔁 ${srcById(sid).title}` : "🔁 今日複習" });
+    runCards(list, { title: sid ? `🔁 ${srcById(sid).title}` : "🔁 今日複習", onEnd: then ? (() => setTimeout(then, 400)) : undefined });
   }
   /* 學一個單元：3 個知識點，各自「比喻 → 重點 → 關鍵詞」，最後小測驗（每個知識點最多 2 張 L1～L2 卡） */
   function learn(sid) {
@@ -785,5 +785,5 @@
   function boot() { try { ensurePage(); } catch (e) { console.warn(e); } }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   (function wait2(n) { if (!hasDb()) { if (n < 60) setTimeout(() => wait2(n + 1), 1000); return; } load(); })(0);
-  window.KB = { copyPrompt: () => copy(window.KBFormat.PROMPT, "📋 提示詞複製好了：貼到 AI 聊天，再附上講義"), importFor: (subject, title) => { if (typeof showPage === "function") showPage("kb"); setTimeout(() => importModal({ subject, title }), 300); }, load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
+  window.KB = { K, dueN: () => dueCards().length, newN: () => Math.min(newLeft(), newCards(null, 99).length), render: () => { if (!K.view) render(); }, copyPrompt: () => copy(window.KBFormat.PROMPT, "📋 提示詞複製好了：貼到 AI 聊天，再附上講義"), importFor: (subject, title) => { if (typeof showPage === "function") showPage("kb"); setTimeout(() => importModal({ subject, title }), 300); }, load, review, learn, schedule: (c, g, mode) => schedule(c, g, mode || "pop"), drill: (ids, title) => runCards(ids.map(id => K.cards.find(c => c.id === id)).filter(c => c && !c.suspended).map(c => ({ card: c, mode: "review" })), { title }) };
 })();
