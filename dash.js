@@ -31,6 +31,7 @@
       db.from("vocab_words").select("id", { count: "exact", head: true }).lte("due", t),
       db.from("kb_plans").select("id, name, exam_date, source_ids").order("exam_date"),
       db.from("feature_usage").select("day, key, label, n").gte("day", addDays(t, -29)).limit(5000)]);
+    try { const { data } = await db.rpc("kb_weak_report", { p_days: 7 }); D.weak = data || null; } catch (_) { D.weak = null; }
     if (plans.error && /kb_plans/.test(plans.error.message)) { D.err = "資料庫還沒設定：到 Supabase 執行 sql/2026-11-17_儀表板_考試排程_使用率.sql"; D.loaded = true; return render(); }
     Object.assign(D, { src: src.data || [], pts: pts.data || [], cards: (cards.data || []).filter(c => !c.suspended), fs: fs.data || [], vocabN: vt.count || 0, vocabDue: vd.count || 0, plans: plans.data || [], use: use.data || [], loaded: true, err: null });
     render(); refreshKb();
@@ -101,6 +102,21 @@
     if (typeof PAGES !== "undefined" && Array.isArray(PAGES) && !PAGES.includes("dash")) PAGES.push("dash");
     return page;
   }
+  /* 🎯 本週弱點：最近 7 天抽考＋複習，錯誤率最高的 3 章（答錯算 1、模糊算 0.5） */
+  function weakHtml() {
+    const W = D.weak; if (!W) return "";
+    if (!W.weak || !W.weak.length) return `<section class="card"><h2>🎯 本週弱點</h2><p class="tr-note">${W.total ? `最近 7 天做了 ${W.total} 題，每章至少做 3 題才會算進來。` : "最近 7 天還沒有作答紀錄。"}</p></section>`;
+    const rate = w => Math.round((w.wrong + w.shaky * 0.5) / w.n * 100);
+    const txt = "請針對以下我最弱的章節，多出題幫我加強：\n" + W.weak.map((w, i) => `${i + 1}. ${w.sec}${w.points && w.points.length ? `（特別是：${w.points.join("、")}）` : ""}`).join("\n");
+    return `<section class="card"><h2>🎯 本週弱點 <small class="nb-prog">最近 7 天・${W.total} 題・錯 ${W.wrong}</small></h2>
+      ${W.weak.map((w, i) => `<div style="padding:8px 0;border-top:1px solid rgba(127,127,127,.15)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i + 1}. ${esc(w.sec)}</b><span style="color:#ff7a59;font-weight:600;white-space:nowrap">錯誤率 ${rate(w)}%</span></div>
+        <small class="tr-note">${esc(w.subject || "")}・做 ${w.n} 題・錯 ${w.wrong}${w.shaky ? `・模糊 ${w.shaky}` : ""}</small>
+        ${w.points && w.points.length ? `<div class="tr-note" style="margin-top:2px">常錯：${w.points.map(esc).join("、")}</div>` : ""}</div>`).join("")}
+      <p class="tr-note" style="margin-top:8px">下次丟資料給 AI 出題時，先補這幾章。</p>
+      <button type="button" class="btn btn-small" data-ds-weak="${esc(txt)}">📋 複製弱點清單（貼給 AI 出題用）</button></section>`;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ds-weak]"); if (!b) return;
+    const t = b.dataset.dsWeak; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { if (typeof showToast === "function") showToast("📋 已複製弱點清單"); }).catch(() => prompt("複製這段：", t)); });
   function render() {
     const page = ensurePage(); if (!page) return; const root = page.querySelector("#ds-root");
     if (D.err) { root.innerHTML = `<section class="card"><h2>📊 學習儀表板</h2><p class="tr-note">${esc(D.err)}</p></section>`; return; }
@@ -119,7 +135,7 @@
         <div class="ds-kpi"><div><small>多益預估</small><b>${score || "—"}</b><small>${target ? `目標 ${target}${score ? `・差 ${Math.max(0, target - score)}` : ""}` : score ? "分" : "做滿 10 題後出現"}</small></div>
           <div><small>本週專注</small><b>${(wm / 60).toFixed(1)}</b><small>小時${lm ? `・上週 ${(lm / 60).toFixed(1)}` : ""}</small></div>
           <div><small>今天待複習</small><b>${kbDue + D.vocabDue}</b><small>題卡 ${kbDue}・單字 ${D.vocabDue}</small></div>
-          <div><small>知識點</small><b>${D.pts.filter(p => p.learned_at).length}</b><small>學過／共 ${D.pts.length}</small></div></div></section>
+          <div><small>知識點</small><b>${D.pts.filter(p => p.learned_at).length}</b><small>學過／共 ${D.pts.length}</small></div></div></section>${weakHtml()}
       <section class="card"><h2>⏱️ 本週專注</h2>
         <div class="ds-days">${days.map((d, i) => `<div class="${d === t ? "t" : ""}"><span>${dm[i] ? Math.round(dm[i]) : ""}</span><i style="height:${dm[i] / mx * 100}%"></i><small>${"一二三四五六日"[i]}</small></div>`).join("")}</div>
         ${Object.keys(subj).length ? `<div class="ds-subj">${Object.entries(subj).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<div><span>${esc(k)}</span><div class="ds-bar"><i style="width:${v / wm * 100}%"></i></div><em>${hm(v)}</em></div>`).join("")}</div>` : `<p class="tr-note">這週還沒有專注紀錄。</p>`}</section>
