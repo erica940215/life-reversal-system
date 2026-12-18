@@ -128,6 +128,7 @@ const CODEX = [
   ["裝飾", Object.keys(DECOR_EMOJI).slice(0, 8).map(n => [n, "祈願 10% 掉落"])],
   ["擴建", [["霜晶雪松", "雪原專屬樹"], ["極地冰魚", "雪原專屬魚"], ["浮空花樹", "浮空花園專屬樹"], ["雲朵鯉", "浮空花園專屬魚"], ["燈塔珊瑚樹", "星海港口專屬樹"], ["星港海馬", "星海港口專屬魚"]]],
   ["訪客", [["商人燈車", "流浪商人的委託"], ["旅人帳篷", "星之旅人的委託"], ["占星塔", "占星師的委託"], ["精靈蘑菇屋", "迷路小精靈的委託"]]],
+  ["祈願限定", [["星砂鞦韆椅", "祈願 6%"], ["月亮吊床", "祈願 6%"], ["流星噴泉", "祈願 6%"], ["水晶風鈴塔", "祈願 6%"], ["星座地毯", "祈願 6%"], ["銀河鐘樓", "祈願 6%"], ["許願紙燈籠", "祈願 6%"], ["星光鋼琴", "祈願 6%"]]],
   ["Boss 戰利品", [["冰龍王座", "擊倒冰霜巨龍"], ["星蛇圖騰", "擊倒混沌星蛇"], ["魔像之心", "擊倒暗夜魔像"], ["熔岩火盆", "擊倒熔岩星獸"], ["虛空水晶燈", "擊倒虛空水母"], ["獅鷲雕像", "擊倒雷霆獅鷲"]]],
   ["季節限定", [["雪晶鯉", "12 月・魚 10%"], ["星光聖誕樹", "12 月・裝飾"], ["金錦鯉王", "1 月・魚 10%"], ["新年燈籠", "1 月・裝飾"], ["戀心河豚", "2 月・魚 10%"], ["玫瑰拱門", "2 月・裝飾"]]],
 ];
@@ -143,11 +144,20 @@ const SPIRITS = [
   ["星砂刺蝟", "珍", s => `券碎片掉率 +${5 * s}%`], ["晨光雲雀", "珍", () => "單次專注滿 2 小時，星輝石 +1"], ["翡翠鶴", "珍", () => "每日之樹升階門檻 -10 分（可與玉兔疊加）"],
   ["雷光鳥", "華", s => `異色機率 +${s}%`], ["星角獨角獸", "華", () => "魚餵食需求 -20%（可與孔雀疊加）"],
   ["九尾天狐", "仙", () => "星屑餌與星輝石各 +30%"], ["星海龍王", "仙", () => "召喚：仙 3% → 5%、保底 30 → 20 抽"],
+  ["星雲蝸牛", "珍", () => "心流門檻 -5 分鐘"], ["彩虹變色龍", "珍", () => "每日之樹、星魚的異色機率 +1%"], ["銀鈴蝙蝠", "珍", () => "專注時流星每 20 分鐘一顆（原本 25）"],
+  ["琥珀蜂鳥", "華", () => "星屑餌 +20%"], ["月影黑豹", "華", () => "深度心流門檻 -15 分鐘"], ["時之白龍", "仙", () => "每日之樹門檻 -20 分、星輝石 +20%"],
   ["雪夜馴鹿", "華", () => "12 月限定・星屑餌 +15%"], ["金運錦鯉", "華", () => "1 月限定・種子掉率 +5%"], ["玫瑰天使貓", "華", () => "2 月限定・魚餵食需求 -10%"],
 ];
-const SPIRIT_EMOJI = { 雪兔: "🐰", 星海馬: "🌊", 琥珀松鼠: "🐿️", 星砂刺蝟: "🦔", 晨光雲雀: "🐦", 翡翠鶴: "🕊️", 雷光鳥: "⚡", 星角獨角獸: "🦄", 九尾天狐: "🦊", 星海龍王: "🐲", 雪夜馴鹿: "🦌", 金運錦鯉: "🎏", 玫瑰天使貓: "🐱" };
+const SPIRIT_EMOJI = { 雪兔: "🐰", 星海馬: "🌊", 琥珀松鼠: "🐿️", 星砂刺蝟: "🦔", 晨光雲雀: "🐦", 翡翠鶴: "🕊️", 雷光鳥: "⚡", 星角獨角獸: "🦄", 九尾天狐: "🦊", 星海龍王: "🐲", 雪夜馴鹿: "🦌", 金運錦鯉: "🎏", 玫瑰天使貓: "🐱", 星雲蝸牛: "🐌", 彩虹變色龍: "🦎", 銀鈴蝙蝠: "🦇", 琥珀蜂鳥: "🐦", 月影黑豹: "🐆", 時之白龍: "🐉" };
 SPIRITS.forEach(([n], i) => SPR[n] = "spirit_" + i);
-Object.assign(SPR, { 雪夜馴鹿: "season_s12", 金運錦鯉: "season_s1", 玫瑰天使貓: "season_s2" });
+Object.assign(SPR, { 雪夜馴鹿: "season_s12", 金運錦鯉: "season_s1", 玫瑰天使貓: "season_s2", 星雲蝸牛: "spirit_n0", 彩虹變色龍: "spirit_n1", 銀鈴蝙蝠: "spirit_n2", 琥珀蜂鳥: "spirit_n3", 月影黑豹: "spirit_n4", 時之白龍: "spirit_n5" });
+const GDECOR = ["星砂鞦韆椅", "月亮吊床", "流星噴泉", "水晶風鈴塔", "星座地毯", "銀河鐘樓", "許願紙燈籠", "星光鋼琴"], AQUA = ["七彩珊瑚", "沉船", "海底寶箱", "搖曳水草", "氣泡石"], ACC = ["星星耳環", "極光披風", "月亮項鍊", "花冠", "小翅膀"];
+const XEMOJI = { 星砂鞦韆椅: "🪑", 月亮吊床: "🌙", 流星噴泉: "⛲", 水晶風鈴塔: "🎐", 星座地毯: "🟪", 銀河鐘樓: "🕰", 許願紙燈籠: "🏮", 星光鋼琴: "🎹", 七彩珊瑚: "🪸", 沉船: "🚢", 海底寶箱: "🧰", 搖曳水草: "🌿", 氣泡石: "🫧",
+  星星耳環: "⭐", 極光披風: "🧣", 月亮項鍊: "🌙", 花冠: "🌸", 小翅膀: "🕊", 星之碎片: "💠", 流星雨: "🌠", 櫻花雪: "🌸", 極光夜: "🌌", 螢火蟲之夜: "✨" };
+GDECOR.forEach((n, i) => SPR[n] = "gdecor_" + i); AQUA.forEach((n, i) => SPR[n] = "aqua_" + i); ACC.forEach((n, i) => SPR[n] = "acc_" + i);
+Object.assign(DECOR_EMOJI, XEMOJI);
+let COL = { acc: {}, aqua: {}, weathers: [], weather: null, fragments: 0, equip: {} };
+const loadCol = async () => { try { COL = await rpc("applock_collect_get"); } catch (e) {} return COL; };
 SPIRITS.forEach(([n]) => sprite(n));
 
 
@@ -221,7 +231,8 @@ async function bag() {
   $("#app").innerHTML = `${back}<h1>🎒 道具背包</h1><div class="sub">祈願時有 12% 機率掉落道具</div><div style="height:12px"></div>` +
     ITEMS.map(([n, desc]) => { const q = st.items[n] || 0;
       return `<div class="card row" style="opacity:${q ? 1 : .5}">${imgTag(n, "", "width:48px;height:48px;object-fit:contain")}<div class="grow"><b>${n} ×${q}</b><div class="small">${desc}${n === "續命燭" && st.candle_used ? "（今天已用過）" : ""}</div></div>
-        ${q ? `<button class="btn" onclick="useItem('${n}')">使用</button>` : ""}</div>`; }).join("") + `<div id="pick"></div>`;
+        ${q ? `<button class="btn" onclick="useItem('${n}')">使用</button>` : ""}</div>`; }).join("") + `<div id="pick"></div><div id="cols"></div>`;
+  collectSections();
   window.useItem = async n => {
     const t = ITEMS.find(i => i[0] === n)[2];
     const go = async arg => { try { const m = await rpc("applock_use_item", { p_name: n, p_arg: arg }); toast("✨ " + m); show("bag"); } catch (e) { toast("失敗：" + e.message); } };
@@ -408,6 +419,38 @@ function initFold(page, wrap) {
 }
 
 
+
+/* ───────── 收藏：碎片、飾品、天氣瓶、魚缸造景 ───────── */
+async function collectSections() {
+  const [c, sp] = await Promise.all([loadCol(), rpc("applock_spirit_state")]), own = sp.owned.map(o => o.name);
+  const el = $("#cols"); if (!el) return;
+  el.innerHTML = `<h2>💠 星之碎片 ${c.fragments}/3</h2><div class="small">祈願 1% 的頭獎。集滿 3 個可以換一隻自選星靈（已有的就 +1 星）</div>
+    ${c.fragments >= 3 ? `<select id="rdSel" style="width:100%;margin-top:8px;padding:10px;border-radius:12px;background:#ffffff14;color:var(--star)">${SPIRITS.map(([n, r]) => `<option value="${n}">${SPIRIT_EMOJI[n] || ""} ${n}【${r}】${own.includes(n) ? "（已有，+1 星）" : ""}</option>`).join("")}</select>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="redeem()">✨ 兌換自選星靈</button>` : ""}
+    <h2>💍 星靈飾品</h2>${Object.keys(c.acc).length ? Object.entries(c.acc).map(([a, n]) => { const ws = Object.entries(c.equip).filter(([, v]) => v === a).map(([k]) => k);
+      return `<div class="card row">${imgTag(a, "", "width:44px;height:44px;object-fit:contain")}<div class="grow"><b>${a} ×${n}</b><div class="small">${ws.length ? ws.join("、") + " 戴著" : "還沒有人戴"}</div>
+        <select onchange="accSet(this.value,'${a}')" style="margin-top:6px;padding:6px;border-radius:10px;background:#ffffff14;color:var(--star)"><option value="">給誰戴…</option>${own.map(o => `<option value="${o}">${o}${c.equip[o] ? "（現在戴 " + c.equip[o] + "）" : ""}</option>`).join("")}${ws.map(w => `<option value="-${w}">🚫 幫 ${w} 拿下</option>`).join("")}</select></div></div>`; }).join("")
+      : `<div class="small">祈願有機率抽到：星星耳環、極光披風、月亮項鍊、花冠、小翅膀（純外觀）</div>`}
+    <h2>🫙 天氣瓶</h2><div class="small">抽到的天氣可以隨時切換島上的氣氛</div><div class="row" style="gap:6px;margin-top:8px">${[[null, "☁️ 一般"], ...WEATHERS.map(([k, e]) => [k, e + " " + k])].map(([k, l]) => {
+      const got = !k || c.weathers.includes(k), sel = (k || null) === (c.weather || null);
+      return `<span class="chip grow ${sel ? "on" : ""}" style="text-align:center;opacity:${got ? 1 : .4}" ${got && !sel ? `onclick="wSet('${k || ""}')"` : ""}>${got ? l : "🔒"}</span>`; }).join("")}</div>
+    <h2>🪸 魚缸造景</h2><div class="small">${Object.keys(c.aqua).length ? Object.entries(c.aqua).map(([k, v]) => `${XEMOJI[k]} ${k} ×${v}`).join("　") + "<br>（都擺在水族館的海底）" : "祈願有機率抽到：七彩珊瑚、沉船、海底寶箱、搖曳水草、氣泡石，會自動放進水族館"}</div>`;
+  window.redeem = async () => { const n = $("#rdSel").value; try { await rpc("applock_redeem_spirit", { p_name: n }); alert(`💠 兌換成功\n${n} 來到你身邊了！`); show("bag"); } catch (e) { toast("失敗：" + e.message); } };
+  window.accSet = async (v, a) => { if (!v) return; try { if (v.startsWith("-")) await rpc("applock_acc_set", { p_spirit: v.slice(1), p_acc: "" }); else await rpc("applock_acc_set", { p_spirit: v, p_acc: a }); show("bag"); } catch (e) { toast(/ALL_USED/.test(e.message) ? "這個飾品都被戴走了" : "失敗：" + e.message); } };
+  window.wSet = async k => { await rpc("applock_weather_set", { p_name: k }); toast("島上的天氣換好了"); show("bag"); };
+}
+const WEATHERS = [["流星雨", "🌠"], ["櫻花雪", "🌸"], ["極光夜", "🌌"], ["螢火蟲之夜", "✨"]];
+const WSEED = Array.from({ length: 40 }, () => [Math.random(), Math.random(), Math.random()]);
+function drawWeather(x, W, H, t, kind) {
+  if (kind === "流星雨") WSEED.slice(0, 10).forEach(([a, b, c]) => { const k = (t * (.25 + c * .2) + a) % 1, px = W * (1.1 - k * 1.3) + b * W * .3, py = H * k * .6 + b * H * .1;
+    const g = x.createLinearGradient(px, py, px + 60, py - 35); g.addColorStop(0, "rgba(255,240,200,.85)"); g.addColorStop(1, "rgba(255,240,200,0)"); x.strokeStyle = g; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 60, py - 35); x.stroke(); });
+  else if (kind === "櫻花雪") { x.fillStyle = "rgba(255,182,213,.8)"; WSEED.forEach(([a, b, c]) => { const py = ((t * (.05 + c * .04) + b) % 1) * H, px = (a * W + Math.sin(t + c * 9) * 30 + W) % W; x.beginPath(); x.ellipse(px, py, 5, 3, t + c, 0, 7); x.fill(); }); }
+  else if (kind === "極光夜") for (let i = 0; i < 3; i++) { x.strokeStyle = i % 2 ? "rgba(183,156,255,.2)" : "rgba(124,245,200,.24)"; x.lineWidth = H * .05; x.beginPath();
+    for (let px = 0; px <= W; px += W / 24) { const py = H * (.08 + i * .06) + Math.sin(px / W * 6 + t * .6 + i) * H * .04; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  else if (kind === "螢火蟲之夜") WSEED.slice(0, 25).forEach(([a, b, c]) => { const px = W * (.1 + .8 * a) + Math.sin(t * (.5 + c) + a * 9) * 25, py = H * (.35 + .5 * b) + Math.cos(t * (.4 + c) + b * 9) * 20, al = .5 + .5 * Math.sin(t * 3 + c * 9);
+    x.fillStyle = `rgba(230,255,140,${.25 * al})`; x.beginPath(); x.arc(px, py, 10, 0, 7); x.fill(); x.fillStyle = `rgba(230,255,140,${.8 * al})`; x.beginPath(); x.arc(px, py, 3.5, 0, 7); x.fill(); });
+}
+
 /* ───────── 星靈村・草原・森林 ───────── */
 let isleScene = "main";
 const HOUSE = { 普: ["house_0", "🛖", "木屋"], 珍: ["house_1", "🏠", "石屋"], 華: ["house_2", "🏰", "水晶屋"], 仙: ["house_3", "🏯", "星之宮殿"] };
@@ -425,16 +468,21 @@ async function villageScene(d) {
       `<div style="text-align:center">${imgTag(n, "", "height:60px;object-fit:contain")}<div class="small">${n}${c > 1 ? " ×" + c : ""}</div></div>`).join("")}</div>` : "");
   window.gift = async n => { try { const g = await rpc("applock_village_gift", { p_name: n }); alert(`🎁 ${n} 的禮物\n收到 ${g}\n好感 +1`); show("isle"); } catch (e) { toast("禮物已經收過了"); } };
 }
-const MEADOW_ANIMALS = [[3, "小兔子", "🐇"], [7, "梅花鹿", "🦌"], [14, "白鶴", "🦢"], [30, "星之獨角獸", "🦄"]];
+const MEADOW_ANIMALS = [[0, "小兔子", "🐇", "streak", 3], [1, "梅花鹿", "🦌", "streak", 7], [2, "白鶴", "🦢", "streak", 14], [3, "星之獨角獸", "🦄", "streak", 30],
+  [4, "月光貓頭鷹", "🦉", "streak", 45], [5, "極光狐", "🦊", "streak", 60], [6, "星之麒麟寶寶", "🐲", "streak", 100],
+  [7, "刺蝟", "🦔", "total", 10], [8, "松鼠一家", "🐿", "total", 20], [9, "小熊貓", "🐼", "total", 40], [10, "寧靜龜", "🐢", "zero", 1], [11, "週末蝴蝶群", "🦋", "weekend", 1]];
+const animalGot = (a, m) => a[3] === "streak" ? m.best >= a[4] : a[3] === "total" ? m.safe_days >= a[4] : a[3] === "zero" ? m.days.some(x => x.used === 0)
+  : m.days.some(x => x.safe && new Date(x.day + "T00:00:00").getDay() === 6 && m.days.some(y => y.safe && y.day === new Date(new Date(x.day + "T00:00:00").getTime() + 864e5 + 8 * 36e5).toISOString().slice(0, 10)));
+const animalHow = (a, m) => a[3] === "streak" ? `連續 ${a[4]} 天安全（目前連續 ${m.streak}）` : a[3] === "total" ? `累計 ${a[4]} 天安全（目前 ${m.safe_days}）` : a[3] === "zero" ? "有一天封印 app 完全 0 分鐘" : "同一個週末兩天都安全";
 async function meadowScene() {
   const m = await rpc("applock_meadow"), el = $("#scene");
   el.innerHTML = `<div class="small" style="margin:12px 0 8px">一天裡封印 app 總共用 15 分鐘以內＝安全的一天，草原多長一塊<br>連續安全的天數會引來動物；破功時草原不會消失，只是連續天數重算</div>
     <div style="background:linear-gradient(#2A3D6E 0,#8FB8D8 45%,#5B6B4A 45%);border-radius:20px;padding:110px 12px 12px;position:relative">
-      <div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:40px">${MEADOW_ANIMALS.filter(a => m.best >= a[0]).map(a => `<img src="${IMG}meadow_${MEADOW_ANIMALS.indexOf(a)}.png" style="height:60px" onerror="this.replaceWith('${a[2]}')">`).join(" ")}</div>
+      <div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:40px">${MEADOW_ANIMALS.filter(a => animalGot(a, m)).map(a => `<img src="${IMG}meadow_${a[0]}.png" style="height:52px" onerror="this.replaceWith('${a[2]}')">`).join(" ")}</div>
       <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:2px">${Array.from({ length: Math.min(m.safe_days, 40) }, (_, i) => `<div style="aspect-ratio:2/1;background:${(i + (i / 8 | 0)) % 2 ? "#62B04E" : "#6FBF5A"};text-align:center;font-size:12px">${i % 3 === 0 ? "🌼" : i % 4 === 1 ? "🌸" : ""}</div>`).join("") || `<div style="grid-column:span 8;color:#fff;text-align:center">第一塊草原，等你一天不碰封印 app</div>`}</div></div>
     <div class="card row" style="text-align:center;margin-top:10px">${[["目前連續", m.streak + " 天"], ["最長紀錄", m.best + " 天"], ["草原", m.safe_days + " 塊"], ["今天已用", m.today_used + "/15 分"]].map(([k, v]) =>
       `<div class="grow"><b style="color:${k === "今天已用" && m.today_used > 15 ? "var(--rose)" : "var(--gold)"}">${v}</b><div class="small">${k}</div></div>`).join("")}</div>
-    <h2>🐾 草原的動物</h2>${MEADOW_ANIMALS.map(([need, n, e]) => `<div style="margin:4px 0;color:${m.best >= need ? "var(--star)" : "var(--muted)"}">${m.best >= need ? `${e} ${n}　已住進草原` : `🔒 ${n}　連續 ${need} 天安全（還差 ${need - m.streak} 天）`}</div>`).join("")}
+    <h2>🐾 草原的動物</h2><div class="small">已住進 ${MEADOW_ANIMALS.filter(a => animalGot(a, m)).length}/${MEADOW_ANIMALS.length} 種</div>${MEADOW_ANIMALS.map(a => `<div style="margin:4px 0;color:${animalGot(a, m) ? "var(--star)" : "var(--muted)"}">${animalGot(a, m) ? `${a[2]} ${a[1]}　已住進草原` : `🔒 ${a[1]}　${animalHow(a, m)}`}</div>`).join("")}
     <h2>📅 最近兩週</h2><div class="row" style="text-align:center">${m.days.slice(-14).map(x => `<div class="grow"><div>${x.safe ? "🌱" : "🍂"}</div><div class="small">${x.day.slice(8)}</div></div>`).join("")}</div>`;
 }
 function forestScene(d) {
@@ -700,6 +748,7 @@ function reveal(r, appName) {
     <div style="font-size:20px;margin-top:10px"><b>${esc(appName)} +${r.minutes} 分鐘</b></div>
     ${r.free ? `<div class="small">（今日免費祈願）</div>` : ""}
     ${r.seed ? `<img src="${IMG}item_seed.png" style="width:64px;margin-top:16px"><div style="color:${RCOL[r.seed_rarity]};font-weight:700">🌱 額外掉落：【${r.seed_rarity}】${r.seed}種子</div>` : ""}
+    ${r.extra ? `<div style="margin-top:12px">${imgTag(r.extra.name, "", "width:56px;height:56px;object-fit:contain")}</div><div style="color:var(--gold);font-weight:700">${{ fragment: "💠 頭獎！星之碎片", gdecor: "🎀 祈願限定裝飾：", acc: "💍 星靈飾品：", aqua: "🪸 魚缸造景：", weather: "🫙 天氣瓶：" }[r.extra.kind]}${r.extra.kind === "fragment" ? "" : r.extra.name}</div><div class="small">${{ fragment: "集滿 3 個可以換一隻自選星靈（在背包）", gdecor: "已擺進星靈村的廣場", acc: "到背包幫星靈戴上", aqua: "已放進水族館", weather: "到背包切換島上的天氣" }[r.extra.kind]}</div>` : ""}
     ${r.item ? `<div style="margin-top:12px">${imgTag(r.item, "", "width:48px;height:48px")}</div><div style="color:var(--gold);font-weight:700">🎒 獲得道具：${r.item}</div><div class="small">${(ITEMS.find(i => i[0] === r.item) || [])[1] || ""}</div>` : ""}
     ${r.decor ? `<div style="color:var(--gold);font-weight:700;margin-top:12px">🎁 獲得島上裝飾：${r.decor}</div><div class="small">會自動擺到星嶼的空地上</div>` : ""}
     ${r.shard ? `<img src="${IMG}item_shard.png" style="width:48px;margin-top:12px"><div style="color:var(--gold);font-weight:700">🧩 獲得券碎片 ×1</div>` : ""}
@@ -829,7 +878,7 @@ async function isle() {
       ${imgTag(n, have.has(n) ? "" : "sil")}<div>${have.has(n) ? n : "？？？"}</div></div>`).join("")}</div>`).join("");
   window.feed = async id => { try { const left = await rpc("applock_feed", { p_fish: id }); toast(`🍞 吃得很開心！剩 ${left} 顆`); show("isle"); } catch (e) { toast("失敗：" + e.message); } };
   window.seed = async (id, planted) => { await rpc(planted ? "applock_unplant_seed" : "applock_plant_seed", { p_id: id }); show("isle"); };
-  drawIsle($("#isle"), d, tiles);
+  await loadCol(); drawIsle($("#isle"), d, tiles);
 }
 
 function buildTiles(d) {
@@ -940,7 +989,9 @@ function drawIsle(cv, d, tiles) {
       const sy = gy(pr, pc) - tw * .18 - Math.abs(Math.sin(t * 6 + i)) * tw * .05;
       drawCenter(name, gx(pr, pc), sy, tw * .42, u >= .5);
       if (COS.hat && COS.hat !== "無") { x.font = `${tw * .14}px sans-serif`; x.textAlign = "center"; x.fillText(COS.hat, gx(pr, pc), sy - tw * .17); }
+      const ac = COL.equip?.[name]; if (ac) { x.font = `${tw * .12}px sans-serif`; x.textAlign = "center"; x.fillText(XEMOJI[ac] || "✨", gx(pr, pc) + tw * .13, sy + tw * .12); }
     });
+    drawWeather(x, W, H, t, COL.weather);
     if (winter) { x.fillStyle = "rgba(255,255,255,.8)"; flakes.forEach(([fx, fy, sp]) => { x.beginPath(); x.arc(fx * W + Math.sin(t + fy * 9) * 8, (fy * H + t * 20 * sp) % H, 2 * sp, 0, 7); x.fill(); }); }
     requestAnimationFrame(frame);
   }
@@ -981,6 +1032,8 @@ function aquarium(d) {
     if (stop) return; const t = (now - t0) / 1000;
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1E3A8A"); g.addColorStop(.5, "#141A45"); g.addColorStop(1, "#070B1F"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     for (let i = 0; i < 4; i++) { const bx = W * (.15 + i * .25) + Math.sin(t * .3 + i) * 30, lg = x.createLinearGradient(bx, 0, bx, H * .7); lg.addColorStop(0, "rgba(200,220,255,.18)"); lg.addColorStop(1, "rgba(200,220,255,0)"); x.fillStyle = lg; x.beginPath(); x.moveTo(bx - 20, 0); x.lineTo(bx + 20, 0); x.lineTo(bx + 120, H * .7); x.lineTo(bx - 40, H * .7); x.fill(); }
+    Object.keys(COL.aqua || {}).forEach((n, i, arr) => { const ax = W * (.12 + .76 * i / Math.max(1, arr.length - 1)), sz = H * .12, im = sprite(n);
+      if (im?.complete && im.naturalWidth) { const s = sz / im.naturalHeight; x.drawImage(im, ax - im.naturalWidth * s / 2, H - sz - 4, im.naturalWidth * s, sz); } else { x.font = `${sz * .6}px sans-serif`; x.textAlign = "center"; x.fillText(XEMOJI[n] || "🪸", ax, H - 10); } });
     for (let i = pellets.length - 1; i >= 0; i--) { const p = pellets[i]; p[1] += 1.2; x.fillStyle = "#FDE68A"; x.beginPath(); x.arc(p[0], p[1], 4, 0, 7); x.fill(); if (t - p[2] > 3) pellets.splice(i, 1); }
     groups.forEach((mem, gi) => {
       const dep = .35 + .5 * (groups.length - 1 - gi) / Math.max(1, groups.length - 1), sp = .06 + .05 * (gi % 3), ph = t * sp + gi * 1.7, cxN = .5 + .38 * Math.sin(ph), dir = Math.cos(ph);
