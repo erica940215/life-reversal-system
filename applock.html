@@ -304,15 +304,22 @@ async function timerCard() {
   const base = tm.seconds, t0 = Date.now(), run = tm.status === "running";
   el.innerHTML = `<div class="card" style="margin-top:12px;border-color:#F5D58A55;background:#F5D58A12"><b style="color:var(--gold)">🔭 ${esc(tm.subject || "專注")}・${run ? "專注中" : "暫停中"}</b>
     <div id="tmClock" style="font-size:44px;font-weight:800;color:var(--star)"></div>
+    <div style="height:8px;background:#ffffff22;border-radius:4px;margin-top:6px"><div id="flBar" style="height:8px;border-radius:4px;width:0"></div></div><div id="flTxt" class="small"></div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost grow" id="tmPause">${run ? "⏸ 暫停" : "▶ 繼續"}</button><button class="btn grow" id="tmStop">■ 結束</button></div></div>`;
   const draw = () => { const s = base + (run ? Math.floor((Date.now() - t0) / 1000) : 0); $("#tmClock") && ($("#tmClock").textContent = [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(v => String(v).padStart(2, "0")).join(":")); };
-  draw(); if (run) tmTick = setInterval(draw, 1000);
+  const fl = tm.flow || { flow_secs: 0, th1: 2700, th2: 5400 };
+  const drawFlow = () => { const fs = fl.flow_secs + (run ? Math.floor((Date.now() - t0) / 1000) : 0);
+    const [c, t] = fs >= fl.th2 ? ["#C79CFF", "🌈 深度心流中・掉寶更多，結束時再 +💎5"] : fs >= fl.th1 ? ["#F5D58A", `✨ 心流中・流星更快、結束時 +💎2・再 ${Math.ceil((fl.th2 - fs) / 60)} 分進入深度心流`]
+      : ["#8FA8FF", `再專注 ${Math.ceil((fl.th1 - fs) / 60)} 分鐘進入心流（暫停超過 45 分鐘會重新累積）`];
+    const b = $("#flBar"), tx = $("#flTxt"); if (!b) return; b.style.width = Math.min(100, 100 * fs / fl.th2) + "%"; b.style.background = c; tx.textContent = t; tx.style.color = c; };
+  draw(); drawFlow(); if (run) tmTick = setInterval(() => { draw(); drawFlow(); }, 1000);
   $("#tmPause").onclick = async () => { await rpc("applock_timer_pause", { p_pause: run }); timerCard(); };
   $("#tmStop").onclick = async () => {
     const save = confirm("結束這段專注？\n按「確定」存成專注紀錄到序光計畫網站（滿 1 分鐘才會存）\n按「取消」繼續讀");
     if (!save) return;
-    const m = await rpc("applock_timer_stop", { p_save: true });
-    alert(m > 0 ? `✨ 辛苦了！已記錄 ${hm(m)}\n網站、星嶼、Boss 都會算進去` : "不到 1 分鐘，這次沒有存"); show("home");
+    const r = await rpc("applock_timer_stop", { p_save: true }), m = r.minutes;
+    alert((r.flow_level === 2 ? "🌈 深度心流！\n" : r.flow_level === 1 ? "✨ 進入心流！\n" : "✨ 辛苦了！\n") + (m > 0 ? `已記錄 ${hm(m)}\n網站、星嶼、Boss 都會算進去` : "不到 1 分鐘，這次沒有存")
+      + (r.flow_level ? `\n\n心流 ${r.flow_minutes} 分鐘・獎勵 💎${r.bonus}\n最長心流紀錄：${r.best} 分鐘` : "")); show("home");
   };
 }
 
@@ -398,6 +405,95 @@ function initFold(page, wrap) {
     h.addEventListener("contextmenu", e => e.preventDefault());
     h.addEventListener("click", () => { if (moved) return; folded = !folded; set(`${page}.fold.${k}`, folded ? "1" : "0"); paint(); });
   });
+}
+
+
+/* ───────── 星靈村・草原・森林 ───────── */
+let isleScene = "main";
+const HOUSE = { 普: ["house_0", "🛖", "木屋"], 珍: ["house_1", "🏠", "石屋"], 華: ["house_2", "🏰", "水晶屋"], 仙: ["house_3", "🏯", "星之宮殿"] };
+async function villageScene(d) {
+  const vs = await rpc("applock_village"), el = $("#scene");
+  const plaza = Object.entries((d.decor || []).reduce((a, x) => (a[x.name] = (a[x.name] || 0) + 1, a), {}));
+  el.innerHTML = `<div class="small" style="margin:12px 0 8px">每隻星靈都有自己的小屋：普＝木屋、珍＝石屋、華＝水晶屋、仙＝星之宮殿<br>好感越高越常在家；門口有 🎁 就點一下收禮物（每隻每天最多一次）</div>` +
+    (vs.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:linear-gradient(#1D2550,#2C3B5E);border-radius:20px;padding:12px">${vs.map(v => { const [hk, he, hn] = HOUSE[v.rarity] || HOUSE.普;
+      return `<div style="text-align:center;position:relative"><div style="position:relative;height:96px"><img src="${IMG}${hk}.png" style="height:90px;object-fit:contain" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'${he}',style:'font-size:64px'}))">
+        ${v.home ? `<img src="${IMG}${v.evolved ? "evo_" : ""}${SPR[v.name]}.png" style="position:absolute;right:0;bottom:0;height:46px">` : ""}
+        ${v.gift ? `<span style="position:absolute;left:4px;bottom:4px;font-size:26px;cursor:pointer" onclick="gift('${v.name}')">🎁</span>` : ""}</div>
+        <div class="small" style="color:${v.home ? "var(--star)" : "var(--muted)"}">${v.name}${v.evolved ? "✦" : ""}・${hn}</div></div>`; }).join("")}</div>
+      <div class="small" style="text-align:center;margin-top:8px">今天 ${vs.filter(v => v.home).length}/${vs.length} 隻在家・🎁 ${vs.filter(v => v.gift).length} 份禮物等你收</div>` : `<div class="small">還沒有星靈，去星靈頁召喚吧</div>`) +
+    (plaza.length ? `<h2>⛲ 廣場</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#F5D58A12;border-radius:20px;padding:12px">${plaza.map(([n, c]) =>
+      `<div style="text-align:center">${imgTag(n, "", "height:60px;object-fit:contain")}<div class="small">${n}${c > 1 ? " ×" + c : ""}</div></div>`).join("")}</div>` : "");
+  window.gift = async n => { try { const g = await rpc("applock_village_gift", { p_name: n }); alert(`🎁 ${n} 的禮物\n收到 ${g}\n好感 +1`); show("isle"); } catch (e) { toast("禮物已經收過了"); } };
+}
+const MEADOW_ANIMALS = [[3, "小兔子", "🐇"], [7, "梅花鹿", "🦌"], [14, "白鶴", "🦢"], [30, "星之獨角獸", "🦄"]];
+async function meadowScene() {
+  const m = await rpc("applock_meadow"), el = $("#scene");
+  el.innerHTML = `<div class="small" style="margin:12px 0 8px">一天裡封印 app 總共用 15 分鐘以內＝安全的一天，草原多長一塊<br>連續安全的天數會引來動物；破功時草原不會消失，只是連續天數重算</div>
+    <div style="background:linear-gradient(#2A3D6E 0,#8FB8D8 45%,#5B6B4A 45%);border-radius:20px;padding:110px 12px 12px;position:relative">
+      <div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:40px">${MEADOW_ANIMALS.filter(a => m.best >= a[0]).map(a => `<img src="${IMG}meadow_${MEADOW_ANIMALS.indexOf(a)}.png" style="height:60px" onerror="this.replaceWith('${a[2]}')">`).join(" ")}</div>
+      <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:2px">${Array.from({ length: Math.min(m.safe_days, 40) }, (_, i) => `<div style="aspect-ratio:2/1;background:${(i + (i / 8 | 0)) % 2 ? "#62B04E" : "#6FBF5A"};text-align:center;font-size:12px">${i % 3 === 0 ? "🌼" : i % 4 === 1 ? "🌸" : ""}</div>`).join("") || `<div style="grid-column:span 8;color:#fff;text-align:center">第一塊草原，等你一天不碰封印 app</div>`}</div></div>
+    <div class="card row" style="text-align:center;margin-top:10px">${[["目前連續", m.streak + " 天"], ["最長紀錄", m.best + " 天"], ["草原", m.safe_days + " 塊"], ["今天已用", m.today_used + "/15 分"]].map(([k, v]) =>
+      `<div class="grow"><b style="color:${k === "今天已用" && m.today_used > 15 ? "var(--rose)" : "var(--gold)"}">${v}</b><div class="small">${k}</div></div>`).join("")}</div>
+    <h2>🐾 草原的動物</h2>${MEADOW_ANIMALS.map(([need, n, e]) => `<div style="margin:4px 0;color:${m.best >= need ? "var(--star)" : "var(--muted)"}">${m.best >= need ? `${e} ${n}　已住進草原` : `🔒 ${n}　連續 ${need} 天安全（還差 ${need - m.streak} 天）`}</div>`).join("")}
+    <h2>📅 最近兩週</h2><div class="row" style="text-align:center">${m.days.slice(-14).map(x => `<div class="grow"><div>${x.safe ? "🌱" : "🍂"}</div><div class="small">${x.day.slice(8)}</div></div>`).join("")}</div>`;
+}
+function forestScene(d) {
+  const t = new Date(d.today + "T00:00:00"); t.setDate(t.getDate() - 60); const cut = t.toISOString().slice(0, 10);
+  const old = d.days.filter(x => x.tree && x.day < cut), by = {}; old.forEach(x => (by[x.day.slice(0, 7)] ||= []).push(x));
+  $("#scene").innerHTML = `<div class="small" style="margin:12px 0 8px">主島只放最近 60 天的樹，更早的樹都搬來這片森林保存</div>` + (old.length ? Object.entries(by).map(([mo, ts]) =>
+    `<h2>🌲 ${mo.replace("-", "/")}　${ts.length} 棵</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${ts.map(x => `<div style="text-align:center">${imgTag(x.tree, "", "height:70px;object-fit:contain")}<div class="small">${x.day.slice(5)} ${x.tree}</div></div>`).join("")}</div>`).join("")
+    : `<div>森林還是空的。從今天算起 60 天後，最早的樹就會搬過來 🌱</div>`);
+}
+
+/* ───────── 天賦・夜市・編年史 ───────── */
+const TALENTS = [["dive", "🌊 深潛", ["心流門檻 45 → 40 分", "心流結束 💎 再 +2", "深度心流門檻 90 → 75 分", "心流中流星每 15 分一顆", "深度心流結束 💎 再 +5"]],
+  ["bloom", "🌸 繁茂", ["每日之樹門檻 -5 分", "每日之樹門檻再 -5 分", "新魚優先給沒收集過的 60% → 80%", "新樹優先給沒收集過的 60% → 80%", "異色機率 +1%"]],
+  ["col", "💎 收藏家", ["祈願種子掉率 +3%", "祈願道具掉率 +3%", "券碎片掉率 +5%", "裝飾掉率 10% → 14%", "異色機率 +1%"]]];
+async function talentPage() {
+  const t = await rpc("applock_talents_get"), L = new Set(t.learned), left = t.points - L.size;
+  $("#app").innerHTML = `${back}<h1>🌳 專注天賦</h1><div class="sub">每累積專注 10 小時拿 1 點天賦點</div>
+    <div class="card row"><b class="grow" style="color:var(--gold)">可用天賦點 ${left}・已點 ${L.size}/15</b>${L.size ? `<button class="btn ghost" onclick="talReset(${t.stones})">重置</button>` : ""}</div>
+    <div class="small">每條路線要從第 1 格依序點；天賦只加遊戲獎勵，不會碰手機時間</div>` + TALENTS.map(([br, title, nodes]) => `<h2>${title}</h2>` + nodes.map((txt, i) => {
+      const k = br + (i + 1), got = L.has(k), can = !got && left > 0 && (i === 0 || L.has(br + i));
+      return `<div class="card row" style="padding:10px 14px;opacity:${got || can ? 1 : .45};${got ? "border-color:var(--gold);background:#F5D58A22" : ""};${can ? "cursor:pointer" : ""}" ${can ? `onclick="talLearn('${k}','${txt}')"` : ""}>
+        <b style="width:28px;color:${got ? "var(--gold)" : "var(--muted)"}">${i + 1}</b><span class="grow" style="${got ? "color:var(--gold);font-weight:700" : ""}">${txt}</span><b style="color:var(--gold)">${got ? "✓" : can ? "點亮" : "🔒"}</b></div>`; }).join("")).join("");
+  window.talLearn = async (k, txt) => { try { await rpc("applock_talent_learn", { p_key: k }); toast("✨ 點亮：" + txt); show("talent"); } catch (e) { toast("失敗：" + e.message); } };
+  window.talReset = async st => { if (!confirm(`重置所有天賦？\n花 💎30（你有 ${st}），天賦點全部退回`)) return; try { await rpc("applock_talent_reset"); toast("天賦已重置"); show("talent"); } catch (e) { toast("星輝石不夠"); } };
+}
+const MARKET_EMOJI = { 夜市燈籠攤: "🏮", 旋轉木馬: "🎠", 棉花糖攤: "🍭", 星空摩天輪: "🎡" };
+async function marketPage() {
+  const [m, d] = await Promise.all([rpc("applock_market"), rpc("applock_get_isle")]);
+  const dups = Object.entries((d.decor || []).reduce((a, x) => (a[x.name] = (a[x.name] || 0) + 1, a), {})).filter(([, n]) => n > 1);
+  const seeds = d.seeds.filter(x => !x.planted), sv = { 珍: 2, 華: 4, 仙: 8 };
+  $("#app").innerHTML = `${back}<h1>🏮 星空夜市</h1><div class="sub">每週五 20:00 ～ 週日 24:00 開市</div>
+    <div class="card"><b style="font-size:20px;color:var(--gold)">🐚 星貝 ${m.shells}</b><div class="small" style="color:${m.open ? "var(--mint)" : "var(--muted)"}">${m.open ? "夜市營業中！每樣每週限買一次" : `還沒開市・大約 ${m.opens_in_hours} 小時後開`}</div></div>
+    <div class="small">星貝來源：分解重複裝飾和用不到的種子、5 星星靈又抽到（+3）、擊倒 Boss（+10）、星靈村的禮物</div>
+    <h2>🛒 本週商品</h2>${m.stock.map(s => `<div class="card row" style="opacity:${s.bought ? .45 : 1}">${imgTag(s.item.replace("的種子", ""), "", "width:44px;height:44px;object-fit:contain")}
+      <div class="grow"><b>${s.item}</b><div class="small">${{ seed: "指定樹種的種子", decor: "夜市限定裝飾", ticket: "祈願用" }[s.kind] || "道具"}</div></div>
+      ${s.bought ? `<span class="small">已購買</span>` : `<button class="btn ${m.open && m.shells >= s.price ? "" : "ghost"}" onclick="mBuy('${s.item}',${m.open})">🐚 ${s.price}</button>`}</div>`).join("")}
+    <h2>♻️ 分解換星貝</h2>${!dups.length && !seeds.length ? `<div class="small">目前沒有可以分解的東西</div>` : ""}
+    ${dups.map(([n, c]) => `<div class="card row"><span class="grow">${n} ×${c}（重複的可分解）</span><button class="btn ghost" onclick="dis('decor','${n}',2)">分解 +2🐚</button></div>`).join("")}
+    ${seeds.map(x => `<div class="card row"><span class="grow">${x.species}的種子【${x.rarity}】</span><button class="btn ghost" onclick="dis('seed','${x.id}',${sv[x.rarity] || 1})">分解 +${sv[x.rarity] || 1}🐚</button></div>`).join("")}`;
+  window.mBuy = async (it, open) => { if (!open) return toast("夜市週五 20:00 才開"); try { await rpc("applock_market_buy", { p_item: it }); toast(`🛍 買到 ${it}！`); show("market"); } catch (e) { toast(/NO_SHELLS/.test(e.message) ? "星貝不夠" : "失敗：" + e.message); } };
+  window.dis = async (k, ref, g) => { if (k === "seed" && !confirm(`分解這顆種子？換成 ${g} 顆星貝`)) return; try { const n = await rpc("applock_dismantle", { p_kind: k, p_ref: ref }); toast(`♻️ +${n} 星貝`); show("market"); } catch (e) { toast("失敗：" + e.message); } };
+}
+let chronIdx = -1;
+async function chronPage() {
+  const [ev0, d] = await Promise.all([rpc("applock_chronicle"), rpc("applock_get_isle")]);
+  const an = Object.fromEntries(ACHV.map(a => [a[0], a[1]])), rn = { 普級: "普通級", 珍級: "稀有級", 華級: "華麗級", 仙級: "傳說級" };
+  const ev = [...ev0.map(e => ({ ...e, title: Object.entries(rn).reduce((t, [a, b]) => t.replace(a, b), e.title), detail: e.kind === "achv" ? an[e.detail] || e.detail : e.detail })),
+    ...d.months.filter(x => x.minutes > 0).map(x => ({ date: x.month.replace("/", "-") + "-01", kind: "month", title: `${x.month} 月度回顧`, detail: `這個月專注 ${hm(x.minutes)}` }))].sort((a, b) => a.date.localeCompare(b.date));
+  if (!ev.length) { $("#app").innerHTML = `${back}<h1>📜 星嶼編年史</h1><div class="small">還沒有紀錄</div>`; return; }
+  if (chronIdx < 0 || chronIdx >= ev.length) chronIdx = ev.length - 1;
+  const e = ev[chronIdx], dd = e.date, mo = dd.slice(0, 7).replace("-", "/");
+  const icon = { tree: "🌳", fish: "🐟", spirit: "🦊", evolve: "✦", boss: "⚔️", hybrid: "🧬", achv: "🏅", const: "🌌", hours: "⏳", month: "📅" }[e.kind] || "✨";
+  $("#app").innerHTML = `${back}<h1>📜 星嶼編年史</h1><div class="sub">每一個里程碑，和那天島嶼的樣子</div>
+    <div class="row" style="margin:12px 0"><button class="btn ghost" onclick="if(chronIdx>0){chronIdx--;show('chron')}">‹</button><span class="grow small" style="text-align:center">${chronIdx + 1} / ${ev.length}</span><button class="btn ghost" onclick="if(chronIdx<${ev.length - 1}){chronIdx++;show('chron')}">›</button></div>
+    <div class="small" style="text-align:center">${dd.replaceAll("-", "/")}</div><div style="text-align:center;font-size:20px;font-weight:800;color:var(--gold)">${icon} ${e.title}</div>
+    ${e.detail ? `<div style="text-align:center">${esc(e.detail)}</div>` : ""}<canvas id="pastIsle" style="width:100%;margin-top:10px"></canvas><div class="small" style="text-align:center">↑ ${dd.replaceAll("-", "/")} 那天的星嶼</div>`;
+  const past = { ...d, today: dd, flowers: d.flowers.filter(f => f.day <= dd), days: d.days.filter(x => x.day <= dd), fish: d.fish.filter(f => f.day <= dd),
+    weeks: d.weeks.filter(w => w.start <= dd), months: d.months.filter(x => x.month <= mo), decor: [] };
+  const keep = isleMode; isleMode = "zone"; drawIsle($("#pastIsle"), past, buildTiles(past)); isleMode = keep;
 }
 
 /* ───────── 年度星圖 ───────── */
@@ -486,7 +582,7 @@ const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["spirit", 
 function show(t) {
   tab = t; timers.forEach(clearInterval); timers = []; isleStop = true;
   $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === t ? "on" : ""}" onclick="show('${k}')">${l}</button>`).join("");
-  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap, level: levelPage, lab: labPage })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
+  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap, level: levelPage, lab: labPage, talent: talentPage, market: marketPage, chron: chronPage })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
 }
 
 /* ───────── 星時 ───────── */
@@ -495,6 +591,7 @@ async function home() {
   const app = $("#app");
   app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" onclick="show('report')">📊 週報</button><button class="btn ghost grow" onclick="show('stars')">🌌 星座</button><button class="btn ghost grow" onclick="show('achv')">🏅 成就</button><button class="btn ghost grow" onclick="show('bag')">🎒 背包</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost grow" onclick="show('talent')">🌳 天賦</button><button class="btn ghost grow" onclick="show('market')">🏮 夜市</button><button class="btn ghost grow" onclick="show('chron')">📜 編年史</button></div>
     <div id="lv" class="small" style="color:var(--gold);font-weight:700;margin-top:10px;cursor:pointer" onclick="show('level')"></div><div id="timer"></div>
     <div id="visit"></div><div id="boss"></div><div id="live"></div><h2>⏳ 星時存量</h2><div id="credits"></div>
     <h2>💰 星時錢包</h2><div id="wallet"></div>
@@ -693,13 +790,16 @@ async function isle() {
   const cap = lakeCap(hours);
   const have = new Set([...d.days.map(x => x.tree), ...d.flowers.map(x => x.species), ...d.fish.map(x => x.species),
     ...d.weeks.map(w => landmark(w.minutes)), ...d.months.map(m => planet(m.minutes)), ...(d.decor || []).map(x => x.name)].filter(Boolean));
-  app.innerHTML = `<h1>🏝 星嶼</h1><div class="sub">每一次專注，都在這裡留下痕跡</div><button class="btn ghost" style="width:100%;margin-top:10px" onclick="show('lab')">🧬 混種實驗室（魚繁殖・樹嫁接）</button><div id="live"></div>
+  const scenes = `<div class="row" style="gap:6px;margin-top:12px">${[["main", "🏝 主島"], ["village", "🏡 星靈村"], ["meadow", "🌾 草原"], ["forest", "🌲 森林"]].map(([k, l]) =>
+    `<span class="chip grow ${k === isleScene ? "on" : ""}" style="text-align:center" onclick="isleScene='${k}';show('isle')">${l}</span>`).join("")}</div>`;
+  if (isleScene !== "main") { app.innerHTML = `<h1>🏝 星嶼</h1><div class="sub">每一次專注，都在這裡留下痕跡</div>${scenes}<div id="scene"></div>`; return ({ village: villageScene, meadow: meadowScene, forest: forestScene })[isleScene](d); }
+  app.innerHTML = `<h1>🏝 星嶼</h1><div class="sub">每一次專注，都在這裡留下痕跡</div>${scenes}<button class="btn ghost" style="width:100%;margin-top:10px" onclick="show('lab')">🧬 混種實驗室（魚繁殖・樹嫁接）</button><div id="live"></div>
     <div class="card"><div class="row" style="text-align:center">${[["今天", todayMin], ["本週", wk], ["本月", mo], ["累計", d.total_minutes]].map(([k, v]) =>
       `<div class="grow"><div class="small">${k}</div><div class="big" style="font-size:20px">${(v / 60).toFixed(1)}</div><div class="small">小時</div></div>`).join("")}</div>
       <div style="color:var(--mint);font-size:13px;margin-top:8px">🌱 ${nt >= 0 ? `今天再專注 ${hm(TIER_MIN[nt] - todayMin)}，就能升到「${TIER_TREE[nt]}」級（隨機一種）` : "今天已達最高級：傳說樹 👑 記得休息"}</div></div>
     <div style="text-align:right;margin-top:8px">${[["zone", "🌳 分區"], ["calendar", "📅 日曆"]].map(([k, l]) => `<span class="chip ${k === isleMode ? "on" : ""}" onclick="isleMode='${k}';show('isle')">${l}</span>`).join("")}</div>
     <canvas id="isle"></canvas>
-    <div class="small" style="text-align:center">🌳 一棵樹 = 一天 ・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>點湖面進入水族館</div>
+    <div class="small" style="text-align:center">🌳 一棵樹 = 一天（最近 60 天，更早的在🌲森林）・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>點湖面進入水族館；裝飾都搬到🏡星靈村了</div>
     <div class="small" style="color:#5A6290;margin-top:14px">點標題可以收起／展開，長按標題可以拖曳換位置</div><div id="folds">
     <section data-k="region"><h2>🗺 島嶼擴建</h2><div class="fb"><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
     ${[["❄ 雪原", 200, "霜晶雪松", "極地冰魚", "#1B2A55,#BFD9F5"], ["🌸 浮空花園", 500, "浮空花樹", "雲朵鯉", "#3A2357,#F3B6D2"], ["⚓ 星海港口", 1000, "燈塔珊瑚樹", "星港海馬", "#0E2340,#2F7FA8"]].map(([n, need, t, f, g], i) => {
@@ -758,7 +858,8 @@ function drawIsle(cv, d, tiles) {
     flowerRow = n;
     const treeCells = cells.filter(([r]) => r !== flowerRow);
     const cr = (1 + n) / 2, cc = (n - 1) / 2;
-    const withTree = tiles.filter(t => t.tree?.tree);
+    const cut60 = (() => { const t = new Date(d.today + "T00:00:00"); t.setDate(t.getDate() - 60); return t.toISOString().slice(0, 10); })();
+    const withTree = tiles.filter(t => t.tree?.tree && t.day >= cut60);
     const rare = withTree.filter(t => (t.tree.tier ?? 0) >= 3).sort((a, b) => a.tree.tree.localeCompare(b.tree.tree) || a.day.localeCompare(b.day));
     const normal = withTree.filter(t => (t.tree.tier ?? 0) < 3).sort((a, b) => (b.tree.tier ?? 0) - (a.tree.tier ?? 0) || a.tree.tree.localeCompare(b.tree.tree) || a.day.localeCompare(b.day));
     const byCenter = treeCells.slice().sort((a, b) => ((a[0] - cr) ** 2 + (a[1] - cc) ** 2) - ((b[0] - cr) ** 2 + (b[1] - cc) ** 2));
@@ -771,7 +872,7 @@ function drawIsle(cv, d, tiles) {
     normals.forEach((t, i) => placed[key(...rest[i])] = t);
     if (today && normals.length < rest.length) placed[key(...rest[normals.length])] = today;
     const free = rest.filter(sl => !placed[key(...sl)]);
-    (d.decor || []).slice(-free.length || undefined).slice(0, free.length).forEach((dc, i) => decorAt[key(...free[i])] = dc.name);
+    // 裝飾搬到星靈村了，主島不放
     const rank = ["星光花", "盛開花", "花苞", "小草"];
     const fl = d.flowers.slice(-cols * 4).sort((a, b) => rank.indexOf(a.species) - rank.indexOf(b.species));
     for (let c = 0; c < cols; c++) { const s = fl.slice(c * 4, c * 4 + 4); if (s.length) cellFl[key(flowerRow, c)] = s; }
