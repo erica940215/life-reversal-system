@@ -460,6 +460,7 @@ async function talentPage() {
   window.talLearn = async (k, txt) => { try { await rpc("applock_talent_learn", { p_key: k }); toast("✨ 點亮：" + txt); show("talent"); } catch (e) { toast("失敗：" + e.message); } };
   window.talReset = async st => { if (!confirm(`重置所有天賦？\n花 💎30（你有 ${st}），天賦點全部退回`)) return; try { await rpc("applock_talent_reset"); toast("天賦已重置"); show("talent"); } catch (e) { toast("星輝石不夠"); } };
 }
+Object.assign(SPR, { 夜市燈籠攤: "market_0", 旋轉木馬: "market_1", 棉花糖攤: "market_2", 星空摩天輪: "market_3" });
 const MARKET_EMOJI = { 夜市燈籠攤: "🏮", 旋轉木馬: "🎠", 棉花糖攤: "🍭", 星空摩天輪: "🎡" };
 async function marketPage() {
   const [m, d] = await Promise.all([rpc("applock_market"), rpc("applock_get_isle")]);
