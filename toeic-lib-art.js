@@ -30,11 +30,12 @@ window.ART = (() => {
   const pic = k => ART.img[k] ? `<image href="${ART.img[k]}" width="100" height="100"/>` : "";
   function spirit(k) {
     const [c, b, e] = S[k], big = e === "owl";
+    const crown = k[0] === "k" ? `<path d="M34 25 30 8l11 8 9-13 9 13 11-8-4 17Z" fill="#F2C46D" stroke="#A8661A" stroke-width="1.5" stroke-linejoin="round"/><circle cx="50" cy="18" r="3" fill="#C8402F"/>` : "";
     return `${EAR[e](c)}<ellipse cx="50" cy="56" rx="33" ry="33" fill="${c}"/><ellipse cx="50" cy="68" rx="20" ry="18" fill="${b}"/>
       ${big ? `<circle cx="38" cy="48" r="12" fill="${b}"/><circle cx="62" cy="48" r="12" fill="${b}"/>` : ""}
       <circle cx="38" cy="49" r="5.5" fill="${k === "s_cat" ? "#F2C46D" : "#1D2B30"}"/><circle cx="62" cy="49" r="5.5" fill="${k === "s_cat" ? "#F2C46D" : "#1D2B30"}"/><circle cx="40" cy="47" r="1.8" fill="#fff"/><circle cx="64" cy="47" r="1.8" fill="#fff"/>
       ${big ? `<path d="m46 54 4 7 4-7Z" fill="#E59A3C"/>` : `<path d="M46 57q4 4 8 0" stroke="${k === "s_cat" ? "#E9E2D4" : "#1D2B30"}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}
-      <path d="M16 84q18-8 34 0 16-8 34 0v12q-18-7-34 0-16-7-34 0Z" fill="#FBF3E2"/><path d="M50 84v12" stroke="#C9B892" stroke-width="2"/>${badge[k] ? glyph(badge[k], "#A63D26", 24, 82, .13) + glyph(badge[k], "#A63D26", 63, 82, .13) : `<path d="M22 88q12-4 22 0M56 88q12-4 22 0" stroke="#C9B892" stroke-width="1.5" fill="none"/>`}`;
+      ${crown}<path d="M16 84q18-8 34 0 16-8 34 0v12q-18-7-34 0-16-7-34 0Z" fill="#FBF3E2"/><path d="M50 84v12" stroke="#C9B892" stroke-width="2"/>${badge[k] ? glyph(badge[k], "#A63D26", 24, 82, .13) + glyph(badge[k], "#A63D26", 63, 82, .13) : `<path d="M22 88q12-4 22 0M56 88q12-4 22 0" stroke="#C9B892" stroke-width="1.5" fill="none"/>`}`;
   }
   const F = {
     f_globe: `<path d="M28 92h44M50 92V80" stroke="#A87B43" stroke-width="7" stroke-linecap="round"/><path d="M76 24q16 40-26 56" stroke="#A87B43" stroke-width="5" fill="none"/><circle cx="48" cy="46" r="28" fill="#5FA3B5"/><path d="M34 30q14-8 18 4-4 10-14 8-2 12-8 6-4-10 4-18ZM58 48q12-4 14 4-4 16-14 14-6-10 0-18Z" fill="#8FBF83"/>`,
@@ -55,7 +56,7 @@ window.ART = (() => {
   };
   const glyph = (k, c, x = 0, y = 0, z = 1) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${z})">${G[k]}</g>`;
   const KEYS = Object.keys(TOWER.t), badge = {};
-  const LOOK = { office: ["#C98A4B", "#FFF1DD", "fox"], hr: ["#6E7FA8", "#E8ECF6", "owl"], meeting: ["#D9A441", "#FFF0C8", "bear"], finance: ["#4F8F7B", "#E4F1DF", "cat"], logistics: ["#9A6B45", "#E9CBA2", "bear"], marketing: ["#E0604C", "#FFE0B8", "crest"], dining: ["#F0D9CF", "#FFFFFF", "bunny"], travel: ["#5B8FC7", "#E1F0FA", "whale"], customer: ["#7FA06B", "#EDE6BE", "shell"], manufacturing: ["#7A7F88", "#E3E1DA", "horn"], facilities: ["#A8784F", "#F3E3C6", "cat"], legal: ["#8C6F9E", "#EFE4F2", "antler"] };
+  const LOOK = { office: ["#EDE6F2", "#FFFFFF", "fox"], hr: ["#8FA0BF", "#EEF2FA", "owl"], meeting: ["#D9A441", "#FFF0C8", "bear"], finance: ["#2F3440", "#6B6F7C", "cat"], logistics: ["#9A6B45", "#E9CBA2", "bear"], marketing: ["#E0604C", "#FFE0B8", "crest"], dining: ["#DDE6EE", "#FFFFFF", "cat"], travel: ["#5B8FC7", "#E1F0FA", "whale"], customer: ["#3F6B63", "#DCE6C8", "shell"], manufacturing: ["#A34A36", "#F2C48A", "dragon"], facilities: ["#B58A4E", "#F3E3C6", "crest"], legal: ["#EDEBE2", "#FFE7A8", "baize"] };
   KEYS.forEach(k => {
     const [n, d, a, b, c, e] = TOWER.t[k]; S["k_" + k] = LOOK[k]; badge["k_" + k] = k; ITEMS["k_" + k] = [n, "樓主", d];
     [[a, "普"], [b, "普"], [c, "珍"], [e, "華"]].forEach(([x, q], i) => { ITEMS[`d_${k}${i + 1}`] = [x, q]; badge[`d_${k}${i + 1}`] = k; });
@@ -102,7 +103,7 @@ window.ART = (() => {
     </svg>`;
   }
   function icon(k) {
-    if (ART.img[k]) return `<img src="${ART.img[k]}" alt="">`;
+    if (ART.img[k]) return `<img src="${ART.img[k]}" alt="" loading="lazy">`;
     const w = s => `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
     if (S[k]) return w(spirit(k)); if (F[k]) return w(F[k]); if (badge[k]) return w(emblem(k));
     if (ROOMS[k]) return `<svg viewBox="18 20 94 100" aria-hidden="true"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${ROOMS[k][1]}"/><stop offset="1" stop-color="${ROOMS[k][0]}"/></linearGradient><clipPath id="c${k}"><rect x="23" y="25" width="84" height="90" rx="42"/></clipPath></defs><rect x="18" y="20" width="94" height="100" rx="47" fill="#A87349"/><g clip-path="url(#c${k})"><rect x="22" y="24" width="86" height="92" fill="url(#g${k})"/>${view(k)}</g></svg>`;
@@ -125,7 +126,7 @@ window.ART = (() => {
     L3: ["碎念鸚", "bat", "#3F9FA8", "…", "話很多，重點只講一次。"], R: ["迷宮書蟲", "vine", "#B58A3C", "¶", "把答案藏在第三段。"]
   };
   function monster(k) {
-    if (ART.img["x_" + k]) return `<img src="${ART.img["x_" + k]}" alt="">`;
+    if (ART.img["x_" + k]) return `<img src="${ART.img["x_" + k]}" alt="" loading="lazy">`;
     const [, sh, c, t] = MONS[k], eye = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBF3E2"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * .5}" fill="#1D2B30"/>`;
     const B = {
       blob: `<path d="M10 84Q6 34 50 22q44 12 40 62-10 8-20 0-10 8-20 0-10 8-20 0-10 8-20 0Z" fill="${c}"/><path d="M26 44q6-10 16-12" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/>`,
@@ -141,5 +142,8 @@ window.ART = (() => {
     }[sh];
     return `<svg viewBox="0 0 100 100" aria-hidden="true">${B}${sh === "twin" ? "" : eye(38, 42) + eye(62, 42)}<text x="50" y="${sh === "twin" ? 78 : 72}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="19" fill="#FBF3E2">${t}</text></svg>`;
   }
-  return { ITEMS, RC, MONS, monster, scene, icon, img: {} };
+  /* 素材：img/toeic/<代號>.webp。樓主（k_ 開頭）的圖到了就把 KEEPER 改成 true */
+  const img = {}, KEEPER = false, has = [...Object.keys(ITEMS).filter(k => "dm".includes(k[0]) || (k[0] === "k" && KEEPER)), ...Object.keys(S).filter(k => k[0] === "s"), ...Object.keys(MONS).map(k => "x_" + k), "chest0", "chest1"];
+  has.forEach(k => { img[k] = `img/toeic/${k}.webp`; });
+  return { ITEMS, RC, MONS, monster, scene, icon, img };
 })();
