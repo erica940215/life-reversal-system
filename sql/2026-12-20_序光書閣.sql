@@ -60,7 +60,7 @@ declare u uuid := tl_me(); t date := app_today(); good boolean := (p->>'ok')::bo
   w toeic_lib_words%rowtype; q toeic_review%rowtype; ns int; clr boolean := false; c int; got int := 0;
 begin
   if good is null or r is null or a not in ('vocab','pos','verb','link','read','listen') or s not in ('daily','review','extra','week','level','fight','boss') then raise exception '資料格式不對'; end if;
-  insert into toeic_lib_log(user_id, day, ab, ok, src, ref, tag) values (u, t, a, good, s, r, left(p->>'mk', 10));
+  insert into toeic_lib_log(user_id, day, ab, ok, src, ref, tag) values (u, t, a, good, s, r, left(p->>'mk', 20));
   if p->>'kind' = 'word' then
     select * into w from toeic_lib_words where user_id = u and word = r for update;
     if not found then
@@ -326,7 +326,7 @@ declare u uuid := tl_me(); t date := app_today(); sc text := p->>'sec'; n int; n
 begin
   if sc is null or sc not in ('all','L','R','mini') or jsonb_typeof(p->'rows') is distinct from 'array' or jsonb_array_length(p->'rows') > 200 then raise exception '格式不對'; end if;
   n := jsonb_array_length(p->'rows');
-  insert into toeic_lib_log(user_id, day, ab, ok, src, ref, tag) select u, t, x->>'ab', (x->>'ok')::boolean, 'exam', left(x->>'ref', 80), left(x->>'mk', 10) from jsonb_array_elements(p->'rows') x where x->>'ab' in ('vocab','pos','verb','link','read','listen');
+  insert into toeic_lib_log(user_id, day, ab, ok, src, ref, tag) select u, t, x->>'ab', (x->>'ok')::boolean, 'exam', left(x->>'ref', 80), left(x->>'mk', 20) from jsonb_array_elements(p->'rows') x where x->>'ab' in ('vocab','pos','verb','link','read','listen');
   insert into toeic_answers(user_id, qid, part, tag, correct, mode, day) select u, left(x->>'ref', 80), (x->>'part')::int, left(x->>'tag', 20), (x->>'ok')::boolean, 'test', t from jsonb_array_elements(p->'rows') x;
   insert into toeic_review(user_id, qid, part, tag, stage, due)
     select u, left(x->>'ref', 80), (x->>'part')::int, left(x->>'tag', 20), 0, t + 1 from jsonb_array_elements(p->'rows') x where not (x->>'ok')::boolean order by random() limit 20
