@@ -6,7 +6,9 @@ create table if not exists public.toeic_lib (
   tickets int not null default 3 check (tickets >= 0), shards int not null default 0, ink int not null default 0 check (ink >= 0),
   pity int not null default 0, pulls int not null default 0, lamps int not null default 0 check (lamps >= 0),
   hints int not null default 1 check (hints >= 0), cleared int not null default 0,
-  items jsonb not null default '{}', layout jsonb not null default '{}', exam jsonb, exam_paid date, mons jsonb not null default '{}', rush_best int not null default 0, rush_on date, created_at timestamptz not null default now());
+  items jsonb not null default '{}', layout jsonb not null default '{}', exam jsonb, exam_paid date, mons jsonb not null default '{}', rush_best int not null default 0, rush_on date,
+  theme int not null default 1 check (theme >= 0), tpity int not null default 0, mpity int not null default 0, topics jsonb not null default '{}', cards jsonb, card_on date,
+  chest_on date, chest_n int not null default 0, omen_on date, omen_i int, created_at timestamptz not null default now());
 create table if not exists public.toeic_lib_days (
   user_id uuid not null references auth.users(id) on delete cascade, day date not null,
   ok int not null default 0, total int not null default 0, lamp boolean not null default false, primary key (user_id, day));
@@ -57,7 +59,7 @@ create or replace function public.tl_answer(p jsonb) returns json language plpgs
 declare u uuid := tl_me(); t date := app_today(); good boolean := (p->>'ok')::boolean; a text := p->>'ab'; s text := p->>'src'; r text := left(p->>'ref', 80);
   w toeic_lib_words%rowtype; q toeic_review%rowtype; ns int; clr boolean := false; c int; got int := 0;
 begin
-  if good is null or r is null or a not in ('vocab','pos','verb','link','read','listen') or s not in ('daily','review','extra','week','level','fight') then raise exception '資料格式不對'; end if;
+  if good is null or r is null or a not in ('vocab','pos','verb','link','read','listen') or s not in ('daily','review','extra','week','level','fight','boss') then raise exception '資料格式不對'; end if;
   insert into toeic_lib_log(user_id, day, ab, ok, src, ref, tag) values (u, t, a, good, s, r, left(p->>'mk', 10));
   if p->>'kind' = 'word' then
     select * into w from toeic_lib_words where user_id = u and word = r for update;
@@ -114,8 +116,9 @@ create or replace function public.tl_pool() returns table(k text, r text) langua
   ('s_dragon','仙'),('s_baize','仙'),('r_aurora','仙'),('r_dawn','仙') $$;
 
 /* 抽獎：凡45 普30 珍17 華7 仙1，每 10 抽保底珍以上 */
-create or replace function public.tl_draw(p_n int) returns json language plpgsql security definer set search_path = public as $$
-declare u uuid := tl_me(); st toeic_lib%rowtype; i int; x float8; rr text; it text; dup boolean; amt int; res jsonb := '[]';
+drop function if exists public.tl_draw(int);
+create or replace function public.tl_draw(p_n int, p_month boolean default false) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); st toeic_lib%rowtype; i int; x float8; rr text; it text; dup boolean; amt int; res jsonb := '[]'; mo text := 'm_' || extract(month from app_today())::int;
 begin
   if p_n is null or p_n not in (1, 10) then raise exception '只能抽 1 次或 10 次'; end if;
   select * into st from toeic_lib where user_id = u for update;
@@ -125,6 +128,7 @@ begin
     st.pulls := st.pulls + 1; st.pity := st.pity + 1;
     x := random() * case when st.pity >= 10 then 25 else 100 end;
     rr := case when x < 1 then '仙' when x < 8 then '華' when x < 25 then '珍' when x < 55 then '普' else '凡' end;
+    if p_month then st.mpity := st.mpity + 1; if st.mpity >= 60 then rr := '仙'; end if; end if;
     if rr in ('珍','華','仙') then st.pity := 0; end if;
     dup := false; amt := 0; x := random();
     if rr = '凡' then
@@ -132,15 +136,137 @@ begin
     elsif rr = '普' and x < 0.35 then it := 'hint'; st.hints := st.hints + 1;
     elsif rr = '珍' and x < 0.25 then it := 'lamp'; st.lamps := st.lamps + 1;
     else
-      select k into it from tl_pool() where r = rr order by random() limit 1;
+      if p_month and rr = '仙' then it := mo || 'a'; st.mpity := 0;
+      elsif p_month and rr = '華' and random() < 0.5 then it := mo || 'b';
+      else select k into it from tl_pool() where r = rr order by random() limit 1; end if;
       if st.items ? it then dup := true; amt := case rr when '普' then 5 when '珍' then 20 when '華' then 60 else 200 end; st.ink := st.ink + amt;
       else st.items := st.items || jsonb_build_object(it, 1); end if;
     end if;
     res := res || jsonb_build_object('k', it, 'r', rr, 'dup', dup, 'ink', amt);
   end loop;
   st.tickets := st.tickets + st.shards / 5; st.shards := st.shards % 5;
-  update toeic_lib set tickets = st.tickets, shards = st.shards, ink = st.ink, pity = st.pity, pulls = st.pulls, lamps = st.lamps, hints = st.hints, items = st.items where user_id = u;
+  update toeic_lib set tickets = st.tickets, shards = st.shards, ink = st.ink, pity = st.pity, mpity = st.mpity, pulls = st.pulls, lamps = st.lamps, hints = st.hints, items = st.items where user_id = u;
   return res::json;
+end $$;
+
+/* 主題單字對照（給里程碑和挑戰計算用，前端讀不到） */
+create table if not exists public.toeic_lib_topics (topic text not null, word text primary key);
+alter table public.toeic_lib_topics enable row level security;
+revoke all on public.toeic_lib_topics from anon, authenticated;
+insert into public.toeic_lib_topics(topic, word) select v.t, w from (values
+('hr', array['applicant','candidate','résumé','qualified','qualification','experience','recruit','hire','interview','position','opening','vacancy','employee','employer','personnel','staff','supervisor','colleague','promote','promotion','transfer','resign','retire','retirement','salary','wage','benefit','bonus','raise','compensation','payroll','training','orientation','workshop','evaluation','performance','reference','recommendation','internship','full-time','part-time','shift','overtime','leave','absence','deadline','apply','eligible','expertise','dedicated']),
+('office', array['document','file','folder','copy','photocopier','printer','supplies','stationery','desk','cabinet','drawer','memo','notice','announcement','schedule','reschedule','postpone','cancel','appointment','reminder','attach','attachment','forward','reply','extension','receptionist','assistant','assignment','task','responsible','handle','submit','review','approve','approval','complete','update','confirm','inform','directory','password','access','log in','technician','malfunction','headquarters','branch','department','division','workstation']),
+('meeting', array['meeting','conference','agenda','minutes','attend','attendee','participant','presentation','present','presenter','slide','handout','projector','chair','discuss','discussion','propose','proposal','suggestion','opinion','agree','decision','vote','board','committee','executive','summarize','brief','outline','objective','goal','priority','issue','address','progress','conference call','feedback','input','consensus','collaborate','cooperation','teleconference','videoconference','convene','adjourn','unanimous','reach','clarify','in charge of','quorum']),
+('finance', array['budget','expense','reimburse','reimbursement','receipt','invoice','bill','payment','pay','account','accountant','accounting','audit','balance','revenue','profit','profitable','loss','cost','estimate','quote','fee','charge','discount','tax','deposit','withdraw','transaction','financial','fiscal year','quarter','quarterly','annual','figure','statement','investment','investor','fund','loan','interest','asset','debt','increase','decrease','decline','expenditure','overdue','refund','economical','affordable']),
+('marketing', array['market','marketing','advertise','advertisement','campaign','launch','advertising agency','brand','logo','slogan','target','consumer','customer','client','survey','research','demand','competitor','competitive','sales','representative','commission','retail','retailer','wholesale','merchandise','product','feature','sample','catalog','brochure','flyer','coupon','special offer','sale','expand','expansion','growth','trend','strategy','analysis','potential','reputation','endorse','publicity','press release','exhibition','booth','negotiate','market share']),
+('logistics', array['order','purchase','supplier','vendor','inventory','stock','warehouse','shipment','ship','shipping','deliver','delivery','package','parcel','courier','track','tracking number','delay','backorder','quantity','bulk','supply','procurement','requisition','distribution','distribute','logistics','freight','cargo','container','load','unload','forklift','pallet','label','fragile','damaged','replace','return','exchange','dispatch','express','estimated','arrival','on hand','in stock','sold out','customs','import','export']),
+('manufacturing', array['factory','plant','manufacture','manufacturer','produce','production','assembly','assemble','equipment','machinery','maintenance','operate','operation','inspect','inspection','quality','quality control','defect','defective','safety','regulation','comply','standard','capacity','output','efficiency','efficient','material','component','part','device','install','installation','repair','breakdown','upgrade','automated','procedure','process','specification','prototype','design','engineer','facility','protective','hazard','shut down','supervise','recycle','environmentally friendly']),
+('travel', array['flight','aboard','boarding pass','gate','departure','excursion','depart','delayed','itinerary','reservation','book','accommodation','check in','check out','luggage','baggage claim','carry-on','passport','visa','destination','round-trip','one-way','fare','aisle seat','connecting flight','layover','terminal','shuttle','transportation','commute','rent','tour','tourist','sightseeing','landmark','souvenir','currency','exchange rate','business trip','travel agency','travel expenses','amenities','complimentary','suite','cruise','lobby','concierge','jet lag','route','platform']),
+('dining', array['restaurant','menu','specialty','dish','appetizer','dessert','beverage','cuisine','chef','server','waiter','table for two','reserve','cater','catering','banquet','reception','refreshments','buffet','vegetarian','ingredient','recipe','dine','takeout','tip','event','venue','host','organize','organizer','celebrate','anniversary','ceremony','award','guest','invitation','RSVP','register','registration','admission','ticket','entertainment','audience','volunteer','fundraiser','sponsor','festival','exhibit','gallery','seating']),
+('customer', array['customer service','complaint','complain','apologize','inconvenience','resolve','solution','satisfied','satisfaction','inquiry','inquire','assist','assistance','warranty','guarantee','policy','membership','loyal','loyalty program','testimonial','hotline','technical support','hold','courtesy','valid','expire','renew','subscription','subscribe','newsletter','personal information','accommodate','confirmation','available','unavailable','patience','courteous','prompt','promptly','appreciate','grateful','regret','replacement','compensate','voucher','in-store','refund policy','ensure','reliable','convenient']),
+('legal', array['contract','agreement','sign','signature','terms','condition','clause','renewal','expiration','effective','binding','negotiation','party','legal','lawyer','attorney','law firm','legislation','intellectual property','violate','penalty','fine','permit','license','authorize','authorization','confidential','disclose','liability','insurance','claim','dispute','settle','merger','merge','acquisition','acquire','partnership','contractual','bid','amend','draft','revise','legally','compliance','obligation','entitled','terminate','void','witness']),
+('facilities', array['property','real estate','lease','tenant','landlord','mortgage','utilities','apartment','residential','commercial','office space','renovate','renovation','construction','contractor','architect','blueprint','floor plan','spacious','furnished','furniture','appliance','property manager','fixture','plumber','leak','heating','air conditioning','elevator','stairs','entrance','exit','parking lot','parking space','security','access card','premises','lounge','storage','basement','relocate','relocation','move','neighborhood','located','vacant','occupy','ventilation','landscaping','janitor'])) v(t, ws), unnest(v.ws) w on conflict do nothing;
+
+/* 主題珍藏池：普 55、珍 30、華 15，每 10 抽保底華 */
+create or replace function public.tl_draw_theme(p_t text, p_n int) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); st toeic_lib%rowtype; i int; x float8; rr text; it text; dup boolean; amt int; res jsonb := '[]';
+begin
+  if p_n is null or p_n not in (1, 10) then raise exception '只能抽 1 次或 10 次'; end if;
+  if p_t is null or not exists (select 1 from toeic_lib_topics where topic = p_t) then raise exception '沒有這個主題'; end if;
+  select * into st from toeic_lib where user_id = u for update;
+  if st.theme < p_n then raise exception '主題券不夠'; end if;
+  st.theme := st.theme - p_n;
+  for i in 1..p_n loop
+    st.tpity := st.tpity + 1; x := random();
+    if st.tpity >= 10 or x < 0.15 then rr := '華'; it := '4'; st.tpity := 0; elsif x < 0.45 then rr := '珍'; it := '3'; else rr := '普'; it := case when random() < 0.5 then '1' else '2' end; end if;
+    it := 'd_' || p_t || it; dup := st.items ? it; amt := 0;
+    if dup then amt := case rr when '普' then 5 when '珍' then 20 else 60 end; st.ink := st.ink + amt; else st.items := st.items || jsonb_build_object(it, 1); end if;
+    res := res || jsonb_build_object('k', it, 'r', rr, 'dup', dup, 'ink', amt);
+  end loop;
+  update toeic_lib set theme = st.theme, tpity = st.tpity, ink = st.ink, items = st.items where user_id = u;
+  return res::json;
+end $$;
+
+/* 樓閣里程碑：每學會 10 字一格，加上 50 字全到珍階的金章 */
+create or replace function public.tl_mile(p_t text) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); tt jsonb; n int; hi int; m int; i int; tk int := 0; th int := 0; sh int := 0; gold boolean := false;
+begin
+  select topics into tt from toeic_lib where user_id = u for update;
+  select count(*) filter (where w.stage > 0), count(*) filter (where w.stage >= 3) into n, hi from toeic_lib_topics t join toeic_lib_words w on w.word = t.word and w.user_id = u where t.topic = p_t;
+  m := coalesce((tt->p_t->>'m')::int, 0);
+  for i in m + 1 .. least(n / 10, 5) loop
+    if i in (1, 3) then th := th + 1; elsif i = 2 then sh := sh + 3; elsif i = 4 then tk := tk + 1; else tk := tk + 2; end if;
+  end loop;
+  if hi >= 50 and not coalesce((tt->p_t->>'gold')::boolean, false) then gold := true; tk := tk + 3; end if;
+  if tk + th + sh = 0 then raise exception '還沒有可以領的獎勵'; end if;
+  update toeic_lib set topics = tt || jsonb_build_object(p_t, coalesce(tt->p_t, '{}') || jsonb_build_object('m', greatest(m, least(n / 10, 5))) || case when gold then '{"gold":true}'::jsonb else '{}'::jsonb end),
+    theme = theme + th, tickets = tickets + tk + (shards + sh) / 5, shards = (shards + sh) % 5 where user_id = u;
+  return json_build_object('ticket', tk, 'theme', th, 'shard', sh, 'gold', gold);
+end $$;
+
+/* 挑戰樓主：最近 10 題都是這層的挑戰，而且至少對 8 題；翻牌一天一次，三張牌先洗好 */
+create or replace function public.tl_pass(p_t text) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); st toeic_lib%rowtype; n int; k int; a bigint; first boolean; chap boolean := false; g text[]; cd jsonb; deal boolean;
+begin
+  select * into st from toeic_lib where user_id = u for update;
+  if p_t is null or not exists (select 1 from toeic_lib_topics where topic = p_t) then raise exception '沒有這個主題'; end if;
+  select count(*) into n from toeic_lib_topics t join toeic_lib_words w on w.word = t.word and w.user_id = u where t.topic = p_t and (w.stage > 0 or w.right_n > 0);
+  if n < 30 then raise exception '先學會 30 個字'; end if;
+  select count(*) filter (where tag = p_t), count(*) filter (where tag = p_t and ok), max(id) into n, k, a from (select id, tag, ok from toeic_lib_log where user_id = u and src = 'boss' and day = app_today() and id > coalesce((st.topics->p_t->>'at')::bigint, 0) order by id desc limit 10) x;
+  if n < 10 or k < 8 then raise exception '這次沒有過關'; end if;
+  first := not coalesce((st.topics->p_t->>'pass')::boolean, false);
+  st.topics := st.topics || jsonb_build_object(p_t, coalesce(st.topics->p_t, '{}') || jsonb_build_object('pass', true, 'at', a));
+  if first then
+    st.theme := st.theme + 2; st.items := st.items || jsonb_build_object('k_' || p_t, 1);
+    foreach g slice 1 in array array[['office','hr','meeting'],['finance','logistics','marketing'],['dining','travel','customer'],['manufacturing','facilities','legal']] loop
+      if p_t = any(g) then chap := (select bool_and(coalesce((st.topics->x->>'pass')::boolean, false)) from unnest(g) x); end if;
+    end loop;
+    if chap then st.tickets := st.tickets + 5; end if;
+  end if;
+  deal := first or st.card_on is distinct from app_today();
+  if deal then
+    select jsonb_agg(c) into cd from (select c from unnest(array['ink30','ink80','shard2','ticket1','ticket2','theme1','hint2','lamp1']) c order by random() limit 3) x;
+    st.cards := cd; st.card_on := app_today();
+  end if;
+  update toeic_lib set topics = st.topics, theme = st.theme, items = st.items, tickets = st.tickets, cards = st.cards, card_on = st.card_on where user_id = u;
+  return json_build_object('first', first, 'chapter', chap, 'cards', deal);
+end $$;
+
+create or replace function public.tl_pick(p_i int) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); c jsonb; g text;
+begin
+  select cards into c from toeic_lib where user_id = u for update;
+  if c is null then raise exception '現在沒有牌可以翻'; end if;
+  if p_i is null or p_i not between 0 and 2 then raise exception '請選一張牌'; end if;
+  g := c->>p_i;
+  update toeic_lib set cards = null, ink = ink + case g when 'ink30' then 30 when 'ink80' then 80 else 0 end, tickets = tickets + case g when 'ticket1' then 1 when 'ticket2' then 2 else 0 end + (shards + case g when 'shard2' then 2 else 0 end) / 5,
+    shards = (shards + case g when 'shard2' then 2 else 0 end) % 5, theme = theme + (g = 'theme1')::int, hints = hints + 2 * (g = 'hint2')::int, lamps = lamps + (g = 'lamp1')::int where user_id = u;
+  return json_build_object('got', g, 'cards', c);
+end $$;
+
+/* 加練寶箱：今天每日一關以外答對 10／25／50 題 */
+create or replace function public.tl_chest() returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); st toeic_lib%rowtype; n int; c int;
+begin
+  select * into st from toeic_lib where user_id = u for update;
+  c := case when st.chest_on = app_today() then st.chest_n else 0 end;
+  select count(*) into n from toeic_lib_log where user_id = u and day = app_today() and ok and src in ('extra','fight','boss');
+  if c >= 3 or n < (array[10,25,50])[c + 1] then raise exception '還不能開寶箱'; end if;
+  update toeic_lib set chest_on = app_today(), chest_n = c + 1, ink = ink + 15 * (c = 0)::int, tickets = tickets + (shards + 2 * (c = 1)::int) / 5, shards = (shards + 2 * (c = 1)::int) % 5, theme = theme + (c = 2)::int where user_id = u;
+  return json_build_object('ink', 15 * (c = 0)::int, 'shard', 2 * (c = 1)::int, 'theme', (c = 2)::int);
+end $$;
+
+/* 今日籤：點燈後一天一次 */
+create or replace function public.tl_omen() returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); x float8 := random(); k text; n int; i int := floor(random() * 16);
+begin
+  if not exists (select 1 from toeic_lib_days where user_id = u and day = app_today() and not lamp) then raise exception '先點亮今天的燈'; end if;
+  k := case when x < 0.55 then 'ink' when x < 0.8 then 'shard' when x < 0.92 then 'hint' else 'theme' end;
+  n := case when k = 'ink' then 5 + floor(random() * 4)::int * 5 else 1 end;
+  update toeic_lib set omen_on = app_today(), omen_i = i, ink = ink + case when k = 'ink' then n else 0 end, tickets = tickets + (shards + (k = 'shard')::int) / 5, shards = (shards + (k = 'shard')::int) % 5,
+    hints = hints + (k = 'hint')::int, theme = theme + (k = 'theme')::int where user_id = u and omen_on is distinct from app_today();
+  if not found then raise exception '今天抽過了'; end if;
+  return json_build_object('i', i, 'k', k, 'n', n);
 end $$;
 
 /* 用墨水換還沒有的收藏 */
@@ -241,5 +367,5 @@ begin
   return json_build_object('best', b, 'shards', g);
 end $$;
 
-revoke execute on function public.tl_capture(text), public.tl_rush(int), public.tl_exam_save(jsonb), public.tl_exam_finish(jsonb), public.tl_me(), public.tl_load(), public.tl_answer(jsonb), public.tl_streak(uuid, date), public.tl_finish(), public.tl_pool(), public.tl_draw(int), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() from public, anon, authenticated;
-grant execute on function public.tl_capture(text), public.tl_rush(int), public.tl_exam_save(jsonb), public.tl_exam_finish(jsonb), public.tl_load(), public.tl_answer(jsonb), public.tl_finish(), public.tl_draw(int), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() to authenticated;
+revoke execute on function public.tl_draw_theme(text, int), public.tl_mile(text), public.tl_pass(text), public.tl_pick(int), public.tl_chest(), public.tl_omen(), public.tl_capture(text), public.tl_rush(int), public.tl_exam_save(jsonb), public.tl_exam_finish(jsonb), public.tl_me(), public.tl_load(), public.tl_answer(jsonb), public.tl_streak(uuid, date), public.tl_finish(), public.tl_pool(), public.tl_draw(int, boolean), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() from public, anon, authenticated;
+grant execute on function public.tl_draw_theme(text, int), public.tl_mile(text), public.tl_pass(text), public.tl_pick(int), public.tl_chest(), public.tl_omen(), public.tl_capture(text), public.tl_rush(int), public.tl_exam_save(jsonb), public.tl_exam_finish(jsonb), public.tl_load(), public.tl_answer(jsonb), public.tl_finish(), public.tl_draw(int, boolean), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() to authenticated;

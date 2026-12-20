@@ -27,13 +27,14 @@ window.ART = (() => {
     dragon: c => `<path d="M34 26Q22 16 26 2q10 8 16 20ZM66 26Q78 16 74 2 64 10 58 22Z" fill="#F2C46D"/><path d="M16 60Q-6 34 4 26q12 6 22 22ZM84 60q22-26 12-34-12 6-22 22Z" fill="${c}"/>`,
     baize: () => `<path d="M50 26 46 2Q54 8 54 26Z" fill="#F2C46D"/><path d="M24 34Q10 22 14 10q12 6 20 14ZM76 34q14-12 10-24-12 6-20 14Z" fill="#DDE7EC"/><path d="M18 62Q2 60 4 78q10 4 18-2ZM82 62q16-2 14 16-10 4-18-2Z" fill="#CFE3EA"/>`
   };
+  const pic = k => ART.img[k] ? `<image href="${ART.img[k]}" width="100" height="100"/>` : "";
   function spirit(k) {
     const [c, b, e] = S[k], big = e === "owl";
     return `${EAR[e](c)}<ellipse cx="50" cy="56" rx="33" ry="33" fill="${c}"/><ellipse cx="50" cy="68" rx="20" ry="18" fill="${b}"/>
       ${big ? `<circle cx="38" cy="48" r="12" fill="${b}"/><circle cx="62" cy="48" r="12" fill="${b}"/>` : ""}
       <circle cx="38" cy="49" r="5.5" fill="${k === "s_cat" ? "#F2C46D" : "#1D2B30"}"/><circle cx="62" cy="49" r="5.5" fill="${k === "s_cat" ? "#F2C46D" : "#1D2B30"}"/><circle cx="40" cy="47" r="1.8" fill="#fff"/><circle cx="64" cy="47" r="1.8" fill="#fff"/>
       ${big ? `<path d="m46 54 4 7 4-7Z" fill="#E59A3C"/>` : `<path d="M46 57q4 4 8 0" stroke="${k === "s_cat" ? "#E9E2D4" : "#1D2B30"}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}
-      <path d="M16 84q18-8 34 0 16-8 34 0v12q-18-7-34 0-16-7-34 0Z" fill="#FBF3E2"/><path d="M50 84v12" stroke="#C9B892" stroke-width="2"/><path d="M22 88q12-4 22 0M56 88q12-4 22 0" stroke="#C9B892" stroke-width="1.5" fill="none"/>`;
+      <path d="M16 84q18-8 34 0 16-8 34 0v12q-18-7-34 0-16-7-34 0Z" fill="#FBF3E2"/><path d="M50 84v12" stroke="#C9B892" stroke-width="2"/>${badge[k] ? glyph(badge[k], "#A63D26", 24, 82, .13) + glyph(badge[k], "#A63D26", 63, 82, .13) : `<path d="M22 88q12-4 22 0M56 88q12-4 22 0" stroke="#C9B892" stroke-width="1.5" fill="none"/>`}`;
   }
   const F = {
     f_globe: `<path d="M28 92h44M50 92V80" stroke="#A87B43" stroke-width="7" stroke-linecap="round"/><path d="M76 24q16 40-26 56" stroke="#A87B43" stroke-width="5" fill="none"/><circle cx="48" cy="46" r="28" fill="#5FA3B5"/><path d="M34 30q14-8 18 4-4 10-14 8-2 12-8 6-4-10 4-18ZM58 48q12-4 14 4-4 16-14 14-6-10 0-18Z" fill="#8FBF83"/>`,
@@ -44,6 +45,31 @@ window.ART = (() => {
     f_gramo: `<path d="M22 72h56v20H22Z" fill="#8A5A3B"/><ellipse cx="50" cy="71" rx="26" ry="6" fill="#1D2B30"/><path d="M58 68Q74 56 58 44" stroke="#D9A441" stroke-width="5" fill="none"/><path d="M62 48Q30 52 16 18 50 2 78 22 76 42 62 48Z" fill="#F2C46D"/><ellipse cx="46" cy="18" rx="31" ry="9" transform="rotate(4 46 18)" fill="#A87426"/>`
   };
   const stars = (n, x, y, w, h, c) => Array.from({ length: n }, (_, i) => `<circle cx="${x + (i * 47 + 13) % w}" cy="${y + (i * 29 + 7) % h}" r="${1 + i % 3 * .5}" fill="${c}"/>`).join("");
+  /* 主題與月份圖示（100×100） */
+  const G = {
+    office: '<path d="M20 30h24l6 8h30v40H20Z"/>', hr: '<circle cx="50" cy="36" r="15"/><path d="M22 80q4-26 28-26t28 26Z"/>', meeting: '<path d="M18 24h64v40H50L34 80V64H18Z"/>', finance: '<path d="M50 18a32 32 0 1 0 .1 0Zm-4 12h8v6q8 2 9 9h-9q-4-4-8 0 0 4 8 5 11 3 9 12-2 6-9 7v6h-8v-6q-8-2-9-10h9q4 5 8 1 0-4-8-5-10-3-9-12 2-5 9-7Z" fill-rule="evenodd"/>',
+    logistics: '<path d="M50 16 82 32v36L50 84 18 68V32Zm0 8L30 34l20 10 20-10ZM46 51 26 41v22l20 10Z" fill-rule="evenodd"/>', marketing: '<path d="M18 42h18l36-20v56L36 60H18ZM78 42q10 8 0 16ZM28 64h12l5 18H33Z"/>', dining: '<path d="M16 66q2-34 34-34t34 34ZM46 24h8v8h-8ZM12 70h76v8H12Z"/>', travel: '<path d="m14 54 72-32-20 60-16-22-18 12 2-18Z"/>',
+    customer: '<path d="M50 82Q14 56 20 36q8-18 30-2 22-16 30 2 6 20-30 46Z"/>', manufacturing: '<path d="m44 14h12l3 11 9 4 10-6 8 9-6 10 4 8 10 3v10l-11 3-4 9 6 10-9 8-10-6-8 4-3 10H45l-3-11-9-4-10 6-8-9 6-9-4-9-10-3V43l11-3 4-8-6-10 9-8 10 6 6-3Zm6 22a14 14 0 1 0 .1 0Z" fill-rule="evenodd"/>', facilities: '<path d="M22 84V24l32-10v70Zm36 0V36l20 8v40ZM30 32v8h8v-8Zm0 16v8h8v-8Zm0 16v8h8v-8Z" fill-rule="evenodd"/>', legal: '<path d="M46 14h8v8l26 6-2 6-4-1 12 25q-12 12-24 0l10-27-18-4v48h14v7H32v-7h14V27l-18 4 10 27q-12 12-24 0l12-25-4 1-2-6 26-6Z"/>',
+    m1: '<path d="M46 12h8v76h-8ZM14 34l4-7 66 38-4 7ZM80 27l4 7-66 38-4-7Z"/>', m2: '<path d="M16 28h68v46H16Zm6 6 28 20 28-20Z" fill-rule="evenodd"/>', m3: '<path d="M47 84V50Q20 50 18 24q28 0 32 20 6-24 32-24-2 28-29 30v34Z"/>', m4: '<circle cx="50" cy="28" r="14"/><circle cx="71" cy="43" r="14"/><circle cx="63" cy="68" r="14"/><circle cx="37" cy="68" r="14"/><circle cx="29" cy="43" r="14"/>', m5: '<circle cx="50" cy="50" r="13"/><path d="M47 12h6v16h-6ZM47 72h6v16h-6ZM12 47h16v6H12ZM72 47h16v6H72Z"/>', m6: '<path d="M50 14q30 32 22 52-8 20-22 20T28 66q-8-20 22-52Z"/>',
+    m7: '<path d="M12 62q12-34 40-38 24 0 26 22-10-10-20-2-6 10 6 18 12 6 24 0v16H12Z"/>', m8: '<path d="m50 12 11 26 28 2-22 18 8 28-25-16-25 16 8-28L11 40l28-2Z"/>', m9: '<circle cx="50" cy="50" r="34"/>', m10: '<path d="m50 12 8 18 14-6-4 18 18 4-14 12 6 12-22-2-2 20h-8l-2-20-22 2 6-12-14-12 18-4-4-18 14 6Z"/>', m11: '<path d="M44 12h12v8h10l6 14v36l-6 14H34l-6-14V34l6-14h10Z"/>', m12: '<path d="m50 10 18 24h-9l17 22h-10l18 22H55v12H45V78H16l18-22H24l17-22h-9Z"/>'
+  };
+  const glyph = (k, c, x = 0, y = 0, z = 1) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${z})">${G[k]}</g>`;
+  const KEYS = Object.keys(TOWER.t), badge = {};
+  const LOOK = { office: ["#C98A4B", "#FFF1DD", "fox"], hr: ["#6E7FA8", "#E8ECF6", "owl"], meeting: ["#D9A441", "#FFF0C8", "bear"], finance: ["#4F8F7B", "#E4F1DF", "cat"], logistics: ["#9A6B45", "#E9CBA2", "bear"], marketing: ["#E0604C", "#FFE0B8", "crest"], dining: ["#F0D9CF", "#FFFFFF", "bunny"], travel: ["#5B8FC7", "#E1F0FA", "whale"], customer: ["#7FA06B", "#EDE6BE", "shell"], manufacturing: ["#7A7F88", "#E3E1DA", "horn"], facilities: ["#A8784F", "#F3E3C6", "cat"], legal: ["#8C6F9E", "#EFE4F2", "antler"] };
+  KEYS.forEach(k => {
+    const [n, d, a, b, c, e] = TOWER.t[k]; S["k_" + k] = LOOK[k]; badge["k_" + k] = k; ITEMS["k_" + k] = [n, "樓主", d];
+    [[a, "普"], [b, "普"], [c, "珍"], [e, "華"]].forEach(([x, q], i) => { ITEMS[`d_${k}${i + 1}`] = [x, q]; badge[`d_${k}${i + 1}`] = k; });
+  });
+  const MC = [["#DCE9F2", "#FFFFFF", "bunny"], ["#D98CA0", "#FFE9EC", "cat"], ["#86B86B", "#F0F6D6", "horn"], ["#F0B3C4", "#FFF4F6", "fox"], ["#E3C24A", "#FFF8D0", "owl"], ["#6F93B8", "#E4EEF6", "shell"], ["#4BA3B5", "#DDF4F4", "whale"], ["#5A5FA8", "#E6E4FA", "crest"], ["#E8D9A8", "#FFFBEA", "bunny"], ["#C9572E", "#FFE0B4", "fox"], ["#7C8790", "#ECEBE4", "owl"], ["#B23A3A", "#FFFFFF", "antler"]];
+  TOWER.m.forEach(([n, d, f], i) => { const m = i + 1; S[`m_${m}a`] = MC[i]; badge[`m_${m}a`] = badge[`m_${m}b`] = "m" + m; ITEMS[`m_${m}a`] = [n, "仙", d + `（${m} 月限定）`]; ITEMS[`m_${m}b`] = [f, "華", `${m} 月限定擺飾。`]; });
+  /* 還沒有專屬素材的珍藏：先用主題徽章 */
+  function emblem(k) {
+    const q = ITEMS[k][1], g = badge[k], c = RC[q], v = /2$/.test(k);
+    const b = q === "普" ? (v ? `<rect x="12" y="12" width="76" height="76" rx="16" fill="${c}"/><rect x="19" y="19" width="62" height="62" rx="11" fill="#FBF3E2"/>` : `<circle cx="50" cy="50" r="40" fill="${c}"/><circle cx="50" cy="50" r="33" fill="#FBF3E2"/>`)
+      : q === "珍" ? `<path d="M50 6 88 28v44L50 94 12 72V28Z" fill="${c}"/><path d="M50 15 80 32v36L50 85 20 68V32Z" fill="#FBF3E2"/>`
+      : `<path d="m50 2 11 12 16-3 4 16 15 7-6 15 6 16-15 7-4 16-16-3-11 13-11-13-16 3-4-16-15-7 6-16-6-15 15-7 4-16 16 3Z" fill="${c}"/><circle cx="50" cy="50" r="31" fill="#FFF3CF"/>`;
+    return b + glyph(g, q === "華" ? "#A8661A" : "#1D2B30", 27, 27, .46);
+  }
   function view(r) { /* 窗外 86×92，左上角 (22,24) */
     if (r === "r_sea") return `<path d="M40 92q-6-16 4-28M96 112q6-20-4-34" stroke="#3FA58C" stroke-width="5" fill="none"/><path d="M56 58q10-8 20 0-10 8-20 0l-7-6v12ZM82 84q6-5 12 0-6 5-12 0l-5-4v8Z" fill="#F2A65A"/>${stars(6, 30, 34, 70, 70, "#BFEAF5")}`;
     if (r === "r_aurora") return `<path d="M22 62q22-30 44-8t42-18v22q-22 18-42-2T22 84Z" fill="#62E0B4" opacity=".65"/><path d="M22 46q26-16 46 0t40-10v12q-24 14-42 0T22 60Z" fill="#B78CF0" opacity=".55"/>${stars(8, 26, 28, 78, 40, "#fff")}`;
@@ -62,7 +88,7 @@ window.ART = (() => {
       bk += w ? `<g class="bk" data-i="${i}" role="button" tabindex="-1" aria-label="${w.word}"><rect x="${x}" y="${base - 46}" width="12.6" height="46" fill="transparent"/><rect x="${x + .8}" y="${base - h}" width="11" height="${h}" rx="1.5" fill="${RC[w.tier]}"/><path d="M${x + .8} ${base - h + 7}h11M${x + .8} ${base - 8}h11" stroke="#FBF3E2" stroke-opacity=".6" stroke-width="1.6"/></g>`
         : `<rect x="${x + 1.6}" y="${base - h}" width="9.4" height="${h}" rx="1.5" fill="none" stroke="#fff" stroke-opacity=".13"/>`;
     }
-    const at = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${S[k] ? spirit(k) : F[k]}</g>`;
+    const at = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${pic(k) || (S[k] ? spirit(k) : F[k] || emblem(k))}</g>`;
     return `<svg viewBox="0 0 ${W} 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${lit ? "書閣的燈亮著" : "書閣的燈還沒點"}">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><radialGradient id="glow"><stop stop-color="#FFD98A" stop-opacity=".75"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs>
       <rect width="${W}" height="290" fill="${wall}"/><rect x="18" y="20" width="94" height="100" rx="47" fill="#6B4630"/><clipPath id="win"><rect x="23" y="25" width="84" height="90" rx="42"/></clipPath><g clip-path="url(#win)"><rect x="22" y="24" width="86" height="92" fill="url(#sky)"/>${view(room)}<path d="M65 24v92M22 72h86" stroke="#6B4630" stroke-width="3.5"/></g>
@@ -78,11 +104,13 @@ window.ART = (() => {
   function icon(k) {
     if (ART.img[k]) return `<img src="${ART.img[k]}" alt="">`;
     const w = s => `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
-    if (S[k]) return w(spirit(k)); if (F[k]) return w(F[k]);
+    if (S[k]) return w(spirit(k)); if (F[k]) return w(F[k]); if (badge[k]) return w(emblem(k));
     if (ROOMS[k]) return `<svg viewBox="18 20 94 100" aria-hidden="true"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${ROOMS[k][1]}"/><stop offset="1" stop-color="${ROOMS[k][0]}"/></linearGradient><clipPath id="c${k}"><rect x="23" y="25" width="84" height="90" rx="42"/></clipPath></defs><rect x="18" y="20" width="94" height="100" rx="47" fill="#A87349"/><g clip-path="url(#c${k})"><rect x="22" y="24" width="86" height="92" fill="url(#g${k})"/>${view(k)}</g></svg>`;
     if (k === "ink") return w(`<path d="M34 34h32v12q18 8 18 26 0 20-34 20T16 72q0-18 18-26Z" fill="#2F6F86"/><path d="M22 70q28-10 56 0 0 16-28 16T22 70Z" fill="#12313B"/><path d="M32 20h36v16H32Z" fill="#B98A3E"/>`);
     if (k === "shard") return w(`<path d="M28 14h40L58 40l14 8-10 38-12-8-18 10 6-34-14-10Z" fill="#F2C46D"/>`);
     if (k === "ticket") return w(`<path d="M30 8h40v84L50 74 30 92Z" fill="#D9583B"/><path d="M38 22h24M38 34h24" stroke="#FBF3E2" stroke-width="5"/>`);
+    if (k === "theme") return w(`<path d="M14 26h72v14q-10 10 0 20v14H14V60q10-10 0-20Z" fill="#4F8F7B"/><path d="M50 34l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#FBF3E2"/>`);
+    if (G[k]) return w(glyph(k, "currentColor"));
     if (k === "hint") return w(`<rect x="22" y="12" width="56" height="76" rx="6" fill="#FBF3E2"/><path d="M50 26q-18 0-16 18 1 7 8 12v8h16v-8q7-5 8-12 2-18-16-18ZM43 70h14" fill="#F2C46D" stroke="#B98A3E" stroke-width="3"/>`);
     return w(`<path d="M50 12Q26 44 34 62q6 14 16 14t16-14Q74 44 50 12Z" fill="#F2953D"/><path d="M50 40q-10 14-6 24 2 6 6 6t6-6q4-10-6-24Z" fill="#FFF0C2"/><path d="M26 80h48v10H26Z" fill="#B98A3E"/>`);
   }
@@ -97,6 +125,7 @@ window.ART = (() => {
     L3: ["碎念鸚", "bat", "#3F9FA8", "…", "話很多，重點只講一次。"], R: ["迷宮書蟲", "vine", "#B58A3C", "¶", "把答案藏在第三段。"]
   };
   function monster(k) {
+    if (ART.img["x_" + k]) return `<img src="${ART.img["x_" + k]}" alt="">`;
     const [, sh, c, t] = MONS[k], eye = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBF3E2"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * .5}" fill="#1D2B30"/>`;
     const B = {
       blob: `<path d="M10 84Q6 34 50 22q44 12 40 62-10 8-20 0-10 8-20 0-10 8-20 0-10 8-20 0Z" fill="${c}"/><path d="M26 44q6-10 16-12" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/>`,

@@ -28,7 +28,7 @@ main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .steps{list-style:none;margin:0;padding:0}.steps li{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.steps li.done{color:var(--dim)}.steps b{font-weight:500}.steps span{font-variant-numeric:tabular-nums}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chips button{background:var(--card);border-radius:12px;padding:8px 4px}
 .nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:#0A1A20;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}.nav button{height:60px;font-family:var(--kai);font-size:17px;color:var(--dim)}.nav button[aria-current=page]{color:var(--lamp);box-shadow:inset 0 3px var(--lamp)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.it{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;font-size:14px;line-height:1.35}.it svg,.it img{width:62px;height:62px;margin:0 auto 6px}.it.no svg{filter:brightness(0) invert(1);opacity:.14}.it.on{box-shadow:0 0 0 2px var(--lamp)}.r{font-family:var(--kai);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.it{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;font-size:14px;line-height:1.35}.it svg,.it img{width:62px;height:62px;margin:0 auto 6px}.it.no svg{filter:brightness(0) invert(1);opacity:.14}.it.want{border:1.5px dashed var(--line);background:none;color:var(--dim)}.it.want svg{opacity:.45}.it.on{box-shadow:0 0 0 2px var(--lamp)}.r{font-family:var(--kai);font-weight:700}
 .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}.tabs button{flex:1;border-radius:9px}.tabs [aria-pressed=true]{background:var(--lamp);color:var(--ink);font-weight:700}
 .words{display:grid;gap:0}.words button{display:flex;justify-content:space-between;gap:10px;text-align:left;border-bottom:1px solid var(--line);padding:9px 0;align-items:baseline}.words b{font-family:var(--en);font-size:17px;font-weight:600}.words span{font-size:14px;color:var(--dim);text-align:right}
 .ab{display:grid;gap:10px}.ab div{display:grid;grid-template-columns:6.5em 1fr 3.7em;gap:10px;align-items:center;font-size:15px}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--lamp);border-radius:5px}.ab span:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
@@ -37,9 +37,15 @@ main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{background:var(--card);border-radius:22px;padding:0 16px;border:2px solid transparent}.pick [aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
 .card{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.card button{background:var(--bg);border-radius:8px;font-size:14px;border:2px solid transparent}.card .on{background:var(--lamp);color:var(--ink)}.card .fl{border-color:#FF8E78}
 .score{display:flex;gap:10px;text-align:center}.score div{flex:1;background:var(--card);border-radius:14px;padding:12px 4px;font-size:14px}.score b{display:block;font:700 34px/1.2 var(--kai);color:var(--lamp)}.score .sum{background:var(--paper);color:var(--ink)}.score .sum b{color:#A63D26}.opt .sel{border-color:var(--lamp);background:#3A4438}
-.mon{width:150px}.foe{display:flex;gap:14px;align-items:center}.foe .mon{width:92px;flex:none}.foe p:last-child{color:#FF8E78;font-size:20px;letter-spacing:3px}.hit{animation:hit .4s}.miss{animation:hop .4s}.cap{animation:flip .6s both}@keyframes hit{30%{transform:translateX(12px) rotate(12deg);filter:brightness(2)}}@keyframes hop{40%{transform:translateY(-14px) scale(1.08)}}
+.mon{width:150px}.foe{display:flex;gap:14px;align-items:center}.foe .mon{width:92px;flex:none}.foe p[aria-label]{color:#FF8E78;font-size:20px;letter-spacing:3px}.hit{animation:hit .4s}.miss{animation:hop .4s}.cap{animation:flip .6s both}@keyframes hit{30%{transform:translateX(12px) rotate(12deg);filter:brightness(2)}}@keyframes hop{40%{transform:translateY(-14px) scale(1.08)}}
 .tale{font:400 18px/1.75 var(--en);display:grid;gap:12px}.gw{min-height:0;font:inherit;padding:0;border-bottom:1.5px dotted #A63D26}.gw.k{background:#F7DC9A;border-radius:3px}
 .pile{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto}.pile i{width:9px;height:30px;border-radius:2px;background:#D9583B}.pile i:nth-child(3n){background:#4F8FD0}.pile i:nth-child(4n){background:#5FAE78}.pile i:nth-child(5n){background:#E39A2D}
+.tower{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tower button{background:var(--card);border-radius:14px;padding:12px 4px;display:grid;justify-items:center;gap:4px;border:2px solid transparent}.tower .nx{border-color:var(--lamp)}.tower b{font-family:var(--kai);font-size:17px}.kp{width:60px;display:block}.kp.no svg,.shade svg{filter:brightness(0) invert(1);opacity:.2}.gold svg{filter:drop-shadow(0 0 7px #F2C46D)}
+.pips{display:flex;gap:4px}.pips i{width:9px;height:9px;border-radius:50%;background:var(--line)}.pips .on{background:var(--lamp)}
+.nudge{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border-radius:14px;padding:10px 16px}.nudge .kp{width:54px;flex:none}.nudge b{display:block;font:700 19px var(--kai)}
+.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.chests button{background:var(--card);border-radius:12px;padding:10px 4px;display:grid;font-size:14px}.chests b{font:700 18px var(--kai)}.chests .ready{background:var(--lamp);color:var(--ink)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}.back{background:#A63D26;border:4px solid #FBF3E2;border-radius:14px;padding:22px 14px}.fade{opacity:.5}
+.limited{display:flex;gap:16px;align-items:center;background:#4B2F5C;border-radius:16px;padding:18px}.limited>div:first-child{width:130px;flex:none}.limited h3{font-size:24px}.limited p{color:#F3DDF0}
 /* 作答 */
 .run{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;overscroll-behavior:contain}.run>div{max-width:560px;min-height:100%;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:14px}
 .prog{display:flex;align-items:center;gap:10px}.prog .bar{flex:1}.prog button{width:44px;font-size:24px}.prog span{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -61,6 +67,7 @@ details summary{min-height:44px;display:flex;align-items:center;color:var(--lamp
 <nav class="nav" id="nav" hidden><div></div></nav>
 <script src="toeic-bank.js"></script>
 <script src="toeic-words.js"></script>
+<script src="toeic-lib-tower.js"></script>
 <script src="toeic-lib-art.js"></script>
 <script src="toeic-lib-story.js"></script>
 <!--DEMO-->
@@ -89,7 +96,7 @@ async function rpc(n, a = {}) {
 const WORDS = [], WMAP = {}, QMAP = {}, GRAM = [], LISTEN = [], READ = [];
 TOEIC_WORDS.topics.forEach(t => t.w.split("\n").forEach(l => { const [w, pos, zh, ex, exz] = l.split("|"); if (WMAP[w]) return; const o = { w, pos, zh, ex, exz, topic: t.name, n: WORDS.length }; WORDS.push(o); WMAP[w] = o; }));
 /* 書架：高頻四架（依站內題庫出現次數）、12 個主題、自己的單字冊 */
-const TOPICS = TOEIC_WORDS.topics.map(t => ({ name: t.name, kind: "topic", words: t.w.split("\n").map(l => WMAP[l.split("|")[0]]) }));
+const TOPICS = TOEIC_WORDS.topics.map(t => ({ name: t.name, key: t.k, kind: "topic", words: t.w.split("\n").map(l => WMAP[l.split("|")[0]]) }));
 let SHELF = [...TOPICS], HF = [];
 function buildHF() {
   const m = new Map(); let text = "";
@@ -257,7 +264,7 @@ function session(title, items, src, done, hook) {
     el.querySelectorAll(".opt button").forEach((b, j) => { b.disabled = true; b.classList.remove("cut"); if (j === x.a) b.classList.add("good"); else if (j === k) b.classList.add("bad"); if (x.hide) $("span", b).textContent = x.o[j]; });
     if (!x.again) {
       if (ok) right++;
-      const p = { mk: mkOf(x.kind, x.b), ...(x.kind === "word" ? { kind: "word", ok, src, ab: "vocab", ref: x.w.w } : { kind: "q", ok, src, ab: x.b.ab, ref: x.b.id, part: x.b.part, tag: x.b.tag, ms: Math.min(Date.now() - t0, 600000) }) };
+      const p = { mk: (hook && hook.mk) || mkOf(x.kind, x.b), ...(x.kind === "word" ? { kind: "word", ok, src, ab: "vocab", ref: x.w.w } : { kind: "q", ok, src, ab: x.b.ab, ref: x.b.id, part: x.b.part, tag: x.b.tag, ms: Math.min(Date.now() - t0, 600000) }) };
       const save = () => rpc("tl_answer", { p }).then(r => { if (r && r.ticket) toast("清掉 5 題舊錯題，書籤券 +1"); });
       pending.push(save().catch(() => new Promise(r => setTimeout(r, 1500)).then(save)).catch(e => { toast("這題沒有存到：" + e.message); throw e; }));
       if (hook) { if (hook.ans(ok)) list.length = i + 1; } else if (!ok && src !== "week" && src !== "level") list.push(x.kind === "word" ? { ...wordQ(x.w), again: true } : { ...bankQ(x.b), again: true });
@@ -272,7 +279,7 @@ function session(title, items, src, done, hook) {
     const rs = await Promise.allSettled(pending); let html;
     if (rs.some(r => r.status === "rejected")) toast("有題目沒存到，請檢查網路");
     try { html = await done(right, total); } catch (e) { html = `<h2>答對 ${right}／${total} 題</h2><p>${esc(e.message)}</p>`; }
-    el.innerHTML = `<div><div class="center">${html}<div style="width:100%;display:grid;gap:10px"><button class="big ${/data-(go|cont)/.test(html) ? "ghost" : ""}" data-n>回書閣</button></div></div></div>`;
+    el.innerHTML = `<div><div class="center">${html}<div style="width:100%;display:grid;gap:10px"><button class="big ${/data-(go|cont|flip)/.test(html) ? "ghost" : ""}" data-n>回書閣</button></div></div></div>`;
     $("[data-n]", el).onclick = close; const g = $("[data-go]", el); if (g) g.onclick = async () => { tab = "draw"; await close(); };
   }
   draw();
@@ -296,7 +303,7 @@ function startDaily(afterReview) {
   if (afterReview || !rv.length) return main();
   session("複習", rv, "review", async (r, n) => { await reload(); return `<h2>複習完成</h2><p>答對 ${r}／${n} 題。${items.length ? "接著做今天的新關卡。" : ""}</p><button class="big" data-cont>${items.length ? "繼續新關卡" : "點燈"}</button>`; });
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-cont]"); if (!b) return; b.closest(".run").remove(); document.body.style.overflow = ""; startDaily(true); });
+document.addEventListener("click", e => { const f = e.target.closest("[data-flip]"); if (f) { const r = f.closest(".run"); if (r) r.remove(); flip(); } const b = e.target.closest("[data-cont]"); if (!b) return; b.closest(".run").remove(); document.body.style.overflow = ""; startDaily(true); });
 function startExtra(k) {
   const items = { word: () => { const n = newWords(5); return [...n.map(w => ({ kind: "learn", w })), ...shuffle(n).map(wordQ)]; }, gram: () => pickGram(5).map(bankQ), listen: () => pickListen(5).map(bankQ), read: () => pickRead().map(bankQ) }[k]();
   if (!items.length) return toast("這類題目都做完了");
@@ -428,18 +435,69 @@ function vToday() {
     ${lit ? "" : `<ul class="steps">${p.rv ? `<li><b>複習到期的題目</b><span>${p.rv} 題</span></li>` : ""}${step("新單字", p.w, DAILY.word)}${step("文法", p.g, DAILY.gram)}${step("短文閱讀", p.r, DAILY.read)}</ul>`}
     ${wild().length ? `<div><h3>錯題怪出沒</h3><div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${wild().slice(0, 3).map(([k]) => `<button class="it" data-mo="${k}">${monster(k)}${MONS[k][0]}</button>`).join("")}</div></div>` : ""}
     <div class="papers"><button data-a="rush"><b>限時搶書</b><span>60 秒快答</span><span>最高 ${D.st.rush_best} 本</span></button><button data-a="story"><b>連載小說</b><span>${TL_STORY.zh}</span><span>${(() => { const n = openCh(), u = CH.findIndex((_, i) => i < n && !readCh(i + 1)) + 1; return u ? `第 ${u} 集可以看了` : n < CH.length ? `再 ${(n + 1) * 10 - learned().length} 個字更新` : "看完了"; })()}</span></button></div>
+    ${vNudge()}${vChest()}
     <div><h3 style="margin-bottom:10px">還有力氣再加練</h3><div class="chips"><button data-x="word">單字</button><button data-x="gram">文法</button><button data-x="listen">聽力</button><button data-x="read">閱讀</button></div></div></div>`;
 }
 const got = sh => sh.words.filter(w => (W(w.w) || {}).stage > 0).length;
 const tierTag = st => `<span class="r" style="color:${RC[TIER[st]] || "#A5BCBD"};filter:brightness(1.35)">${TIER[st] || "待複習"}</span>`;
+/* ───────── 十二樓閣 ───────── */
+const ORDER = TOWER.ch.flatMap(c => c[2]), topicNo = k => SHELF.findIndex(x => x.key === k), shelfOf = k => SHELF[topicNo(k)], tp = k => D.st.topics[k] || {};
+const MILE = [[10, "主題券 1 張"], [20, "券碎片 3 片"], [30, "主題券 1 張，開放挑戰樓主"], [40, "書籤券 1 張"], [50, "書籤券 2 張"]];
+const claimable = k => Math.floor(got(shelfOf(k)) / 10) > (tp(k).m || 0) || (!tp(k).gold && shelfOf(k).words.every(w => (W(w.w) || {}).stage >= 3));
+const nextTopic = () => ORDER.find(k => !tp(k).pass) || ORDER.find(k => !tp(k).gold);
+function vNudge() {
+  const cur = SHELF[shelfNo()].key, k = ORDER.find(claimable) || (cur && !tp(cur).gold ? cur : nextTopic()); if (!k) return "";
+  const s = shelfOf(k), g = got(s), m = MILE.find(([x]) => x > g);
+  return `<button class="nudge" data-go="${topicNo(k)}"><span class="kp ${tp(k).pass ? "" : "no"}">${icon("k_" + k)}</span><span><b>${esc(s.name)}</b><span class="dim">${claimable(k) ? "里程碑獎勵可以領了" : !tp(k).pass && g >= 30 ? "樓主在等你挑戰" : m ? `再 ${m[0] - g} 個字拿${m[1].split("，")[0]}` : "複習到珍階拿金章"}</span></span></button>`;
+}
+function vTower() {
+  const nx = nextTopic(), n = ORDER.filter(k => tp(k).pass).length;
+  return `<div><h3>十二樓閣</h3><p class="dim">每層一個主題、一位樓主。順序由常考排到少考，但不上鎖，想先去哪層都行。已收服 ${n}／12 位樓主。</p></div>
+    ${nx ? `<button class="big ghost" data-rnd>不知道選哪個？幫我抽一層</button>` : ""}
+    ${TOWER.ch.map(([t, d, ks], i) => `<div><h3>第${"一二三四"[i]}章　${t}</h3><p class="dim" style="margin-bottom:10px">${d}。${ks.every(k => tp(k).pass) ? "三位樓主都收服了。" : "集滿三位樓主送 5 張書籤券。"}</p><div class="tower">${ks.map(k => { const s = shelfOf(k), g = got(s); return `<button data-sh="${topicNo(k)}" class="${k === nx ? "nx" : ""}"><span class="kp ${tp(k).pass ? "" : "no"} ${tp(k).gold ? "gold" : ""}">${icon("k_" + k)}</span><b>${esc(s.name)}</b><span class="pips" role="img" aria-label="學會 ${g} 個字">${MILE.map(([m]) => `<i class="${g >= m ? "on" : ""}"></i>`).join("")}</span><span class="dim">${claimable(k) ? `<span style="color:var(--lamp)">有獎勵可領</span>` : tp(k).gold ? "金章" : tp(k).pass ? "已收服" : k === nx ? "建議先學" : `${g}／50`}</span></button>`; }).join("")}</div></div>`).join("")}`;
+}
+function vFloor(k) {
+  const s = shelfOf(k), g = got(s), t = tp(k), hi = s.words.filter(w => (W(w.w) || {}).stage >= 3).length, own = D.st.items;
+  return `<div class="foe"><div class="mon ${t.pass ? "" : "shade"}">${icon("k_" + k)}</div><div><h3>${t.pass ? ITEMS["k_" + k][0] : "這層的樓主"}${t.gold ? "（金章）" : ""}</h3><p class="dim">${t.pass ? ITEMS["k_" + k][2] : "挑戰 10 題，答對 8 題就會現身。"}</p></div></div>
+    ${claimable(k) ? `<button class="big" data-mile="${k}">領取里程碑獎勵</button>` : ""}
+    <ul class="steps">${MILE.map(([m, x]) => `<li class="${(t.m || 0) * 10 >= m ? "done" : ""}"><b>學會 ${m} 字</b><span>${(t.m || 0) * 10 >= m ? "已領" : x}</span></li>`).join("")}<li class="${t.pass ? "done" : ""}"><b>收服樓主</b><span>${t.pass ? "完成" : "樓主、主題券 2 張、翻牌"}</span></li><li class="${t.gold ? "done" : ""}"><b>金章：50 字全到珍階</b><span>${t.gold ? "完成" : `${hi}／50・書籤券 3 張`}</span></li></ul>
+    <button class="big ${g >= 30 ? "" : "ghost"}" data-boss="${k}" ${g >= 30 ? "" : "disabled"}>${g < 30 ? `再學會 ${30 - g} 個字就能挑戰樓主` : t.pass ? "再次挑戰（每天一次翻牌）" : "挑戰樓主"}</button>
+    <div><p class="dim" style="margin-bottom:8px">這層的珍藏（用主題券抽）</p><div class="grid" style="grid-template-columns:repeat(4,1fr)">${[1, 2, 3, 4].map(i => `d_${k}${i}`).map(x => `<button class="it ${own[x] ? "" : "want"}" data-i="${x}">${icon(x)}${ITEMS[x][0]}</button>`).join("")}</div></div>`;
+}
+function boss(k) {
+  const s = shelfOf(k), ws = shuffle(s.words.filter(w => (W(w.w) || {}).stage > 0)).slice(0, 10); let ok = 0, bad = 0;
+  session("挑戰樓主", ws.map(wordQ), "boss", async () => {
+    if (bad > 2) return `<div class="mon shade">${icon("k_" + k)}</div><h2>樓主搖搖頭</h2><p>答對 ${ok} 題，錯了 ${bad} 題。錯的字明天會排進複習，再來一次就更穩。</p>`;
+    const c = await rpc("tl_pass", { p_t: k }); await reload();
+    return `<div class="mon cap">${icon("k_" + k)}</div><h2>${c.first ? `收服「${ITEMS["k_" + k][0]}」` : "又贏了一次"}</h2><p>答對 ${ok}／10。${c.first ? "主題券 +2。" : ""}${c.chapter ? "整章完成，書籤券 +5！" : ""}${c.cards ? "還可以翻一張牌。" : "今天的翻牌用過了。"}</p>${c.cards ? `<button class="big" data-flip>去翻牌</button>` : ""}`;
+  }, { mk: k, ans: o => { o ? ok++ : bad++; return bad > 2; }, top: x => `<div class="foe" data-hook><div class="mon ${x || ""} ${tp(k).pass ? "" : "shade"}">${icon("k_" + k)}</div><div><h3>${esc(s.name)}的樓主</h3><p class="dim">10 題答對 8 題，最多錯 2 題</p><p aria-label="答對 ${ok} 題，錯 ${bad} 題">${"◆".repeat(ok)}<span class="dim">${"×".repeat(bad)}</span></p></div></div>` });
+}
+/* 翻牌：三張牌由伺服器先決定好，翻哪張就拿哪張 */
+function flip() {
+  const el = document.createElement("div"); el.className = "run"; el.innerHTML = `<div><div class="center"><h2>選一張翻開</h2><div class="three">${[0, 1, 2].map(i => `<button class="back" data-c3="${i}" aria-label="第 ${i + 1} 張牌">${icon("ticket")}</button>`).join("")}</div><p class="dim">三張牌已經洗好，翻開後會一起亮出來。</p></div></div>`; document.body.append(el); let used = false;
+  el.onclick = async e => {
+    const b = e.target.closest("[data-c3]"); if (e.target.closest("[data-z]")) { el.remove(); document.body.style.overflow = ""; return render(); } if (!b || used) return; used = true;
+    try { const r = await rpc("tl_pick", { p_i: +b.dataset.c3 }); await reload(); $(".three", el).innerHTML = r.cards.map((c, i) => `<div class="it ${i === +b.dataset.c3 ? "on" : "fade"}" style="animation:flip .5s both">${icon(TOWER.card[c][0])}${TOWER.card[c][1]}</div>`).join(""); $("h2", el).textContent = TOWER.card[r.got][1]; $("p", el).outerHTML = `<button class="big" data-z>收下</button>`; } catch (x) { used = false; toast(x.message); }
+  };
+}
+const GIFT = { ink: "墨水", shard: "券碎片", ticket: "書籤券", theme: "主題券", hint: "提示卡", lamp: "補燈卡" };
+const giftSheet = (t, g) => sheet(`<h2>${t}</h2><div class="grid">${Object.entries(g).filter(([, n]) => n).map(([k, n]) => `<div class="it">${icon(k)}${GIFT[k]}<br><b>+${n}</b></div>`).join("")}</div>`);
+/* 加練寶箱：今天每日一關以外答對的題數 */
+const CHEST = [[10, "銅箱", "墨水 15"], [25, "銀箱", "券碎片 2"], [50, "金箱", "主題券 1"]];
+const extraOk = () => D.log.filter(l => l.day === D.today && l.ok && ["extra", "fight", "boss"].includes(l.src)).length;
+function vChest() {
+  const n = extraOk(), c = D.st.chest_on === D.today ? D.st.chest_n : 0;
+  return `<div><div class="row"><h3>加練寶箱</h3><span class="dim">今天多答對 ${n} 題</span></div><div class="bar" style="margin:10px 0"><i style="width:${Math.min(100, n / 50 * 100)}%"></i></div><div class="chests">${CHEST.map(([m, t, g], i) => `<button data-chest="${i + 1}" ${n >= m && c === i ? "" : "disabled"} class="${c > i ? "done" : n >= m && c === i ? "ready" : ""}"><b>${t}</b><span>${c > i ? "已開" : n >= m ? "打開" : `${m} 題`}</span><span>${g}</span></button>`).join("")}</div></div>`;
+}
+
 function vWords() {
   if (floor == null) {
     const sec = (k, t, d) => { const l = SHELF.map((x, i) => [x, i]).filter(([x]) => x.kind === k); return l.length ? `<div><h3>${t}</h3><p class="dim" style="margin-bottom:10px">${d}</p><div class="papers">${l.map(([x, i]) => `<button data-sh="${i}"><b style="font-size:19px">${esc(x.name)}</b><span>${got(x)}／${x.words.length}${i === shelfNo() ? "・每日單字" : ""}</span><span class="bar" style="background:#E0D2AF"><i style="width:${got(x) / x.words.length * 100}%;background:#A63D26"></i></span></button>`).join("")}</div></div>` : ""; };
-    return sec("hf", "高頻單字", "依站內 3 回模擬試題和練習題的出現次數排名，先學最常考的。") + sec("topic", "跟主題學", "一個情境一次學完，例句都在同一個場景裡。") + sec("mine", "我的單字冊", "你原本存在序光計畫裡的單字。");
+    return sec("hf", "高頻單字", "依站內 3 回模擬試題和練習題的出現次數排名，先學最常考的。") + vTower() + sec("mine", "我的單字冊", "你原本存在序光計畫裡的單字。");
   }
   const sh = SHELF[floor], left = sh.words.filter(w => !W(w.w)).length, on = floor === shelfNo();
   return `<div class="row"><button class="mini" data-sh="" style="padding:0">‹ 所有書架</button><span class="dim">${got(sh)}／${sh.words.length}</span></div><h2>${esc(sh.name)}</h2>
-    <div class="row"><button class="big" data-ls="${floor}" ${left ? "" : "disabled"}>${left ? `學 ${Math.min(5, left)} 個新字` : "全部學過了"}</button><button class="big ghost" data-src="${floor}" ${on ? "disabled" : ""}>${on ? "每日單字來源" : "設為每日單字"}</button></div>
+    <div class="row"><button class="big" data-ls="${floor}" ${left ? "" : "disabled"}>${left ? `學 ${Math.min(5, left)} 個新字` : "全部學過了"}</button><button class="big ghost" data-src="${floor}" ${on ? "disabled" : ""}>${on ? "每日單字來源" : "設為每日單字"}</button></div>${sh.key ? vFloor(sh.key) : ""}
     <p class="dim">複習答對就升階：${[1, 2, 3, 4, 5].map(tierTag).join(" → ")}</p>
     <div class="words">${sh.words.map(w => { const x = W(w.w); return `<button data-w="${esc(w.w)}"><b style="${x ? "" : "color:var(--dim)"}">${esc(w.w)}</b><span>${esc(w.zh)}　${x ? tierTag(x.stage) : sh.kind === "hf" ? `${w.hf} 次` : "未學"}</span></button>`; }).join("")}</div>`;
 }
@@ -454,12 +512,14 @@ function vMon() {
     ${w.length ? `<div class="words">${w.map(([k, n]) => `<button data-mo="${k}" style="align-items:center"><span style="width:52px;flex:none">${monster(k)}</span><b style="font-family:var(--kai);flex:1">${MONS[k][0]}</b><span>錯 ${n} 題　<span style="color:var(--lamp)">去收服</span></span></button>`).join("")}</div>` : ""}
     <div><h3 style="margin-bottom:10px">怪物圖鑑 ${Object.keys(m).length}／${Object.keys(MONS).length}</h3><div class="grid">${Object.keys(MONS).map(k => `<button class="it ${m[k] ? "" : "no"}" data-mi="${k}">${monster(k)}${m[k] ? MONS[k][0] : "？？？"}<br><span class="dim">${m[k] ? `收服 ${m[k].n} 次` : "未遇見"}</span></button>`).join("")}</div></div>`;
 }
+const slotOf = k => k[0] === "r" ? "room" : "sk".includes(k[0]) || /^m_.*a$/.test(k) ? "spirit" : "furn";
 function vItems() {
-  const own = D.st.items, L = D.st.layout;
-  return ["s", "f", "r"].map((t, i) => { const ks = Object.keys(ITEMS).filter(k => k[0] === t); return `<div><h3 style="margin-bottom:10px">${["書靈", "家具（最多擺 3 件）", "房間"][i]} ${ks.filter(k => own[k]).length}／${ks.length}</h3><div class="grid">${ks.map(k => `<button class="it ${own[k] ? "" : "no"} ${L.spirit === k || L.room === k || (L.furn || []).includes(k) ? "on" : ""}" data-i="${k}">${icon(k)}${own[k] ? ITEMS[k][0] : "？？？"}<br><span class="r" style="color:${RC[ITEMS[k][1]]};filter:brightness(1.35)">${ITEMS[k][1]}</span></button>`).join("")}</div></div>`; }).join("");
+  const own = D.st.items, L = D.st.layout, all = Object.keys(ITEMS), on = k => L.spirit === k || L.room === k || (L.furn || []).includes(k);
+  const sec = (t, ks) => `<div><h3 style="margin-bottom:10px">${t} ${ks.filter(k => own[k]).length}／${ks.length}</h3><div class="grid">${ks.map(k => `<button class="it ${own[k] ? "" : "no"} ${on(k) ? "on" : ""}" data-i="${k}">${icon(k)}${own[k] ? ITEMS[k][0] : "？？？"}<br><span class="r" style="color:${RC[ITEMS[k][1]] || "#F2C46D"};filter:brightness(1.35)">${ITEMS[k][1]}</span></button>`).join("")}</div></div>`;
+  return `<p class="dim">總共收集 ${all.filter(k => own[k]).length}／${all.length}。桌上可以放 1 位夥伴和 3 件擺飾。</p>` + sec("樓主", ORDER.map(k => "k_" + k)) + sec("書靈", all.filter(k => k[0] === "s")) + sec("每月限定", all.filter(k => k[0] === "m").sort((a, b) => own[b] ? 1 : own[a] ? -1 : 0)) + sec("主題珍藏", ORDER.flatMap(k => [1, 2, 3, 4].map(i => `d_${k}${i}`))) + sec("家具", all.filter(k => k[0] === "f")) + sec("房間", all.filter(k => k[0] === "r"));
 }
 function vLib() {
-  return `${head}<div class="scene">${sceneNow(codex === "words" && floor != null ? floor : undefined)}</div><div class="pad"><div class="tabs">${[["words", "單字"], ["story", "小說"], ["mon", "怪物"], ["items", "布置"]].map(([k, n]) => `<button data-c="${k}" aria-pressed="${codex === k}">${n}</button>`).join("")}</div>${{ words: vWords, story: vStory, mon: vMon, items: vItems }[codex]()}</div>`;
+  return `${head}<div class="scene">${sceneNow(codex === "words" && floor != null ? floor : undefined)}</div><div class="pad"><div class="tabs">${[["words", "單字"], ["story", "小說"], ["mon", "怪物"], ["items", "收藏"]].map(([k, n]) => `<button data-c="${k}" aria-pressed="${codex === k}">${n}</button>`).join("")}</div>${{ words: vWords, story: vStory, mon: vMon, items: vItems }[codex]()}</div>`;
 }
 
 /* ───────── 錯題怪 ───────── */
@@ -528,15 +588,26 @@ function rush() {
     if (d.r && !lock && !over) { lock = true; const ok = d.r === cur.w; if (ok) { combo++; top = Math.max(top, combo); score += combo >= 5 ? 2 : 1; b.classList.add("good"); } else { combo = 0; end -= 2000; miss.add(cur.w); b.classList.add("bad"); $(`[data-r="${CSS.escape(cur.w)}"]`, el).classList.add("good"); } setTimeout(() => over || (left() ? q() : fin()), ok ? 160 : 900); }
   };
 }
+let pool = "std", theme = null;
+const month = () => +D.today.slice(5, 7);
 function vDraw() {
-  const s = D.st;
-  return `${head}<div class="pad"><div class="row"><h2>抽書籤</h2><p>書籤券 <b style="font-size:24px;color:var(--lamp)">${s.tickets}</b> 張</p></div>
-    <div class="one" style="margin:6px auto;animation:none">${icon("ticket")}</div>
-    <div class="row"><button class="big" data-d="1" ${s.tickets < 1 ? "disabled" : ""}>抽 1 次</button><button class="big ghost" data-d="10" ${s.tickets < 10 ? "disabled" : ""}>抽 10 次</button></div>
-    <p class="dim" style="text-align:center">再 ${10 - s.pity} 抽之內必出珍以上${s.tickets ? "" : "。完成今天的關卡就有券"}</p>
+  const s = D.st, m = month(), k = theme || SHELF[shelfNo()].key || nextTopic() || ORDER[0], own = s.items, mini = x => `<button class="it ${own[x] ? "" : "want"}" data-i="${x}">${icon(x)}${ITEMS[x][0]}<br><span class="r" style="color:${RC[ITEMS[x][1]]};filter:brightness(1.35)">${ITEMS[x][1]}</span></button>`;
+  const n = pool === "theme" ? s.theme : s.tickets, t = pool === "theme" ? "主題券" : "書籤券";
+  const body = {
+    std: () => `<div class="one" style="margin:0 auto;animation:none">${icon("ticket")}</div><p class="dim" style="text-align:center">書靈、家具和房間。再 ${10 - s.pity} 抽之內必出珍以上。</p>`,
+    theme: () => `<div class="pick">${ORDER.map(x => `<button data-th="${x}" aria-pressed="${x === k}">${esc(shelfOf(x).name)}</button>`).join("")}</div><div class="grid" style="grid-template-columns:repeat(4,1fr)">${[1, 2, 3, 4].map(i => mini(`d_${k}${i}`)).join("")}</div><p class="dim">每抽必出這層的珍藏，再 ${10 - s.tpity} 抽之內必出華。重複會換成墨水。</p>`,
+    month: () => `<div class="limited"><div>${icon(`m_${m}a`)}</div><div><h3>${ITEMS[`m_${m}a`][0]}</h3><p>${m} 月限定・仙</p><p style="font-size:14px">${TOWER.m[m - 1][1]}</p></div></div><div class="row"><p class="dim">再 ${60 - s.mpity} 抽必得月靈。這個月沒抽到，明年 ${m} 月會再來。</p><div style="width:104px;flex:none">${mini(`m_${m}b`)}</div></div>`
+  }[pool]();
+  return `${head}<div class="pad"><div class="tabs">${[["std", "常駐"], ["theme", "主題珍藏"], ["month", `${m} 月限定`]].map(([x, y]) => `<button data-pool="${x}" aria-pressed="${pool === x}">${y}</button>`).join("")}</div>
+    ${s.cards ? `<button class="big" data-flip>你有一次翻牌還沒用</button>` : ""}${body}
+    <div class="row"><h3>${t}</h3><p><b style="font-size:24px;color:var(--lamp)">${n}</b> 張</p></div>
+    <div class="row"><button class="big" data-d="1" ${n < 1 ? "disabled" : ""}>抽 1 次</button><button class="big ghost" data-d="10" ${n < 10 ? "disabled" : ""}>抽 10 次</button></div>
+    ${n ? "" : `<p class="dim">${pool === "theme" ? "主題券來自樓閣里程碑、挑戰樓主和加練金箱。" : "完成今天的關卡就有券。"}</p>`}
+    <div class="paper"><h3>今日籤</h3><p class="dim" style="margin:4px 0 12px">${s.omen_on === D.today ? `${esc(TOWER.omen[s.omen_i][0])}<br>${esc(TOWER.omen[s.omen_i][1])}` : todayDay() ? "點燈之後免費抽一次，有機會抽到主題券。" : "先點亮今天的燈，就能免費抽一次。"}</p>${s.omen_on === D.today ? "" : `<button class="big" data-omen ${todayDay() ? "" : "disabled"}>抽今日籤</button>`}</div>
     <div class="grid" style="grid-template-columns:repeat(4,1fr)">${[["ink", "墨水", s.ink], ["shard", "券碎片", s.shards + "／5"], ["hint", "提示卡", s.hints], ["lamp", "補燈卡", s.lamps]].map(([k, n, v]) => `<div class="it">${icon(k)}${n}<br><b>${v}</b></div>`).join("")}</div>
-    <p class="dim">墨水可以在「書閣 → 收藏布置」點沒有的收藏來兌換。</p>
-    <details><summary>機率與拿券方式</summary><table><tr><td>凡：墨水、券碎片<td>45%<tr><td>普：家具、提示卡<td>30%<tr><td>珍：書靈、補燈卡<td>17%<tr><td>華：稀有書靈、房間<td>7%<tr><td>仙：傳說書靈、傳說房間<td>1%</table><br><table><tr><td>完成每日一關<td>1 張<tr><td>連續每 3 天<td>加 1 張<tr><td>連續每 7 天<td>加 2 張<tr><td>清掉 5 題舊錯題<td>1 張<tr><td>週測進步<td>2 張</table></details></div>`;
+    <p class="dim">墨水可以在「書閣 → 收藏」兌換常駐池沒有的收藏。</p>
+    <details><summary>各池機率</summary><table><tr><td><b>常駐</b><td><tr><td>凡：墨水、券碎片<td>45%<tr><td>普：家具、提示卡<td>30%<tr><td>珍：書靈、補燈卡<td>17%<tr><td>華：稀有書靈、房間<td>7%<tr><td>仙：傳說書靈、傳說房間<td>1%<tr><td><b>主題珍藏</b><td><tr><td>普（兩款）<td>55%<tr><td>珍<td>30%<tr><td>華<td>15%<tr><td><b>每月限定</b><td><tr><td>凡、普、珍和常駐相同<td>92%<tr><td>華：一半是當月擺飾<td>7%<tr><td>仙：必為當月月靈<td>1%</table></details>
+    <details><summary>怎麼拿到券</summary><table><tr><td>完成每日一關<td>書籤券 1<tr><td>連續每 3 天／7 天<td>書籤券加 1／加 2<tr><td>清掉 5 題舊錯題<td>書籤券 1<tr><td>週測進步<td>書籤券 2<tr><td>整份／單科模擬考<td>書籤券 3／1<tr><td>第一次收服錯題怪<td>書籤券 1<tr><td>樓閣每學會 10 字<td>依里程碑<tr><td>收服樓主<td>主題券 2＋翻牌<tr><td>集滿一章樓主<td>書籤券 5<tr><td>今天多答對 50 題<td>主題券 1</table></details></div>`;
 }
 function vAb() {
   const a = ability(), mon = addDays(D.today, -dow(D.today)), old = D.log.some(l => l.day < mon) ? ability(mon) : null, weak = Object.keys(AB).filter(k => a[k] != null).sort((x, y) => a[x] - a[y])[0];
@@ -558,9 +629,9 @@ function sheet(h) { const m = document.createElement("div"); m.className = "shee
 function wordSheet(x, here) { const s = W(x.w); const m = sheet(`<p style="font:600 30px var(--en)">${esc(x.w)}</p>${here ? `<p style="color:var(--lamp)">在這裡的意思：${esc(here)}</p><p class="dim">多益也常考這個意思：</p>` : ""}<h3>${esc(x.zh)} <span class="dim">${esc(x.pos)}</span></h3><p style="font-family:var(--en)">${esc(x.ex)}</p><p class="dim">${esc(x.exz)}</p>${x.hf ? `<p class="dim">站內題庫出現 ${x.hf} 次</p>` : ""}<p>${s ? `${TIER[s.stage] ? TIER[s.stage] + "階" : "待複習"}・答對 ${s.right_n} 次、答錯 ${s.wrong_n} 次・下次複習 ${s.due.slice(5).replace("-", "／")}` : "還沒學過"}</p><button class="big" data-s>聽發音</button>`); $("[data-s]", m).onclick = () => { hush(); say(x.w); }; }
 function itemSheet(k) {
   const [n, r, d] = ITEMS[k], own = D.st.items[k], L = { ...D.st.layout, furn: [...(D.st.layout.furn || [])] }, price = { 普: 60, 珍: 150, 華: 400, 仙: 1200 }[r], on = L.spirit === k || L.room === k || L.furn.includes(k);
-  const m = sheet(`<div style="width:130px;margin:auto" class="it ${own ? "" : "no"}">${icon(k)}</div><h2>${own ? n : "還沒收到"} <span style="color:${RC[r]};filter:brightness(1.35)">${r}</span></h2>${own && d ? `<p>${d}</p>` : ""}${own ? `<button class="big" data-u>${on ? "收起來" : "擺出來"}</button>` : `<button class="big" data-b ${D.st.ink < price ? "disabled" : ""}>用 ${price} 墨水兌換（現有 ${D.st.ink}）</button>`}`);
+  const m = sheet(`<div style="width:130px;margin:auto" class="it ${own ? "" : "no"}">${icon(k)}</div><h2>${own || "dm".includes(k[0]) ? n : "還沒收到"} <span style="color:${RC[r] || "#F2C46D"};filter:brightness(1.35)">${r}</span></h2>${own && d ? `<p>${d}</p>` : ""}${own ? `<button class="big" data-u>${on ? "收起來" : "擺出來"}</button>` : k[0] === "k" ? `<p>到樓閣學會 30 個字，再挑戰樓主就會加入。</p>` : k[0] === "d" ? `<p>用主題券在「抽獎 → 主題珍藏」抽。</p>` : k[0] === "m" ? `<p>${k.match(/\d+/)[0]} 月的限定池才會出現。</p>` : `<button class="big" data-b ${D.st.ink < price ? "disabled" : ""}>用 ${price} 墨水兌換（現有 ${D.st.ink}）</button>`}`);
   const u = $("[data-u]", m), b = $("[data-b]", m);
-  if (u) u.onclick = async () => { const t = k[0]; if (t === "s") L.spirit = on ? null : k; else if (t === "r") L.room = on ? null : k; else if (on) L.furn = L.furn.filter(x => x !== k); else { if (L.furn.length >= 3) return toast("最多擺 3 件，先收起一件"); L.furn.push(k); } for (const z in L) if (L[z] == null) delete L[z]; try { await rpc("tl_layout", { p: L }); D.st.layout = L; m.remove(); render(); scrollTo(0, 0); } catch (e) { toast(e.message); } };
+  if (u) u.onclick = async () => { const t = slotOf(k); if (t === "spirit") L.spirit = on ? null : k; else if (t === "room") L.room = on ? null : k; else if (on) L.furn = L.furn.filter(x => x !== k); else { if (L.furn.length >= 3) return toast("最多擺 3 件，先收起一件"); L.furn.push(k); } for (const z in L) if (L[z] == null) delete L[z]; try { await rpc("tl_layout", { p: L }); D.st.layout = L; m.remove(); render(); scrollTo(0, 0); } catch (e) { toast(e.message); } };
   if (b) b.onclick = async () => { b.disabled = true; try { await rpc("tl_buy", { p_k: k }); await reload(); m.remove(); render(); itemSheet(k); } catch (e) { toast(e.message); b.disabled = false; } };
 }
 const NAME = { ink: "墨水", shard: "券碎片", hint: "提示卡", lamp: "補燈卡" };
@@ -568,7 +639,7 @@ let busy = false;
 async function draw(n) {
   if (busy) return; busy = true;
   try {
-    const r = await rpc("tl_draw", { p_n: n }); await reload();
+    const th = theme || SHELF[shelfNo()].key || nextTopic() || ORDER[0], r = await (pool === "theme" ? rpc("tl_draw_theme", { p_t: th, p_n: n }) : rpc("tl_draw", { p_n: n, p_month: pool === "month" })); await reload();
     const card = (x, i) => `<div class="it" style="--c:${RC[x.r]};animation-delay:${i * .09}s">${icon(x.k)}<b>${ITEMS[x.k] ? ITEMS[x.k][0] : NAME[x.k]}</b><br>${x.k === "ink" ? "+" + x.ink : x.dup ? `重複，墨水 +${x.ink}` : `<span class="r" style="color:${RC[x.r]};filter:brightness(1.35)">${x.r}</span>`}</div>`;
     const el = document.createElement("div"); el.className = "run"; el.innerHTML = `<div><div class="center"><h2>${r.some(x => x.r === "仙") ? "傳說降臨" : r.some(x => x.r === "華") ? "難得一見" : "抽到了"}</h2><div class="${n === 1 ? "one" : "card5"}">${r.map(card).join("")}</div><button class="big" data-z>收下</button></div></div>`;
     $("[data-z]", el).onclick = () => { el.remove(); render(); }; document.body.append(el);
@@ -587,6 +658,12 @@ document.addEventListener("click", async e => {
   else if (d.x) startExtra(d.x); else if (d.c) { codex = d.c; floor = null; render(); } else if ("sh" in d) { floor = d.sh === "" ? null : +d.sh; render(); scrollTo(0, 0); }
   else if (d.ls) { const n = newWords(5, SHELF[+d.ls]).filter(w => SHELF[+d.ls].words.includes(w)); session(SHELF[+d.ls].name, [...n.map(w => ({ kind: "learn", w })), ...shuffle(n).map(wordQ)], "extra", async (a, t) => `<h2>新字上架</h2><p>答對 ${a}／${t} 題。明天會自動排複習。</p>`); }
   else if (d.src) { const L = { ...D.st.layout, src: SHELF[+d.src].name }; try { await rpc("tl_layout", { p: L }); D.st.layout = L; render(); toast("每日單字改從這裡出"); } catch (x) { toast(x.message); } }
+  else if (d.go) { tab = "lib"; codex = "words"; floor = +d.go; render(); scrollTo(0, 0); }
+  else if ("rnd" in d) { const c = TOWER.ch.map(x => x[2].filter(k => !tp(k).pass)).find(x => x.length) || ORDER, k = shuffle(c)[0]; floor = topicNo(k); render(); scrollTo(0, 0); toast(`抽到「${shelfOf(k).name}」`); }
+  else if (d.mile) { try { const g = await rpc("tl_mile", { p_t: d.mile }); await reload(); render(); giftSheet(g.gold ? "金章到手" : "里程碑獎勵", g); } catch (x) { toast(x.message); } }
+  else if (d.boss) boss(d.boss); else if (d.pool) { pool = d.pool; render(); } else if (d.th) { theme = d.th; render(); }
+  else if (d.chest) { b.disabled = true; try { const g = await rpc("tl_chest"); await reload(); render(); giftSheet(CHEST[+d.chest - 1][1], g); } catch (x) { toast(x.message); } }
+  else if ("omen" in d) { b.disabled = true; try { const g = await rpc("tl_omen"); await reload(); render(); const o = TOWER.omen[g.i]; giftSheet(esc(o[0]), { [g.k]: g.n }).querySelector("h2").insertAdjacentHTML("afterend", `<p>${esc(o[1])}</p>`); } catch (x) { toast(x.message); } }
   else if (d.mo) fight(d.mo); else if (d.mi) { const c = D.st.mons[d.mi], m = MONS[d.mi]; sheet(`<div class="mon" style="margin:auto">${monster(d.mi)}</div><h2>${c ? m[0] : "還沒收服"}</h2><p>${c ? `${m[4]}<br>收服過 ${c.n} 次。` : "答錯牠的題型時就會出現。"}</p>`); }
   else if (d.ch) story(+d.ch); else if (d.a === "rush") rush(); else if (d.a === "story") { tab = "lib"; codex = "story"; render(); scrollTo(0, 0); }
   else if (d.w) wordSheet(WMAP[d.w]); else if (d.d) draw(+d.d);
