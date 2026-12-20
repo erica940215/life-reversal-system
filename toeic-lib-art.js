@@ -86,5 +86,31 @@ window.ART = (() => {
     if (k === "hint") return w(`<rect x="22" y="12" width="56" height="76" rx="6" fill="#FBF3E2"/><path d="M50 26q-18 0-16 18 1 7 8 12v8h16v-8q7-5 8-12 2-18-16-18ZM43 70h14" fill="#F2C46D" stroke="#B98A3E" stroke-width="3"/>`);
     return w(`<path d="M50 12Q26 44 34 62q6 14 16 14t16-14Q74 44 50 12Z" fill="#F2953D"/><path d="M50 40q-10 14-6 24 2 6 6 6t6-6q4-10-6-24Z" fill="#FFF0C2"/><path d="M26 80h48v10H26Z" fill="#B98A3E"/>`);
   }
-  return { ITEMS, RC, scene, icon, img: {} };
+/* 錯題怪：肚子上寫的就是牠的陷阱。[名字, 形狀, 顏色, 肚子字, 牠的招式] */
+  const MONS = {
+    prep: ["介系詞史萊姆", "blob", "#5FB08A", "in", "把 in、on、at 黏成一團，讓你分不清。"], pos: ["詞性變形蟲", "spike", "#D98A3D", "-ly", "同一個字換四種尾巴來騙你。"],
+    tense: ["時差鐘怪", "clock", "#6F8FD0", "-ed", "把昨天、今天、明天攪在一起。"], voice: ["倒立幽靈", "ghost", "#A88BD6", "be", "讓你搞不清楚是誰做、誰被做。"],
+    conj: ["斷橋蟹", "crab", "#D9705A", "but", "專拆兩句話中間的橋。"], pron: ["無名面具", "mask", "#C9B892", "his", "把每個人的名字都偷走。"],
+    rel: ["關係藤", "vine", "#4F9A6B", "who", "一句纏一句，越讀越長。"], comp: ["比較巨人", "tall", "#8E7A66", "-er", "永遠要比別人大一點。"],
+    part: ["雙頭分詞獸", "twin", "#CF6F9C", "-ing", "一頭喊 -ing，一頭喊 -ed。"], vocab: ["近義狐影", "spike", "#B9604A", "≈", "變成長得很像的字。"],
+    word: ["遺忘霧", "ghost", "#7F99A3", "?", "昨天背的字，今天就被牠吃掉。"], L2: ["回音蝠", "bat", "#6C63A8", "Wh-", "重複題目裡的字，引你選錯。"],
+    L3: ["碎念鸚", "bat", "#3F9FA8", "…", "話很多，重點只講一次。"], R: ["迷宮書蟲", "vine", "#B58A3C", "¶", "把答案藏在第三段。"]
+  };
+  function monster(k) {
+    const [, sh, c, t] = MONS[k], eye = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBF3E2"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * .5}" fill="#1D2B30"/>`;
+    const B = {
+      blob: `<path d="M10 84Q6 34 50 22q44 12 40 62-10 8-20 0-10 8-20 0-10 8-20 0-10 8-20 0Z" fill="${c}"/><path d="M26 44q6-10 16-12" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+      spike: `<path d="m50 10 9 14 15-8 1 17 17 2-8 15 12 13-16 7 1 17-17-1-9 11-11-10-16 4-1-17-17-5 10-14-9-15 17-4 1-17 15 7Z" fill="${c}"/>`,
+      clock: `<path d="M24 90 34 76M76 90 66 76M30 16 18 28M70 16l12 12" stroke="${c}" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="52" r="36" fill="${c}"/><path d="M50 20v7M50 77v7M18 52h7M75 52h7" stroke="#FBF3E2" stroke-width="4"/>`,
+      ghost: `<path d="M16 90V50Q18 14 50 14t34 36v40l-11-9-12 9-11-9-11 9-12-9Z" fill="${c}"/>`,
+      crab: `<path d="M22 46Q4 38 8 18q14 2 14 12M78 46q18-8 14-28-14 2-14 12M22 76 10 88M34 82l-6 12M78 76l12 12M66 82l6 12" stroke="${c}" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="36" ry="28" fill="${c}"/>`,
+      mask: `<path d="M16 18q34-12 68 0 4 52-34 74Q12 70 16 18Z" fill="${c}"/>`,
+      vine: `<path d="M14 88q-8-30 20-28t22-20-16-18M86 88q8-26-12-34" stroke="${c}" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="50" cy="50" r="29" fill="${c}"/><path d="M36 22q-14-12-4-18 10 4 4 18ZM66 24q14-14 4-20-10 6-4 20Z" fill="${c}"/>`,
+      tall: `<path d="M24 92V30Q26 6 50 6t26 24v62H58V80H42v12Z" fill="${c}"/><path d="M24 48 8 70M76 48l16 22" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`,
+      twin: `<circle cx="30" cy="34" r="21" fill="${c}"/><circle cx="70" cy="34" r="21" fill="${c}"/><path d="M16 90q-4-44 34-44t34 44Z" fill="${c}"/><circle cx="26" cy="30" r="6" fill="#FBF3E2"/><circle cx="74" cy="30" r="6" fill="#FBF3E2"/><circle cx="27" cy="31" r="3" fill="#1D2B30"/><circle cx="73" cy="31" r="3" fill="#1D2B30"/><path d="M28 43h9M63 43h9" stroke="#1D2B30" stroke-width="2.5" stroke-linecap="round"/>`,
+      bat: `<path d="M30 48Q10 26 2 40q8 6 4 20 10-4 14 8 8-8 16-2ZM70 48q20-22 28-8-8 6-4 20-10-4-14 8-8-8-16-2Z" fill="${c}"/><path d="M30 30 32 10l14 14ZM70 30 68 10 54 24Z" fill="${c}"/><ellipse cx="50" cy="52" rx="26" ry="32" fill="${c}"/>`
+    }[sh];
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${B}${sh === "twin" ? "" : eye(38, 42) + eye(62, 42)}<text x="50" y="${sh === "twin" ? 78 : 72}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="19" fill="#FBF3E2">${t}</text></svg>`;
+  }
+  return { ITEMS, RC, MONS, monster, scene, icon, img: {} };
 })();

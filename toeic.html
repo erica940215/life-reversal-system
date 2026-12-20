@@ -37,6 +37,9 @@ main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{background:var(--card);border-radius:22px;padding:0 16px;border:2px solid transparent}.pick [aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
 .card{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.card button{background:var(--bg);border-radius:8px;font-size:14px;border:2px solid transparent}.card .on{background:var(--lamp);color:var(--ink)}.card .fl{border-color:#FF8E78}
 .score{display:flex;gap:10px;text-align:center}.score div{flex:1;background:var(--card);border-radius:14px;padding:12px 4px;font-size:14px}.score b{display:block;font:700 34px/1.2 var(--kai);color:var(--lamp)}.score .sum{background:var(--paper);color:var(--ink)}.score .sum b{color:#A63D26}.opt .sel{border-color:var(--lamp);background:#3A4438}
+.mon{width:150px}.foe{display:flex;gap:14px;align-items:center}.foe .mon{width:92px;flex:none}.foe p:last-child{color:#FF8E78;font-size:20px;letter-spacing:3px}.hit{animation:hit .4s}.miss{animation:hop .4s}.cap{animation:flip .6s both}@keyframes hit{30%{transform:translateX(12px) rotate(12deg);filter:brightness(2)}}@keyframes hop{40%{transform:translateY(-14px) scale(1.08)}}
+.tale{font:400 18px/1.75 var(--en);display:grid;gap:12px}.gw{min-height:0;font:inherit;padding:0;border-bottom:1.5px dotted #A63D26}.gw.k{background:#F7DC9A;border-radius:3px}
+.pile{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto}.pile i{width:9px;height:30px;border-radius:2px;background:#D9583B}.pile i:nth-child(3n){background:#4F8FD0}.pile i:nth-child(4n){background:#5FAE78}.pile i:nth-child(5n){background:#E39A2D}
 /* 作答 */
 .run{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;overscroll-behavior:contain}.run>div{max-width:560px;min-height:100%;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:14px}
 .prog{display:flex;align-items:center;gap:10px}.prog .bar{flex:1}.prog button{width:44px;font-size:24px}.prog span{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -59,6 +62,7 @@ details summary{min-height:44px;display:flex;align-items:center;color:var(--lamp
 <script src="toeic-bank.js"></script>
 <script src="toeic-words.js"></script>
 <script src="toeic-lib-art.js"></script>
+<script src="toeic-lib-story.js"></script>
 <!--DEMO-->
 <script>
 {
@@ -69,7 +73,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dow = s => (new Date(s + "T00:00:00Z").getUTCDay() + 6) % 7; /* 週一＝0 */
 const toast = m => { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); };
-const TIER = ["", "凡", "普", "珍", "華", "仙"], { ITEMS, RC, scene, icon } = ART;
+const TIER = ["", "凡", "普", "珍", "華", "仙"], { ITEMS, RC, MONS, monster, scene, icon } = ART;
 const AB = { vocab: "單字", pos: "詞性", verb: "時態語態", link: "介系詞連接詞", read: "閱讀", listen: "聽力" };
 const TAG_AB = { vocab: "vocab", pos: "pos", part: "pos", comp: "pos", pron: "pos", tense: "verb", voice: "verb", prep: "link", conj: "link", rel: "link" };
 const DAILY = { word: 6, gram: 3, read: 1 }, REVIEW_MAX = 12;
@@ -84,7 +88,29 @@ async function rpc(n, a = {}) {
 /* ───────── 題庫 ───────── */
 const WORDS = [], WMAP = {}, QMAP = {}, GRAM = [], LISTEN = [], READ = [];
 TOEIC_WORDS.topics.forEach(t => t.w.split("\n").forEach(l => { const [w, pos, zh, ex, exz] = l.split("|"); if (WMAP[w]) return; const o = { w, pos, zh, ex, exz, topic: t.name, n: WORDS.length }; WORDS.push(o); WMAP[w] = o; }));
-const FLOORS = Math.ceil(WORDS.length / 50);
+/* 書架：高頻四架（依站內題庫出現次數）、12 個主題、自己的單字冊 */
+const TOPICS = TOEIC_WORDS.topics.map(t => ({ name: t.name, kind: "topic", words: t.w.split("\n").map(l => WMAP[l.split("|")[0]]) }));
+let SHELF = [...TOPICS], HF = [];
+function buildHF() {
+  const m = new Map(); let text = "";
+  const eat = x => { if (typeof x === "string") { if (!/[\u4e00-\u9fff]/.test(x)) text += " " + x; } else if (x && typeof x === "object") for (const k in x) if (k !== "img") eat(x[k]); };
+  Object.values(TESTS).forEach(t => t.G.forEach(g => eat(g.it))); [...TOEIC_BANK.P5, ...TOEIC_BANK.P2].forEach(r => { eat(r[2]); eat(r[3]); }); text = text.toLowerCase();
+  (text.match(/[a-zé]+(?:-[a-z]+)*/g) || []).forEach(t => m.set(t, (m.get(t) || 0) + 1));
+  const forms = w => { const l = w.at(-1), b = w.slice(0, -1); return new Set([w, w + "s", w + "es", w + "ed", w + "d", w + "ing", w + l + "ed", w + l + "ing", ...(l === "e" ? [b + "ing"] : l === "y" ? [b + "ies", b + "ied"] : [])]); };
+  WORDS.forEach(o => { const w = o.w.toLowerCase(); o.hf = / /.test(w) ? text.split(w).length - 1 : [...forms(w)].reduce((a, x) => a + (m.get(x) || 0), 0); });
+  HF = [...WORDS].sort((a, b) => b.hf - a.hf || a.n - b.n);
+  SHELF = [0, 1, 2, 3].map(i => ({ name: `高頻 ${i * 50 + 1}–${i * 50 + 50}`, kind: "hf", words: HF.slice(i * 50, i * 50 + 50) })).concat(TOPICS);
+}
+let mineDone = false;
+function buildMine() {
+  if (mineDone || !D.mine || !D.mine.length) return; mineDone = true;
+  const ws = D.mine.map(x => WMAP[x.word] || (WMAP[x.word] = { w: x.word, pos: x.pos || "", zh: x.meaning || "", ex: x.example || "", exz: x.example_zh || "", topic: "我的單字冊", n: 9999, own: true }));
+  for (let i = 0; i < ws.length; i += 50) SHELF.push({ name: `我的單字冊 ${i / 50 + 1}`, kind: "mine", words: ws.slice(i, i + 50) });
+}
+const shelfNo = () => Math.max(0, SHELF.findIndex(x => x.name === D.st.layout.src));
+/* 連載小說：每集也是一題閱讀 */
+const CH = TL_STORY.ch.map(([t, en, zh, q, o, a, why], i) => QMAP[`st-${i + 1}`] = { id: `st-${i + 1}`, part: 7, tag: "story", ab: "read", docs: [{ title: t, text: en }], q, o, a, why, zh, title: t, en });
+const openCh = () => Math.min(CH.length, Math.floor(learned().length / 10)), readCh = n => D.story.includes(`st-${n}`);
 const addQ = (list, q) => { QMAP[q.id] = q; list.push(q); };
 /* 選項同時有 his or her 和 their 時，兩個在現代英文都說得通：把 their 換成一定錯的 theirs */
 const fair = o => o.includes("his or her") && o.includes("their") ? o.map(x => x === "their" ? "theirs" : x) : o;
@@ -119,7 +145,7 @@ const LEVEL = [
 /* ───────── 狀態與計算 ───────── */
 let D = null, tab = "today", codex = "words", floor = null;
 const W = w => D.words.find(x => x.word === w);
-async function reload() { D = await rpc("tl_load"); }
+async function reload() { D = await rpc("tl_load"); buildMine(); }
 const todayDay = () => D.days.find(d => d.day === D.today);
 function streak() { const s = new Set(D.days.map(d => d.day)); let d = s.has(D.today) ? D.today : addDays(D.today, -1), n = 0; while (s.has(d)) { n++; d = addDays(d, -1); } return n; }
 /* 能力值：最近 30 題的答對率；題數少時往 50 靠，免得一兩題就大起大落 */
@@ -137,12 +163,14 @@ function plan() {
 }
 
 /* ───────── 出題 ───────── */
-const newWords = n => WORDS.filter(x => !W(x.w)).slice(0, n);
+/* 每日新字先從選好的書架拿，學完再依高頻順序往下 */
+const newWords = (n, sh = SHELF[shelfNo()]) => { const f = sh.words.filter(x => !W(x.w)); return [...f, ...HF.filter(x => !W(x.w) && !f.includes(x))].slice(0, n); };
 const hasCJK = (a, b) => [...a].some(c => /[\u4e00-\u9fff]/.test(c) && b.includes(c));
 function wordQ(w) {
   const st = (W(w.w) || { stage: 0 }).stage, p = w.pos.split("/")[0];
   const pool = shuffle(WORDS.filter(x => x !== w && x.pos.split("/")[0] === p && !hasCJK(x.zh, w.zh))), pick = [];
   for (const x of pool) if (!pick.some(y => hasCJK(y.zh, x.zh))) { pick.push(x); if (pick.length === 3) break; }
+  for (const x of shuffle(WORDS)) if (pick.length < 3 && x !== w && !hasCJK(x.zh, w.zh) && !pick.some(y => hasCJK(y.zh, x.zh))) pick.push(x);
   const four = shuffle([w, ...pick]), re = new RegExp("\\b" + w.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
   if (st >= 2 && re.test(w.ex)) return { kind: "word", w, head: "選出空格裡的字", q: w.ex.replace(re, "_____"), sub: w.exz, o: four.map(x => x.w), a: four.indexOf(w), en: true };
   return { kind: "word", w, head: "這個字是什麼意思？", word: w.w, o: four.map(x => x.zh), a: four.indexOf(w) };
@@ -201,11 +229,12 @@ function photo(box, it) { /* Part 1 照片：第一次由 AI 產生，之後用�
 const scriptOf = g => g.p === 3 ? g.it.script.map(l => `<b>${isW(l.s) ? "W" : "M"}：</b>${esc(l.t)}`).join("<br>") : g.p === 4 ? esc(g.it.talk) : "";
 
 /* ───────── 作答畫面 ───────── */
-function session(title, items, src, done) {
+const mkOf = (kind, b) => kind === "word" ? "word" : b.part === 5 ? b.tag : b.part === 2 ? "L2" : b.part < 5 ? "L3" : "R";
+function session(title, items, src, done, hook) {
   const el = document.createElement("div"); el.className = "run"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", title); document.body.append(el); document.body.style.overflow = "hidden";
   let i = 0, right = 0; const total = items.filter(x => x.kind !== "learn").length, pending = []; let t0 = 0; const list = [...items];
   const close = async () => { hush(); el.remove(); document.body.style.overflow = ""; await Promise.allSettled(pending); try { await reload(); } catch (e) { toast(e.message); } render(); };
-  const frame = h => { el.innerHTML = `<div><div class="prog"><button aria-label="離開" data-x>×</button><div class="bar"><i style="width:${i / list.length * 100}%"></i></div><span>${Math.min(i + 1, list.length)}／${list.length}</span></div>${h}</div>`; el.scrollTop = 0; $("[data-x]", el).onclick = close; };
+  const frame = h => { el.innerHTML = `<div><div class="prog"><button aria-label="離開" data-x>×</button><div class="bar"><i style="width:${i / list.length * 100}%"></i></div><span>${hook ? "" : `${Math.min(i + 1, list.length)}／${list.length}`}</span></div>${hook ? hook.top() : ""}${h}</div>`; el.scrollTop = 0; $("[data-x]", el).onclick = close; };
   const next = () => { hush(); i++; i < list.length ? draw() : end(); };
   function draw() {
     const x = list[i];
@@ -213,7 +242,7 @@ function session(title, items, src, done) {
       frame(`<div class="paper"><p class="dim">新單字・${esc(x.w.topic)}</p><p class="w">${esc(x.w.w)}</p><p class="dim">${esc(x.w.pos)}</p><h2 style="margin:10px 0 16px">${esc(x.w.zh)}</h2><p class="q">${esc(x.w.ex)}</p><p class="dim">${esc(x.w.exz)}</p></div><button class="mini" data-s>聽發音</button><div class="push"><button class="big" data-n>記住了</button></div>`);
       $("[data-s]", el).onclick = () => { hush(); say(x.w.w); }; $("[data-n]", el).onclick = next; return;
     }
-    const can = D.st.hints > 0 && src !== "week" && src !== "level" && !x.again && !x.listen && x.o.length === 4;
+    const can = D.st.hints > 0 && !hook && src !== "week" && src !== "level" && !x.again && !x.listen && x.o.length === 4;
     frame(`<div class="paper">${x.again ? `<p class="dim">剛剛錯的，再試一次</p>` : ""}${x.docs ? `<div class="doc">${x.docs.map(d => `<b>${esc(d.title)}</b>\n${esc(d.text)}`).join("\n\n")}</div>` : ""}
       ${x.listen ? `<p class="dim">Part ${x.b.part} ${PART[x.b.part][0]}</p>${x.b.part === 1 ? `<div data-ph style="margin:10px 0"></div>` : ""}${x.b.part > 2 ? `<p class="q">${esc(x.q)}</p>` : ""}<button class="big" style="margin-top:12px" data-s>播放</button>` : x.word ? `<p class="dim">${x.head}</p><p class="w">${esc(x.word)}</p>` : `<p class="dim">${esc(x.head)}</p><p class="q">${esc(x.q)}</p>${x.sub ? `<p class="dim">${esc(x.sub)}</p>` : ""}`}</div>
       <div class="opt ${x.en ? "en" : ""}">${x.o.map((o, k) => `<button data-k="${k}"><i>${"ABCD"[k]}</i><span>${x.hide ? "" : esc(o)}</span></button>`).join("")}</div>
@@ -228,13 +257,14 @@ function session(title, items, src, done) {
     el.querySelectorAll(".opt button").forEach((b, j) => { b.disabled = true; b.classList.remove("cut"); if (j === x.a) b.classList.add("good"); else if (j === k) b.classList.add("bad"); if (x.hide) $("span", b).textContent = x.o[j]; });
     if (!x.again) {
       if (ok) right++;
-      const p = x.kind === "word" ? { kind: "word", ok, src, ab: "vocab", ref: x.w.w } : { kind: "q", ok, src, ab: x.b.ab, ref: x.b.id, part: x.b.part, tag: x.b.tag, ms: Math.min(Date.now() - t0, 600000) };
+      const p = { mk: mkOf(x.kind, x.b), ...(x.kind === "word" ? { kind: "word", ok, src, ab: "vocab", ref: x.w.w } : { kind: "q", ok, src, ab: x.b.ab, ref: x.b.id, part: x.b.part, tag: x.b.tag, ms: Math.min(Date.now() - t0, 600000) }) };
       const save = () => rpc("tl_answer", { p }).then(r => { if (r && r.ticket) toast("清掉 5 題舊錯題，書籤券 +1"); });
       pending.push(save().catch(() => new Promise(r => setTimeout(r, 1500)).then(save)).catch(e => { toast("這題沒有存到：" + e.message); throw e; }));
-      if (!ok && src !== "week" && src !== "level") list.push(x.kind === "word" ? { ...wordQ(x.w), again: true } : { ...bankQ(x.b), again: true });
+      if (hook) { if (hook.ans(ok)) list.length = i + 1; } else if (!ok && src !== "week" && src !== "level") list.push(x.kind === "word" ? { ...wordQ(x.w), again: true } : { ...bankQ(x.b), again: true });
     }
     const b = x.b, tip = b && !ok && ((b.part === 5 && TOEIC_BANK.TAGS5[b.tag]) || (b.part === 2 && TOEIC_BANK.TAGS2[b.tag]));
     $("#foot", el).innerHTML = `<div class="fb" role="status"><strong class="${ok ? "y" : "n"}">${ok ? "答對了" : "正解是 " + "ABCD"[x.a]}</strong>${x.kind === "word" ? `<p><b>${esc(x.w.w)}</b>：${esc(x.w.zh)}</p>${ok ? "" : `<p>${esc(x.w.ex)}<br><span class="dim">${esc(x.w.exz)}</span></p>`}` : `${b.part === 2 ? `<p>${esc(x.q)}</p>` : ""}${b.part === 3 || b.part === 4 ? `<details><summary>看原文</summary><p>${scriptOf(b.g)}</p></details>` : ""}${b.zh ? `<p>${esc(b.zh)}</p>` : ""}${ok && src !== "level" ? "" : `<p>${esc(b.why)}</p>`}${tip ? `<p class="dim">${esc(tip.name)}口訣：${esc(tip.tip)}</p>` : ""}`}</div><button class="big" data-n>${i + 1 < list.length ? "下一題" : "完成"}</button>`;
+    const hb = hook && $("[data-hook]", el); if (hb) hb.outerHTML = hook.top(ok ? "hit" : "miss");
     const n = $("[data-n]", el); n.onclick = next; n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" });
   }
   async function end() {
@@ -320,7 +350,7 @@ function exam(E) { /* E＝存檔：{ t, sec, gi, ans, left, flag, played } */
   async function submit() {
     if (over) return; over = true; clearInterval(timer); clearTimeout(saveT); hush();
     const by = {}, rows = []; let l = [0, 0], r = [0, 0];
-    G.forEach(g => g.qs.forEach(q => { const ok = E.ans[q.id] === q.a, s = g.p < 5 ? l : r, b = by[g.p] ||= [0, 0]; s[1]++; b[1]++; if (ok) { s[0]++; b[0]++; } if (E.ans[q.id] != null) rows.push({ ref: q.id, part: g.p, tag: q.tag, ab: q.ab, ok }); }));
+    G.forEach(g => g.qs.forEach(q => { const ok = E.ans[q.id] === q.a, s = g.p < 5 ? l : r, b = by[g.p] ||= [0, 0]; s[1]++; b[1]++; if (ok) { s[0]++; b[0]++; } if (E.ans[q.id] != null) rows.push({ mk: mkOf("q", q), ref: q.id, part: g.p, tag: q.tag, ab: q.ab, ok }); }));
     const L = l[1] ? r5(l[0] / l[1] * 520 - 15) : null, R = r[1] ? r5(r[0] / r[1] * 530 - 40) : null, big = E.sec !== "mini";
     el.innerHTML = `<div><div class="center"><h2>批改中…</h2></div></div>`;
     let f, err, lamp; const send = () => rpc("tl_exam_finish", { p: { t: E.t, sec: E.sec, total: N, l_acc: l[1] ? l[0] / l[1] : null, r_acc: r[1] ? r[0] / r[1] : null, est: big ? (L || 0) + (R || 0) : null, by, rows } });
@@ -378,9 +408,8 @@ const startLevel = () => session("程度評測", LEVEL.map(q => ({ ...bankQ(q) }
 
 /* ───────── 畫面 ───────── */
 const learned = () => D.words.filter(w => w.stage > 0 && WMAP[w.word]);
-const curFloor = () => { const n = Math.max(0, ...D.words.filter(w => WMAP[w.word]).map(w => WMAP[w.word].n)); return Math.floor(n / 50); };
-const booksOf = f => WORDS.slice(f * 50, f * 50 + 50).map(x => { const s = W(x.w); return s && s.stage ? { word: esc(x.w), w: x, tier: TIER[s.stage] } : null; });
-const sceneNow = f => scene({ room: D.st.layout.room, spirit: D.st.layout.spirit, furn: D.st.layout.furn || [], lit: !!todayDay(), books: booksOf(f ?? curFloor()) });
+const booksOf = f => Array.from({ length: 50 }, (_, i) => SHELF[f].words[i]).map(x => { if (!x) return null; const s = W(x.w); return s && s.stage ? { word: esc(x.w), w: x, tier: TIER[s.stage] } : null; });
+const sceneNow = f => scene({ room: D.st.layout.room, spirit: D.st.layout.spirit, furn: D.st.layout.furn || [], lit: !!todayDay(), books: booksOf(f ?? shelfNo()) });
 function radar(a, prev) {
   const ks = Object.keys(AB), pt = (i, r) => { const t = -Math.PI / 2 + i * Math.PI / 3; return [170 + Math.cos(t) * r, 140 + Math.sin(t) * r]; }, poly = f => ks.map((k, i) => pt(i, f(k)).map(v => v.toFixed(1)).join()).join(" ");
   return `<svg viewBox="0 0 340 285" role="img" aria-label="能力雷達圖：${ks.map(k => AB[k] + (a[k] ?? "未測")).join("、")}">${[25, 50, 75, 100].map(v => `<polygon points="${poly(() => v)}" fill="none" stroke="#2A4D58"/>`).join("")}${ks.map((_, i) => { const [x, y] = pt(i, 100); return `<path d="M170 140 ${x} ${y}" stroke="#2A4D58"/>`; }).join("")}${prev ? `<polygon points="${poly(k => prev[k] || 0)}" fill="none" stroke="#A5BCBD" stroke-dasharray="4 4"/>` : ""}<polygon points="${poly(k => a[k] || 0)}" fill="#F2C46D55" stroke="#F2C46D" stroke-width="2.5" stroke-linejoin="round"/>${ks.map((k, i) => { const [x, y] = pt(i, 118); return `<text x="${x}" y="${y + 5}" text-anchor="${["middle", "start", "start", "middle", "end", "end"][i]}" ${i % 3 ? `dx="${i < 3 ? -10 : 10}"` : ""}>${AB[k] === "介系詞連接詞" ? "介系連接" : AB[k]}</text>`; }).join("")}</svg>`;
@@ -392,20 +421,112 @@ function vToday() {
   const noLevel = !D.log.some(l => l.src === "level") && D.log.length < 10;
   const step = (n, a, b) => `<li class="${a >= b ? "done" : ""}"><b>${n}</b><span>${a >= b ? "完成" : `${a}／${b}`}</span></li>`;
   return `${head}<div class="scene">${sceneNow()}</div><div class="pad">
-    <div><h2>${lit ? `燈亮著，連續 ${s} 天` : s ? `已經連續 ${s} 天，今天還沒點燈` : "點亮第一盞燈"}</h2><p class="dim">第 ${curFloor() + 1} 層書架，收了 ${learned().length} 本單字書${lit ? "。今天的份做完了，可以收工。" : ""}</p></div>
+    <div><h2>${lit ? `燈亮著，連續 ${s} 天` : s ? `已經連續 ${s} 天，今天還沒點燈` : "點亮第一盞燈"}</h2><p class="dim">現在排的是「${esc(SHELF[shelfNo()].name)}」，總共收了 ${learned().length} 個字${lit ? "。今天的份做完了，可以收工。" : ""}</p></div>
     ${noLevel ? `<button class="big" data-a="level">先做 10 題程度評測</button>` : lit ? "" : `<button class="big" data-a="daily">${p.w + p.g + p.r + p.rdone ? "繼續今天的關卡" : "開始今天的 10 分鐘"}</button>`}
     ${gap ? `<button class="big ghost" data-a="lamp">用補燈卡補昨天的燈（剩 ${D.st.lamps}）</button>` : ""}${wkOpen ? `<button class="big ghost" data-a="week">本週週測 10 題</button>` : ""}
     <div class="wk">${[..."一二三四五六日"].map((n, i) => { const d = addDays(mon, i); return `<div>${n}<i class="${set.has(d) ? "on" : d === D.today ? "now" : ""}"></i></div>`; }).join("")}</div>
     ${lit ? "" : `<ul class="steps">${p.rv ? `<li><b>複習到期的題目</b><span>${p.rv} 題</span></li>` : ""}${step("新單字", p.w, DAILY.word)}${step("文法", p.g, DAILY.gram)}${step("短文閱讀", p.r, DAILY.read)}</ul>`}
+    ${wild().length ? `<div><h3>錯題怪出沒</h3><div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${wild().slice(0, 3).map(([k]) => `<button class="it" data-mo="${k}">${monster(k)}${MONS[k][0]}</button>`).join("")}</div></div>` : ""}
+    <div class="papers"><button data-a="rush"><b>限時搶書</b><span>60 秒快答</span><span>最高 ${D.st.rush_best} 本</span></button><button data-a="story"><b>連載小說</b><span>${TL_STORY.zh}</span><span>${(() => { const n = openCh(), u = CH.findIndex((_, i) => i < n && !readCh(i + 1)) + 1; return u ? `第 ${u} 集可以看了` : n < CH.length ? `再 ${(n + 1) * 10 - learned().length} 個字更新` : "看完了"; })()}</span></button></div>
     <div><h3 style="margin-bottom:10px">還有力氣再加練</h3><div class="chips"><button data-x="word">單字</button><button data-x="gram">文法</button><button data-x="listen">聽力</button><button data-x="read">閱讀</button></div></div></div>`;
 }
+const got = sh => sh.words.filter(w => (W(w.w) || {}).stage > 0).length;
+const tierTag = st => `<span class="r" style="color:${RC[TIER[st]] || "#A5BCBD"};filter:brightness(1.35)">${TIER[st] || "待複習"}</span>`;
+function vWords() {
+  if (floor == null) {
+    const sec = (k, t, d) => { const l = SHELF.map((x, i) => [x, i]).filter(([x]) => x.kind === k); return l.length ? `<div><h3>${t}</h3><p class="dim" style="margin-bottom:10px">${d}</p><div class="papers">${l.map(([x, i]) => `<button data-sh="${i}"><b style="font-size:19px">${esc(x.name)}</b><span>${got(x)}／${x.words.length}${i === shelfNo() ? "・每日單字" : ""}</span><span class="bar" style="background:#E0D2AF"><i style="width:${got(x) / x.words.length * 100}%;background:#A63D26"></i></span></button>`).join("")}</div></div>` : ""; };
+    return sec("hf", "高頻單字", "依站內 3 回模擬試題和練習題的出現次數排名，先學最常考的。") + sec("topic", "跟主題學", "一個情境一次學完，例句都在同一個場景裡。") + sec("mine", "我的單字冊", "你原本存在序光計畫裡的單字。");
+  }
+  const sh = SHELF[floor], left = sh.words.filter(w => !W(w.w)).length, on = floor === shelfNo();
+  return `<div class="row"><button class="mini" data-sh="" style="padding:0">‹ 所有書架</button><span class="dim">${got(sh)}／${sh.words.length}</span></div><h2>${esc(sh.name)}</h2>
+    <div class="row"><button class="big" data-ls="${floor}" ${left ? "" : "disabled"}>${left ? `學 ${Math.min(5, left)} 個新字` : "全部學過了"}</button><button class="big ghost" data-src="${floor}" ${on ? "disabled" : ""}>${on ? "每日單字來源" : "設為每日單字"}</button></div>
+    <p class="dim">複習答對就升階：${[1, 2, 3, 4, 5].map(tierTag).join(" → ")}</p>
+    <div class="words">${sh.words.map(w => { const x = W(w.w); return `<button data-w="${esc(w.w)}"><b style="${x ? "" : "color:var(--dim)"}">${esc(w.w)}</b><span>${esc(w.zh)}　${x ? tierTag(x.stage) : sh.kind === "hf" ? `${w.hf} 次` : "未學"}</span></button>`; }).join("")}</div>`;
+}
+function vStory() {
+  const n = openCh(), l = learned().length;
+  return `<div><h2>${TL_STORY.zh}</h2><p class="dim">The Night Order・共 ${CH.length} 集。每學會 10 個字解鎖一集，${n < CH.length ? `再 ${(n + 1) * 10 - l} 個字開放第 ${n + 1} 集。` : "全部解鎖了。"}</p></div>
+    <div class="words">${CH.map((c, i) => `<button data-ch="${i + 1}" ${i < n ? "" : "disabled"}><b>${i + 1}. ${i < n ? esc(c.title) : "未解鎖"}</b><span>${i >= n ? `${(i + 1) * 10} 個字` : readCh(i + 1) ? "讀過了" : `<span style="color:var(--lamp)">新的一集</span>`}</span></button>`).join("")}</div>`;
+}
+function vMon() {
+  const w = wild(), m = D.st.mons;
+  return `<div><h2>${w.length ? `${w.length} 隻錯題怪在外面` : "現在很平靜"}</h2><p class="dim">答錯的題型會冒出怪物。連續答對 3 題同類型就能收服；第一次收服送 1 張書籤券。</p></div>
+    ${w.length ? `<div class="words">${w.map(([k, n]) => `<button data-mo="${k}" style="align-items:center"><span style="width:52px;flex:none">${monster(k)}</span><b style="font-family:var(--kai);flex:1">${MONS[k][0]}</b><span>錯 ${n} 題　<span style="color:var(--lamp)">去收服</span></span></button>`).join("")}</div>` : ""}
+    <div><h3 style="margin-bottom:10px">怪物圖鑑 ${Object.keys(m).length}／${Object.keys(MONS).length}</h3><div class="grid">${Object.keys(MONS).map(k => `<button class="it ${m[k] ? "" : "no"}" data-mi="${k}">${monster(k)}${m[k] ? MONS[k][0] : "？？？"}<br><span class="dim">${m[k] ? `收服 ${m[k].n} 次` : "未遇見"}</span></button>`).join("")}</div></div>`;
+}
+function vItems() {
+  const own = D.st.items, L = D.st.layout;
+  return ["s", "f", "r"].map((t, i) => { const ks = Object.keys(ITEMS).filter(k => k[0] === t); return `<div><h3 style="margin-bottom:10px">${["書靈", "家具（最多擺 3 件）", "房間"][i]} ${ks.filter(k => own[k]).length}／${ks.length}</h3><div class="grid">${ks.map(k => `<button class="it ${own[k] ? "" : "no"} ${L.spirit === k || L.room === k || (L.furn || []).includes(k) ? "on" : ""}" data-i="${k}">${icon(k)}${own[k] ? ITEMS[k][0] : "？？？"}<br><span class="r" style="color:${RC[ITEMS[k][1]]};filter:brightness(1.35)">${ITEMS[k][1]}</span></button>`).join("")}</div></div>`; }).join("");
+}
 function vLib() {
-  const f = floor ?? curFloor(), own = D.st.items, L = D.st.layout;
-  const body = codex === "words" ? `<div class="row"><button class="big ghost" data-f="-1" ${f ? "" : "disabled"}>上一層</button><h3 style="white-space:nowrap">第 ${f + 1} 層</h3><button class="big ghost" data-f="1" ${f < FLOORS - 1 ? "" : "disabled"}>下一層</button></div>
-    <p class="dim">${esc(WORDS[f * 50].topic)}・已收 ${booksOf(f).filter(Boolean).length}／${Math.min(50, WORDS.length - f * 50)} 本。複習答對就升階：<span class="r">${TIER.slice(1).map(t => `<span style="color:${RC[t]};filter:brightness(1.35)">${t}</span>`).join(" → ")}</span></p>
-    <div class="words">${WORDS.slice(f * 50, f * 50 + 50).map(w => { const s = W(w.w); return s ? `<button data-w="${esc(w.w)}"><b>${esc(w.w)}</b><span>${esc(w.zh)}　<span class="r" style="color:${RC[TIER[s.stage]] || "#A5BCBD"};filter:brightness(1.35)">${TIER[s.stage] || "待複習"}</span></span></button>` : ""; }).join("") || `<p class="dim">這層還是空的。做每日一關就會開始上架。</p>`}</div>`
-    : ["s", "f", "r"].map((t, i) => { const ks = Object.keys(ITEMS).filter(k => k[0] === t); return `<div><h3 style="margin-bottom:10px">${["書靈", "家具（最多擺 3 件）", "房間"][i]} ${ks.filter(k => own[k]).length}／${ks.length}</h3><div class="grid">${ks.map(k => `<button class="it ${own[k] ? "" : "no"} ${L.spirit === k || L.room === k || (L.furn || []).includes(k) ? "on" : ""}" data-i="${k}">${icon(k)}${own[k] ? ITEMS[k][0] : "？？？"}<br><span class="r" style="color:${RC[ITEMS[k][1]]};filter:brightness(1.35)">${ITEMS[k][1]}</span></button>`).join("")}</div></div>`; }).join("");
-  return `${head}<div class="scene">${sceneNow(f)}</div><div class="pad"><div class="tabs"><button data-c="words" aria-pressed="${codex === "words"}">單字圖鑑</button><button data-c="items" aria-pressed="${codex === "items"}">收藏布置</button></div>${body}</div>`;
+  return `${head}<div class="scene">${sceneNow(codex === "words" && floor != null ? floor : undefined)}</div><div class="pad"><div class="tabs">${[["words", "單字"], ["story", "小說"], ["mon", "怪物"], ["items", "布置"]].map(([k, n]) => `<button data-c="${k}" aria-pressed="${codex === k}">${n}</button>`).join("")}</div>${{ words: vWords, story: vStory, mon: vMon, items: vItems }[codex]()}</div>`;
+}
+
+/* ───────── 錯題怪 ───────── */
+/* 上次收服之後又答錯的題型，錯越多排越前面 */
+function wild() { const n = {}; D.log.forEach(l => { if (!l.ok && MONS[l.tag] && l.id > ((D.st.mons[l.tag] || {}).at || 0)) n[l.tag] = (n[l.tag] || 0) + 1; }); return Object.entries(n).sort((a, b) => b[1] - a[1]); }
+function fight(k) {
+  const all = Object.values(TESTS).flatMap(t => t.G), seen = new Set(D.log.map(l => l.ref)); let pool;
+  if (k === "word") { const w = D.words.filter(x => WMAP[x.word]); pool = [...shuffle(w.filter(x => x.wrong_n)), ...shuffle(w.filter(x => !x.wrong_n))].slice(0, 8).map(x => wordQ(WMAP[x.word])); while (pool.length < 8) pool.push(wordQ(HF[Math.floor(Math.random() * 50)])); }
+  else { const q = k === "L2" ? [...LISTEN, ...all.filter(g => g.p === 2).flatMap(g => g.qs)] : k === "L3" ? all.filter(g => g.p === 3 || g.p === 4).map(g => shuffle(g.qs)[0]) : k === "R" ? READ.map(g => shuffle(g)[0]) : GRAM.filter(x => x.tag === k); pool = shuffle(q).sort((a, b) => seen.has(a.id) - seen.has(b.id)).slice(0, 8).map(bankQ); }
+  let hp = 3, used = 0; const [name, , , , line] = MONS[k];
+  session(name, pool, "fight", async (r, n) => {
+    if (hp) return `<div class="mon">${monster(k)}</div><h2>${name}溜走了</h2><p>${n} 題答對 ${r} 題。牠還在附近，隨時可以再來。</p>`;
+    const c = await rpc("tl_capture", { p_k: k });
+    return `<div class="mon cap">${monster(k)}</div><h2>收服${name}</h2><p>${c.first ? "第一次收服，書籤券 +1。" : `第 ${c.n} 次收服，墨水 +10。`}</p>`;
+  }, {
+    ans: ok => { used++; hp = ok ? hp - 1 : 3; return !hp; },
+    top: s => `<div class="foe" data-hook><div class="mon ${s || ""}">${monster(k)}</div><div><h3>${name}</h3><p class="dim">${s === "miss" ? "連擊斷了，重新開始" : line}</p><p aria-label="還要連續答對 ${hp} 題">${"◆".repeat(hp)}<span class="dim">${"◇".repeat(3 - hp)}</span></p></div></div>`
+  });
+}
+
+/* ───────── 連載小說 ───────── */
+function story(n) {
+  const c = CH[n - 1], el = document.createElement("div"); el.className = "run"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", c.title);
+  /* 把核心單字變成可以點的字，學過的加底色 */
+  const base = t => { const w = t.toLowerCase(), c = [w, w.replace(/ies$/, "y"), w.replace(/ied$/, "y"), w.replace(/s$/, ""), w.replace(/es$/, ""), w.replace(/ed$/, ""), w.replace(/d$/, ""), w.replace(/ing$/, ""), w.replace(/ing$/, "e"), w.replace(/(.)\1ed$/, "$1")]; return c.find(x => WMAP[x]); };
+  const html = esc(c.en).replace(/[A-Za-z]+(?![a-z]*;)/g, t => { const b = base(t); return b ? `<button class="gw ${W(b) ? "k" : ""}" data-g="${esc(b)}" data-h="${esc(t.toLowerCase())}">${t}</button>` : t; });
+  const done = readCh(n), ix = shuffle([0, 1, 2, 3]);
+  el.innerHTML = `<div><div class="prog"><button aria-label="離開" data-x>×</button><span style="flex:1">${TL_STORY.zh}・第 ${n} 集</span><button style="width:auto;font-size:15px;color:var(--lamp)" data-s>朗讀</button></div>
+    <div class="paper"><h2 style="font-family:var(--en);margin-bottom:12px">${esc(c.title)}</h2><div class="tale">${html.split("\n").map(p => `<p>${p}</p>`).join("")}</div></div><p class="dim">點有底線的字看意思，黃底是你學過的。</p>
+    <details><summary>看中文</summary><p>${esc(c.zh)}</p></details>
+    <div style="display:grid;gap:9px"><p style="font:400 18px/1.5 var(--en)">${esc(c.q)}</p><div class="opt en">${ix.map((k, j) => `<button data-k="${k}"><i>${"ABCD"[j]}</i><span>${esc(c.o[k])}</span></button>`).join("")}</div></div><div id="sf" style="display:grid;gap:10px"></div></div>`;
+  document.body.append(el); document.body.style.overflow = "hidden";
+  const close = async () => { hush(); el.remove(); document.body.style.overflow = ""; try { await reload(); } catch (_) {} render(); };
+  el.onclick = async e => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if ("x" in d || "z" in d) return close(); if (d.g) return wordSheet(WMAP[d.g], TL_STORY.here[d.h]);
+    if ("s" in d) { hush(); const me = sayNo; b.textContent = "朗讀中"; for (const l of c.en.split("\n")) { if (me !== sayNo) break; await say(l, "us_f"); } b.textContent = "朗讀"; return; }
+    if (d.k) {
+      const ok = +d.k === c.a; el.querySelectorAll(".opt button").forEach(x => { x.disabled = true; if (+x.dataset.k === c.a) x.classList.add("good"); else if (x === b) x.classList.add("bad"); });
+      $("#sf", el).innerHTML = `<div class="fb"><strong class="${ok ? "y" : "n"}">${ok ? "答對了" : "再看一次線索"}</strong><p>${esc(c.why)}</p></div><button class="big" data-z>${n < CH.length ? "下集待續" : "全劇終"}</button>`; $("#sf", el).scrollIntoView({ block: "end" });
+      if (!done) try { await rpc("tl_answer", { p: { kind: "q", mk: "R", ok, src: "extra", ab: "read", ref: c.id, part: 7, tag: "story", ms: 0 } }); } catch (x) { toast("閱讀紀錄沒存到：" + x.message); }
+    }
+  };
+}
+
+/* ───────── 限時搶書：60 秒 ───────── */
+function rush() {
+  const mine = shuffle(learned().map(w => WMAP[w.word])), bag = mine.length >= 12 ? mine : [...mine, ...shuffle(HF.slice(0, 50).filter(w => !mine.includes(w)))];
+  const el = document.createElement("div"); el.className = "run"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "限時搶書"); document.body.append(el); document.body.style.overflow = "hidden";
+  let end = 0, score = 0, combo = 0, top = 0, i = 0, cur, lock = false, over = false, t = 0; const miss = new Set();
+  const close = () => { clearInterval(t); el.remove(); document.body.style.overflow = ""; render(); };
+  el.innerHTML = `<div><div class="center"><h2>限時搶書</h2><p>60 秒內選對意思，一題搶一本書。<br>連對 5 題起每題算 2 本，答錯扣 2 秒。</p><p class="dim">最高紀錄 ${D.st.rush_best} 本。每天第一次玩、或破紀錄，各得 1 片券碎片。</p><div style="width:100%;display:grid;gap:10px"><button class="big" data-go1>開始</button><button class="big ghost" data-x>先不要</button></div></div></div>`;
+  const left = () => Math.max(0, Math.ceil((end - Date.now()) / 1000));
+  function q() {
+    const w = bag[i++ % bag.length], o = []; for (const x of shuffle(WORDS)) if (x !== w && !hasCJK(x.zh, w.zh) && !o.some(y => hasCJK(y.zh, x.zh))) { o.push(x); if (o.length === 3) break; } cur = w; lock = false;
+    el.innerHTML = `<div><div class="row"><h2 data-t>${left()} 秒</h2><h2>${score} 本</h2></div><div class="bar"><i data-b style="width:${left() / 60 * 100}%"></i></div><div class="paper" style="padding:34px 18px;text-align:center"><p class="w">${esc(w.w)}</p><p class="dim">${combo >= 5 ? `連對 ${combo}，每題 2 本` : combo > 1 ? `連對 ${combo}` : "&nbsp;"}</p></div><div class="opt">${shuffle([w, ...o]).map(x => `<button data-r="${esc(x.w)}"><span>${esc(x.zh)}</span></button>`).join("")}</div><div class="pile" aria-hidden="true">${"<i></i>".repeat(Math.min(score, 60))}</div></div>`;
+  }
+  async function fin() {
+    if (over) return; over = true; clearInterval(t); let r = null; try { r = await rpc("tl_rush", { p_score: Math.min(score, 200) }); await reload(); } catch (e) { toast(e.message); }
+    el.innerHTML = `<div><div class="center"><h2>${r && r.best ? "新紀錄！" : "時間到"}搶到 ${score} 本</h2><p>最長連對 ${top} 題。${r && r.shards ? `券碎片 +${r.shards}。` : ""}</p>${miss.size ? `<div class="words" style="width:100%">${[...miss].map(w => `<button data-w2="${esc(w)}"><b>${esc(w)}</b><span>${esc(WMAP[w].zh)}</span></button>`).join("")}</div>` : `<p>一題都沒錯。</p>`}<div style="width:100%;display:grid;gap:10px"><button class="big" data-ag>再玩一次</button><button class="big ghost" data-x>回書閣</button></div></div></div>`;
+  }
+  el.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if ("x" in d) return close(); if ("ag" in d) { close(); return rush(); } if (d.w2) return wordSheet(WMAP[d.w2]);
+    if ("go1" in d) { end = Date.now() + 60000; t = setInterval(() => { const n = left(), x = $("[data-t]", el); if (x) { x.textContent = n + " 秒"; $("[data-b]", el).style.width = n / 60 * 100 + "%"; } if (!n) fin(); }, 200); return q(); }
+    if (d.r && !lock && !over) { lock = true; const ok = d.r === cur.w; if (ok) { combo++; top = Math.max(top, combo); score += combo >= 5 ? 2 : 1; b.classList.add("good"); } else { combo = 0; end -= 2000; miss.add(cur.w); b.classList.add("bad"); $(`[data-r="${CSS.escape(cur.w)}"]`, el).classList.add("good"); } setTimeout(() => over || (left() ? q() : fin()), ok ? 160 : 900); }
+  };
 }
 function vDraw() {
   const s = D.st;
@@ -434,7 +555,7 @@ function render() {
 }
 window.TL_render = async () => { await reload(); render(); };
 function sheet(h) { const m = document.createElement("div"); m.className = "sheet"; m.innerHTML = `<div role="dialog">${h}<button class="big ghost" data-close>關閉</button></div>`; m.onclick = e => { if (e.target === m || e.target.closest("[data-close]")) m.remove(); }; document.body.append(m); return m; }
-function wordSheet(x) { const s = W(x.w); const m = sheet(`<p style="font:600 30px var(--en)">${esc(x.w)}</p><h3>${esc(x.zh)} <span class="dim">${esc(x.pos)}</span></h3><p style="font-family:var(--en)">${esc(x.ex)}</p><p class="dim">${esc(x.exz)}</p><p>${TIER[s.stage] || "待複習"}階・答對 ${s.right_n} 次、答錯 ${s.wrong_n} 次・下次複習 ${s.due.slice(5).replace("-", "／")}</p><button class="big" data-s>聽發音</button>`); $("[data-s]", m).onclick = () => { hush(); say(x.w); }; }
+function wordSheet(x, here) { const s = W(x.w); const m = sheet(`<p style="font:600 30px var(--en)">${esc(x.w)}</p>${here ? `<p style="color:var(--lamp)">在這裡的意思：${esc(here)}</p><p class="dim">多益也常考這個意思：</p>` : ""}<h3>${esc(x.zh)} <span class="dim">${esc(x.pos)}</span></h3><p style="font-family:var(--en)">${esc(x.ex)}</p><p class="dim">${esc(x.exz)}</p>${x.hf ? `<p class="dim">站內題庫出現 ${x.hf} 次</p>` : ""}<p>${s ? `${TIER[s.stage] ? TIER[s.stage] + "階" : "待複習"}・答對 ${s.right_n} 次、答錯 ${s.wrong_n} 次・下次複習 ${s.due.slice(5).replace("-", "／")}` : "還沒學過"}</p><button class="big" data-s>聽發音</button>`); $("[data-s]", m).onclick = () => { hush(); say(x.w); }; }
 function itemSheet(k) {
   const [n, r, d] = ITEMS[k], own = D.st.items[k], L = { ...D.st.layout, furn: [...(D.st.layout.furn || [])] }, price = { 普: 60, 珍: 150, 華: 400, 仙: 1200 }[r], on = L.spirit === k || L.room === k || L.furn.includes(k);
   const m = sheet(`<div style="width:130px;margin:auto" class="it ${own ? "" : "no"}">${icon(k)}</div><h2>${own ? n : "還沒收到"} <span style="color:${RC[r]};filter:brightness(1.35)">${r}</span></h2>${own && d ? `<p>${d}</p>` : ""}${own ? `<button class="big" data-u>${on ? "收起來" : "擺出來"}</button>` : `<button class="big" data-b ${D.st.ink < price ? "disabled" : ""}>用 ${price} 墨水兌換（現有 ${D.st.ink}）</button>`}`);
@@ -463,9 +584,13 @@ document.addEventListener("click", async e => {
   else if (d.p) { paper = d.p; const y = scrollY; render(); scrollTo(0, y); } else if (d.ty || d.n || "wr" in d) { if (d.ty) PK.types = PK.types.includes(d.ty) ? PK.types.filter(x => x !== d.ty) : [...PK.types, d.ty]; else if (d.n) PK.n = +d.n; else PK.wrong = !PK.wrong; const y = scrollY; render(); scrollTo(0, y); }
   else if (d.a === "daily") startDaily(); else if (d.a === "level") startLevel(); else if (d.a === "week") startWeek();
   else if (d.a === "lamp") { try { await rpc("tl_lamp"); await reload(); render(); toast("昨天的燈補上了"); } catch (x) { toast(x.message); } }
-  else if (d.x) startExtra(d.x); else if (d.c) { codex = d.c; render(); } else if (d.f) { floor = (floor ?? curFloor()) + +d.f; render(); }
+  else if (d.x) startExtra(d.x); else if (d.c) { codex = d.c; floor = null; render(); } else if ("sh" in d) { floor = d.sh === "" ? null : +d.sh; render(); scrollTo(0, 0); }
+  else if (d.ls) { const n = newWords(5, SHELF[+d.ls]).filter(w => SHELF[+d.ls].words.includes(w)); session(SHELF[+d.ls].name, [...n.map(w => ({ kind: "learn", w })), ...shuffle(n).map(wordQ)], "extra", async (a, t) => `<h2>新字上架</h2><p>答對 ${a}／${t} 題。明天會自動排複習。</p>`); }
+  else if (d.src) { const L = { ...D.st.layout, src: SHELF[+d.src].name }; try { await rpc("tl_layout", { p: L }); D.st.layout = L; render(); toast("每日單字改從這裡出"); } catch (x) { toast(x.message); } }
+  else if (d.mo) fight(d.mo); else if (d.mi) { const c = D.st.mons[d.mi], m = MONS[d.mi]; sheet(`<div class="mon" style="margin:auto">${monster(d.mi)}</div><h2>${c ? m[0] : "還沒收服"}</h2><p>${c ? `${m[4]}<br>收服過 ${c.n} 次。` : "答錯牠的題型時就會出現。"}</p>`); }
+  else if (d.ch) story(+d.ch); else if (d.a === "rush") rush(); else if (d.a === "story") { tab = "lib"; codex = "story"; render(); scrollTo(0, 0); }
   else if (d.w) wordSheet(WMAP[d.w]); else if (d.d) draw(+d.d);
-  else if (b.classList.contains("bk")) wordSheet(WORDS[(tab === "lib" ? floor ?? curFloor() : curFloor()) * 50 + +d.i]);
+  else if (b.classList.contains("bk")) wordSheet(SHELF[tab === "lib" ? floor ?? shelfNo() : shelfNo()].words[+d.i]);
   else if (d.i) itemSheet(d.i);
 });
 
@@ -479,7 +604,7 @@ document.addEventListener("click", async e => {
       const { data } = await db.auth.getSession();
       if (!data.session) { app.innerHTML = `<div class="scene">${scene({ books: [], lit: false })}</div><div class="pad"><h1>序光書閣</h1><p>先在序光計畫登入，再回來就會自動進門。</p><a class="big" style="text-align:center;text-decoration:none" href="index.html">去序光計畫登入</a></div>`; return; }
     }
-    await tests; await reload(); render();
+    await tests; buildHF(); await reload(); render();
     document.addEventListener("visibilitychange", async () => { if (!document.hidden && !$(".run") && !$(".sheet")) try { await reload(); render(); } catch (_) {} });
   } catch (e) { app.innerHTML = `<div class="pad"><h1>序光書閣</h1><p>門打不開：${esc(e.message)}</p><button class="big" onclick="location.reload()">再試一次</button></div>`; }
 })();
