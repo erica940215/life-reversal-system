@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>序光書閣</title>
+<meta name="claude:search" content="序光書閣，多益每日練習頁。每天做一關單字、文法與閱讀，點亮書房的燈，學會的單字會變成書架上的書。另有錯題複習、抽獎收藏、能力雷達圖與週測。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2229">
+<meta name="apple-mobile-web-app-title" content="序光書閣">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0E2229;--card:#173540;--line:#2A4D58;--txt:#EAF0EA;--dim:#A5BCBD;--lamp:#F2C46D;--paper:#FBF3E2;--ink:#1D2B30;--pdim:#66706A;--seal:#D9583B;--ok:#2F7D5D;--kai:"LXGW WenKai TC","Kaiti TC","BiauKai",serif;--en:Literata,Georgia,serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--kai);margin:0;line-height:1.25;font-weight:700}h2{font-size:24px}h3{font-size:19px}p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+a{color:var(--lamp)}svg,img{display:block;width:100%}.dim{color:var(--dim);font-size:14px}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 0 calc(env(safe-area-inset-bottom) + 100px)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 16px 10px;gap:10px}.top h1{font-size:25px}.top a{font-size:14px;text-decoration:none;padding:10px 0}
+.scene{position:relative}.scene .bk{cursor:pointer}@media(min-width:560px){.scene{border-radius:16px;overflow:hidden}}
+.pad{padding:20px 16px 0;display:grid;gap:20px}
+.big{width:100%;background:var(--lamp);color:var(--ink);border-radius:14px;font-weight:700;font-size:18px;padding:14px 18px}.big.ghost{background:var(--card);color:var(--txt);font-weight:500;font-size:16px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.row>.big{flex:1}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px;color:var(--dim)}.wk i{display:block;width:26px;height:26px;margin:4px auto 0;border-radius:50%;border:2px solid var(--line)}.wk i.on{background:var(--lamp);border-color:var(--lamp);box-shadow:0 0 12px #F2C46D88}.wk i.now{border-color:var(--lamp)}
+.steps{list-style:none;margin:0;padding:0}.steps li{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.steps li.done{color:var(--dim)}.steps b{font-weight:500}.steps span{font-variant-numeric:tabular-nums}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chips button{background:var(--card);border-radius:12px;padding:8px 4px}
+.nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:#0A1A20;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}.nav button{height:60px;font-family:var(--kai);font-size:18px;color:var(--dim)}.nav button[aria-current=page]{color:var(--lamp);box-shadow:inset 0 3px var(--lamp)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.it{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;font-size:14px;line-height:1.35}.it svg,.it img{width:62px;height:62px;margin:0 auto 6px}.it.no svg{filter:brightness(0) invert(1);opacity:.14}.it.on{box-shadow:0 0 0 2px var(--lamp)}.r{font-family:var(--kai);font-weight:700}
+.tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}.tabs button{flex:1;border-radius:9px}.tabs [aria-pressed=true]{background:var(--lamp);color:var(--ink);font-weight:700}
+.words{display:grid;gap:0}.words button{display:flex;justify-content:space-between;gap:10px;text-align:left;border-bottom:1px solid var(--line);padding:9px 0;align-items:baseline}.words b{font-family:var(--en);font-size:17px;font-weight:600}.words span{font-size:14px;color:var(--dim);text-align:right}
+.ab{display:grid;gap:10px}.ab div{display:grid;grid-template-columns:6.5em 1fr 3em;gap:10px;align-items:center;font-size:15px}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--lamp);border-radius:5px}.ab span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.radar{max-width:340px;margin:auto}.radar text{fill:var(--txt);font:15px var(--kai)}
+/* 作答 */
+.run{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;overscroll-behavior:contain}.run>div{max-width:560px;min-height:100%;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:14px}
+.prog{display:flex;align-items:center;gap:10px}.prog .bar{flex:1}.prog button{width:44px;font-size:24px}.prog span{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.paper{background:var(--paper);color:var(--ink);border-radius:6px 16px 16px 6px;padding:20px 18px;box-shadow:inset 7px 0 #E6D7B5}.paper .dim{color:var(--pdim)}.paper .q{font:400 20px/1.5 var(--en)}.paper .w{font:600 34px/1.2 var(--en);overflow-wrap:anywhere}.paper .doc{font:400 16px/1.6 var(--en);white-space:pre-line;border-bottom:1px dashed #C9B892;padding-bottom:14px;margin-bottom:14px}
+.opt{display:grid;gap:9px}.opt button{background:var(--card);border:2px solid transparent;border-radius:13px;padding:11px 14px;text-align:left;font-size:17px;display:flex;gap:11px}.opt button i{font:600 15px/1.7 var(--en);color:var(--lamp)}.opt .good{background:#235D49;border-color:#62C49A;opacity:1}.opt .bad{background:#6B2E27;border-color:#E88473;opacity:1}.opt .cut{visibility:hidden}.opt.en button{font-family:var(--en)}
+.fb{background:var(--card);border-radius:14px;padding:14px 16px;display:grid;gap:6px;font-size:15px}.fb strong{font:700 19px var(--kai)}.fb .y{color:#8FE0BC}.fb .n{color:#FFA898}
+.push{margin-top:auto;display:grid;gap:8px}.mini{font-size:15px;color:var(--lamp);padding:0 10px}
+.center{text-align:center;margin:auto 0;display:grid;gap:16px;justify-items:center}.center .scene{width:100%;border-radius:16px;overflow:hidden}
+.card5{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;width:100%}.card5 .it{animation:flip .45s both;border-bottom:4px solid var(--c)}@keyframes flip{from{opacity:0;transform:rotateY(80deg)}}
+.one{width:170px;animation:flip .6s both}
+.sheet{position:fixed;inset:0;z-index:20;background:#061217cc;display:flex;align-items:flex-end;justify-content:center}.sheet>div{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:560px;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);display:grid;gap:12px;max-height:86vh;overflow:auto}
+.toast{position:fixed;z-index:40;left:50%;bottom:90px;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:11px 18px;border-radius:12px;font-size:15px;max-width:90vw}
+details summary{min-height:44px;display:flex;align-items:center;color:var(--lamp);cursor:pointer}table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><div class="pad"><h1>序光書閣</h1><p class="dim">正在開門…</p></div></main>
+<nav class="nav" id="nav" hidden><div></div></nav>
+<script src="toeic-bank.js"></script>
+<script src="toeic-words.js"></script>
+<script src="toeic-lib-art.js"></script>
+<!--DEMO-->
+<script>
+{
+/* ───────── 基本 ───────── */
+const $ = (s, e = document) => e.querySelector(s), app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dow = s => (new Date(s + "T00:00:00Z").getUTCDay() + 6) % 7; /* 週一＝0 */
+const toast = m => { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); };
+const TIER = ["", "凡", "普", "珍", "華", "仙"], { ITEMS, RC, scene, icon } = ART;
+const AB = { vocab: "單字", pos: "詞性", verb: "時態語態", link: "介系詞連接詞", read: "閱讀", listen: "聽力" };
+const TAG_AB = { vocab: "vocab", pos: "pos", part: "pos", comp: "pos", pron: "pos", tense: "verb", voice: "verb", prep: "link", conj: "link", rel: "link" };
+const DAILY = { word: 6, gram: 3, read: 1 }, REVIEW_MAX = 12;
+
+/* ───────── 資料來源（預覽版用 TL_DEMO，正式版用 Supabase） ───────── */
+let db = null;
+async function rpc(n, a = {}) {
+  if (window.TL_DEMO) return window.TL_DEMO.rpc(n, a);
+  const { data, error } = await db.rpc(n, a); if (error) throw new Error(error.message); return data;
+}
+
+/* ───────── 題庫 ───────── */
+const WORDS = [], WMAP = {}, QMAP = {}, GRAM = [], LISTEN = [], READ = [];
+TOEIC_WORDS.topics.forEach(t => t.w.split("\n").forEach(l => { const [w, pos, zh, ex, exz] = l.split("|"); if (WMAP[w]) return; const o = { w, pos, zh, ex, exz, topic: t.name, n: WORDS.length }; WORDS.push(o); WMAP[w] = o; }));
+const FLOORS = Math.ceil(WORDS.length / 50);
+const addQ = (list, q) => { QMAP[q.id] = q; list.push(q); };
+/* 選項同時有 his or her 和 their 的題目不用：兩個在現代英文都說得通 */
+const fair = o => !(o.includes("their") && o.includes("his or her"));
+TOEIC_BANK.P5.filter(r => fair(r[3])).forEach(r => addQ(GRAM, { id: r[0], part: 5, tag: r[1], ab: TAG_AB[r[1]], q: r[2], o: r[3], a: r[4], zh: r[5], why: r[6] }));
+TOEIC_BANK.P2.forEach(r => addQ(LISTEN, { id: r[0], part: 2, tag: r[1], ab: "listen", q: r[2], o: r[3], a: r[4], zh: r[5], why: r[6] }));
+async function loadTests() {
+  await Promise.all([1, 2, 3].map(async i => { try {
+    const t = await (await fetch(`toeic-tests/${i}.json`)).json();
+    for (const c of ["p5a", "p5b", "p5c"]) (t.parts[c] || []).forEach((x, k) => TAG_AB[x.tag] && fair(x.o) && addQ(GRAM, { id: `t${t.id}-${c}-${k}#0`, part: 5, tag: x.tag, ab: TAG_AB[x.tag], q: x.q, o: x.o, a: x.a, zh: x.zh, why: x.why }));
+    for (const c of ["p7a", "p7b", "p7c"]) (t.parts[c] || []).forEach((g, k) => READ.push(g.qs.map((x, j) => QMAP[`t${t.id}-${c}-${k}#${j}`] = { id: `t${t.id}-${c}-${k}#${j}`, gid: `t${t.id}-${c}-${k}`, part: 7, tag: "test", ab: "read", docs: g.docs, q: x.q, o: x.o, a: x.a, zh: g.zh, why: x.why })));
+  } catch (e) { console.warn("模擬題載入失敗", e); } }));
+  READ.sort((a, b) => a[0].docs[0].text.length - b[0].docs[0].text.length); /* 先短後長 */
+}
+const LEVEL = [
+  ["pos", "The marketing team worked ------- to finish the report on time.", ["efficient", "efficiency", "efficiently", "more efficient"], 2, "修飾動詞 worked，要用副詞。"],
+  ["vocab", "Please ------- the attached invoice and let us know if there are any errors.", ["review", "arrive", "borrow", "attend"], 0, "review the invoice＝檢查發票。"],
+  ["verb", "Ms. Chen ------- the client in Osaka next Monday.", ["visited", "will visit", "has visited", "visiting"], 1, "next Monday 是未來。"],
+  ["link", "------- the heavy rain, the outdoor event was held as scheduled.", ["Although", "Because", "However", "Despite"], 3, "後面是名詞，用 Despite。"],
+  ["vocab", "The warranty will ------- two years after the date of purchase.", ["hire", "expire", "resign", "inspect"], 1, "expire＝到期。"],
+  ["verb", "All safety equipment must ------- before each shift.", ["inspect", "inspecting", "be inspected", "have inspected"], 2, "設備是「被」檢查。"],
+  ["link", "Applications must be submitted ------- Friday, March 5, at the latest.", ["by", "until", "during", "within"], 0, "by＝最晚在期限前完成。"],
+  ["pos", "The manager was ------- with the results of the customer survey.", ["satisfy", "satisfying", "satisfaction", "satisfied"], 3, "人感到滿意用 satisfied。"],
+  ["read", "Why will the room be closed?", ["It is being cleaned.", "Equipment is being installed.", "A conference is being held.", "The floor is being repaired."], 1, "new projectors are installed。"],
+  ["read", "What should a team with a June 12 booking do?", ["Cancel the meeting", "Wait until June 15", "Contact Facilities", "Order a projector"], 2, "should contact Linda Park in Facilities。"]
+].map(([ab, q, o, a, why], i) => ({ id: "lv-" + (i + 1), part: ab === "read" ? 7 : 5, tag: ab, ab, q, o, a, why, zh: "", docs: ab === "read" ? [{ title: "Notice", text: "To all staff: The third-floor meeting room will be closed from June 10 to June 14 while new projectors are installed. Teams that have already booked the room for those dates should contact Linda Park in Facilities to arrange another space." }] : null }));
+
+/* ───────── 狀態與計算 ───────── */
+let D = null, tab = "today", codex = "words", floor = null;
+const W = w => D.words.find(x => x.word === w);
+async function reload() { D = await rpc("tl_load"); }
+const todayDay = () => D.days.find(d => d.day === D.today);
+function streak() { const s = new Set(D.days.map(d => d.day)); let d = s.has(D.today) ? D.today : addDays(D.today, -1), n = 0; while (s.has(d)) { n++; d = addDays(d, -1); } return n; }
+/* 能力值：最近 30 題的答對率；題數少時往 50 靠，免得一兩題就大起大落 */
+function ability(before) {
+  const out = {}; for (const k in AB) { const l = D.log.filter(x => x.ab === k && (!before || x.day < before)).slice(0, 30); out[k] = l.length ? Math.round((l.filter(x => x.ok).length + 1) / (l.length + 2) * 100) : null; } return out;
+}
+const dueWords = () => D.words.filter(w => w.due <= D.today && WMAP[w.word]).sort((a, b) => a.due < b.due ? -1 : 1);
+const dueQs = () => D.review.filter(r => r.due <= D.today && QMAP[r.qid]);
+const todayLog = (src, ab) => D.log.filter(l => l.day === D.today && l.src === src && (!ab || ab(l)));
+function plan() {
+  const rv = Math.min(REVIEW_MAX, dueWords().length + dueQs().length);
+  const w = todayLog("daily", l => WMAP[l.ref]).length, g = todayLog("daily", l => QMAP[l.ref] && QMAP[l.ref].part === 5).length, r = todayLog("daily", l => l.ab === "read").length;
+  const rdone = todayLog("review").length;
+  return { rv: rdone >= REVIEW_MAX ? 0 : rv, rdone, w: Math.min(w, DAILY.word), g: Math.min(g, DAILY.gram), r: r ? 1 : 0 };
+}
+
+/* ───────── 出題 ───────── */
+const newWords = n => WORDS.filter(x => !W(x.w)).slice(0, n);
+const hasCJK = (a, b) => [...a].some(c => /[\u4e00-\u9fff]/.test(c) && b.includes(c));
+function wordQ(w) {
+  const st = (W(w.w) || { stage: 0 }).stage, p = w.pos.split("/")[0];
+  const pool = shuffle(WORDS.filter(x => x !== w && x.pos.split("/")[0] === p && !hasCJK(x.zh, w.zh))), pick = [];
+  for (const x of pool) if (!pick.some(y => hasCJK(y.zh, x.zh))) { pick.push(x); if (pick.length === 3) break; }
+  const four = shuffle([w, ...pick]), re = new RegExp("\\b" + w.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+  if (st >= 2 && re.test(w.ex)) return { kind: "word", w, head: "選出空格裡的字", q: w.ex.replace(re, "_____"), sub: w.exz, o: four.map(x => x.w), a: four.indexOf(w), en: true };
+  return { kind: "word", w, head: "這個字是什麼意思？", word: w.w, o: four.map(x => x.zh), a: four.indexOf(w) };
+}
+function pickGram(n, abs) {
+  const seen = new Set(D.log.map(l => l.ref)), ab = ability(), used = new Set(), out = [], names = abs || ["pos", "verb", "link"];
+  while (out.length < n) {
+    const w = names.map(k => 1.15 - (ab[k] ?? 50) / 100); let r = Math.random() * w.reduce((a, b) => a + b, 0), k = names[0];
+    for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { k = names[i]; break; } }
+    const c = GRAM.filter(q => q.ab === k && !used.has(q.id)), f = c.filter(q => !seen.has(q.id)), q = shuffle(f.length ? f : c)[0]; if (!q) break;
+    used.add(q.id); out.push(q);
+  }
+  return out;
+}
+const pickRead = () => { const seen = new Set(D.log.map(l => l.ref)); return READ.find(g => !seen.has(g[0].id)) || shuffle(READ)[0] || []; };
+const pickListen = n => { const seen = new Set(D.log.map(l => l.ref)), f = LISTEN.filter(q => !seen.has(q.id)); return shuffle(f.length >= n ? f : LISTEN).slice(0, n); };
+/* 選項順序每次重排，免得背到位置；聽力維持原順序 */
+function bankQ(q) { if (q.part === 2) return { kind: "q", b: q, listen: true, o: q.o, a: q.a, q: q.q }; const ix = shuffle(q.o.map((_, i) => i)); return { kind: "q", b: q, q: q.q.replace(/-{4,}/g, "_____"), docs: q.docs, o: ix.map(i => q.o[i]), a: ix.indexOf(q.a), en: true, head: { 5: "選出空格裡的字", 7: "閱讀" }[q.part] }; }
+
+/* ───────── 發音 ───────── */
+let audio = null, sayNo = 0;
+const speak = (t, v = "en-US") => new Promise(res => { try { const u = new SpeechSynthesisUtterance(t); u.lang = v; u.rate = .9; u.onend = u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 9000); } catch (_) { res(); } });
+const hush = () => { sayNo++; if (audio) audio.pause(); try { speechSynthesis.cancel(); } catch (_) {} };
+async function say(t, voice = "us_f") {
+  if (db) try { const { data, error } = await db.functions.invoke("toeic", { body: { action: "tts", text: t, voice } }); if (!error && data && data.url) { await new Promise((ok, no) => { audio = new Audio(data.url); audio.onended = audio.onpause = ok; audio.onerror = no; audio.play().catch(no); }); return; } } catch (_) {}
+  await speak(t, voice.startsWith("uk") ? "en-GB" : "en-US");
+}
+async function playListen(q) { hush(); const me = sayNo; await say(q.q, "us_m"); for (let i = 0; i < q.o.length && me === sayNo; i++) await say("ABC"[i] + ". " + q.o[i], "uk_f"); }
+
+/* ───────── 作答畫面 ───────── */
+function session(title, items, src, done) {
+  const el = document.createElement("div"); el.className = "run"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", title); document.body.append(el); document.body.style.overflow = "hidden";
+  let i = 0, right = 0; const total = items.filter(x => x.kind !== "learn").length, pending = []; let t0 = 0; const list = [...items];
+  const close = async () => { hush(); el.remove(); document.body.style.overflow = ""; await Promise.allSettled(pending); try { await reload(); } catch (e) { toast(e.message); } render(); };
+  const frame = h => { el.innerHTML = `<div><div class="prog"><button aria-label="離開" data-x>×</button><div class="bar"><i style="width:${i / list.length * 100}%"></i></div><span>${Math.min(i + 1, list.length)}／${list.length}</span></div>${h}</div>`; el.scrollTop = 0; $("[data-x]", el).onclick = close; };
+  const next = () => { hush(); i++; i < list.length ? draw() : end(); };
+  function draw() {
+    const x = list[i];
+    if (x.kind === "learn") {
+      frame(`<div class="paper"><p class="dim">新單字・${esc(x.w.topic)}</p><p class="w">${esc(x.w.w)}</p><p class="dim">${esc(x.w.pos)}</p><h2 style="margin:10px 0 16px">${esc(x.w.zh)}</h2><p class="q">${esc(x.w.ex)}</p><p class="dim">${esc(x.w.exz)}</p></div><button class="mini" data-s>聽發音</button><div class="push"><button class="big" data-n>記住了</button></div>`);
+      $("[data-s]", el).onclick = () => { hush(); say(x.w.w); }; $("[data-n]", el).onclick = next; return;
+    }
+    const can = D.st.hints > 0 && src !== "week" && src !== "level" && !x.again && x.o.length === 4;
+    frame(`<div class="paper">${x.again ? `<p class="dim">剛剛錯的，再試一次</p>` : ""}${x.docs ? `<div class="doc">${x.docs.map(d => `<b>${esc(d.title)}</b>\n${esc(d.text)}`).join("\n\n")}</div>` : ""}
+      ${x.listen ? `<p class="dim">聽一句話和三個回應，選最自然的</p><button class="big" style="margin-top:12px" data-s>播放</button>` : x.word ? `<p class="dim">${x.head}</p><p class="w">${esc(x.word)}</p>` : `<p class="dim">${esc(x.head)}</p><p class="q">${esc(x.q)}</p>${x.sub ? `<p class="dim">${esc(x.sub)}</p>` : ""}`}</div>
+      <div class="opt ${x.en ? "en" : ""}">${x.o.map((o, k) => `<button data-k="${k}"><i>${"ABCD"[k]}</i><span>${x.listen ? "" : esc(o)}</span></button>`).join("")}</div>
+      <div class="push" id="foot"><div class="row">${can ? `<button class="mini" data-h>提示卡（剩 ${D.st.hints}）</button>` : "<span></span>"}<button class="mini" data-k="-1">不會，看解答</button></div></div>`);
+    t0 = Date.now();
+    if (x.listen) $("[data-s]", el).onclick = () => playListen(x);
+    el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => answer(x, +b.dataset.k));
+    const h = $("[data-h]", el); if (h) h.onclick = async () => { h.disabled = true; try { await rpc("tl_hint"); D.st.hints--; shuffle([0, 1, 2, 3].filter(k => k !== x.a)).slice(0, 2).forEach(k => $(`.opt [data-k="${k}"]`, el).classList.add("cut")); h.remove(); } catch (e) { toast(e.message); } };
+  }
+  function answer(x, k) {
+    hush(); const ok = k === x.a;
+    el.querySelectorAll(".opt button").forEach((b, j) => { b.disabled = true; b.classList.remove("cut"); if (j === x.a) b.classList.add("good"); else if (j === k) b.classList.add("bad"); if (x.listen) $("span", b).textContent = x.o[j]; });
+    if (!x.again) {
+      if (ok) right++;
+      const p = x.kind === "word" ? { kind: "word", ok, src, ab: "vocab", ref: x.w.w } : { kind: "q", ok, src, ab: x.b.ab, ref: x.b.id, part: x.b.part, tag: x.b.tag, ms: Math.min(Date.now() - t0, 600000) };
+      const save = () => rpc("tl_answer", { p }).then(r => { if (r && r.ticket) toast("清掉 5 題舊錯題，書籤券 +1"); });
+      pending.push(save().catch(() => new Promise(r => setTimeout(r, 1500)).then(save)).catch(e => { toast("這題沒有存到：" + e.message); throw e; }));
+      if (!ok && src !== "week" && src !== "level") list.push(x.kind === "word" ? { ...wordQ(x.w), again: true } : { ...bankQ(x.b), again: true });
+    }
+    const b = x.b, tip = b && !ok && ((b.part === 5 && TOEIC_BANK.TAGS5[b.tag]) || (b.part === 2 && TOEIC_BANK.TAGS2[b.tag]));
+    $("#foot", el).innerHTML = `<div class="fb" role="status"><strong class="${ok ? "y" : "n"}">${ok ? "答對了" : "正解是 " + "ABCD"[x.a]}</strong>${x.kind === "word" ? `<p><b>${esc(x.w.w)}</b>：${esc(x.w.zh)}</p>${ok ? "" : `<p>${esc(x.w.ex)}<br><span class="dim">${esc(x.w.exz)}</span></p>`}` : `${x.listen ? `<p>${esc(x.q)}</p>` : ""}${b.zh ? `<p>${esc(b.zh)}</p>` : ""}${ok && src !== "level" ? "" : `<p>${esc(b.why)}</p>`}${tip ? `<p class="dim">${esc(tip.name)}口訣：${esc(tip.tip)}</p>` : ""}`}</div><button class="big" data-n>${i + 1 < list.length ? "下一題" : "完成"}</button>`;
+    const n = $("[data-n]", el); n.onclick = next; n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" });
+  }
+  async function end() {
+    el.innerHTML = `<div><div class="center"><h2>整理中…</h2></div></div>`;
+    const rs = await Promise.allSettled(pending); let html;
+    if (rs.some(r => r.status === "rejected")) toast("有題目沒存到，請檢查網路");
+    try { html = await done(right, total); } catch (e) { html = `<h2>答對 ${right}／${total} 題</h2><p>${esc(e.message)}</p>`; }
+    el.innerHTML = `<div><div class="center">${html}<div style="width:100%;display:grid;gap:10px"><button class="big ${/data-(go|cont)/.test(html) ? "ghost" : ""}" data-n>回書閣</button></div></div></div>`;
+    $("[data-n]", el).onclick = close; const g = $("[data-go]", el); if (g) g.onclick = async () => { tab = "draw"; await close(); };
+  }
+  draw();
+}
+
+/* ───────── 開始各種練習 ───────── */
+function startDaily(afterReview) {
+  const p = plan(), items = [];
+  const rv = shuffle([...dueWords().map(w => ({ ...wordQ(WMAP[w.word]), src: "review" })), ...dueQs().map(r => ({ ...bankQ(QMAP[r.qid]), src: "review" }))]).slice(0, p.rv);
+  const nw = newWords(DAILY.word - p.w);
+  if (p.w < DAILY.word && !nw.length) items.push(...shuffle(D.words.filter(w => WMAP[w.word])).slice(0, DAILY.word - p.w).map(w => wordQ(WMAP[w.word])));
+  /* 三個一組：先看再考 */
+  for (let i = 0; i < nw.length; i += 3) { const g = nw.slice(i, i + 3); items.push(...g.map(w => ({ kind: "learn", w })), ...shuffle(g).map(wordQ)); }
+  items.push(...pickGram(DAILY.gram - p.g).map(bankQ)); if (!p.r) { const rd = pickRead(); items.push(...(rd.length ? rd : pickGram(1)).map(bankQ)); }
+  const finish = async (r, n) => {
+    const f = await rpc("tl_finish"); await reload();
+    if (f.already) return `<h2>今天的燈已經亮著</h2><p>這次答對 ${r}／${n} 題。</p>`;
+    return `<div class="scene">${sceneNow()}</div><h2>燈亮了，連續 ${f.streak} 天</h2><p>答對 ${r}／${n} 題。書籤券 +${f.tickets}${f.stardust ? `，序光計畫星屑 +${f.stardust}` : ""}。</p><button class="big" data-go>去抽獎</button>`;
+  };
+  const main = () => items.length ? session("每日一關", items, "daily", finish) : finish(0, 0).then(() => render()).catch(e => toast(e.message));
+  if (afterReview || !rv.length) return main();
+  session("複習", rv, "review", async (r, n) => { await reload(); return `<h2>複習完成</h2><p>答對 ${r}／${n} 題。${items.length ? "接著做今天的新關卡。" : ""}</p><button class="big" data-cont>${items.length ? "繼續新關卡" : "點燈"}</button>`; });
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-cont]"); if (!b) return; b.closest(".run").remove(); document.body.style.overflow = ""; startDaily(true); });
+function startExtra(k) {
+  const items = { word: () => { const n = newWords(5); return [...n.map(w => ({ kind: "learn", w })), ...shuffle(n).map(wordQ)]; }, gram: () => pickGram(5).map(bankQ), listen: () => pickListen(5).map(bankQ), read: () => pickRead().map(bankQ) }[k]();
+  if (!items.length) return toast("這類題目都做完了");
+  session("加練", items, "extra", async (r, n) => `<h2>加練完成</h2><p>答對 ${r}／${n} 題。明天的量不會因此變多。</p>`);
+}
+function startWeek() {
+  const items = [...shuffle(D.words.filter(w => WMAP[w.word])).slice(0, 2).map(w => wordQ(WMAP[w.word]))];
+  items.push(...pickGram(6 - items.length).map(bankQ), ...pickListen(2).map(bankQ), ...shuffle(READ.filter(g => g.length >= 2))[0].slice(0, 2).map(bankQ));
+  session("週測", items.slice(0, 10), "week", async () => { const w = await rpc("tl_week"); await reload(); if (w.already) return "<h2>這週已經測過了</h2>"; return `<h2>週測 ${w.ok}／${w.total}</h2><p>${w.tickets ? "比上次進步（或第一次挑戰），書籤券 +2。" : "這次沒有超過上次，下週再來。"}</p>`; });
+}
+const startLevel = () => session("程度評測", LEVEL.map(q => ({ ...bankQ(q) })), "level", async (r) => { await reload(); return `<h2>評測完成：${r}／10</h2><p>能力雷達圖的起點已經畫好。題數不多，先當參考。</p><div class="radar">${radar(ability())}</div>`; });
+
+/* ───────── 畫面 ───────── */
+const learned = () => D.words.filter(w => w.stage > 0 && WMAP[w.word]);
+const curFloor = () => { const n = Math.max(0, ...D.words.filter(w => WMAP[w.word]).map(w => WMAP[w.word].n)); return Math.floor(n / 50); };
+const booksOf = f => WORDS.slice(f * 50, f * 50 + 50).map(x => { const s = W(x.w); return s && s.stage ? { word: esc(x.w), w: x, tier: TIER[s.stage] } : null; });
+const sceneNow = f => scene({ room: D.st.layout.room, spirit: D.st.layout.spirit, furn: D.st.layout.furn || [], lit: !!todayDay(), books: booksOf(f ?? curFloor()) });
+function radar(a, prev) {
+  const ks = Object.keys(AB), pt = (i, r) => { const t = -Math.PI / 2 + i * Math.PI / 3; return [170 + Math.cos(t) * r, 140 + Math.sin(t) * r]; }, poly = f => ks.map((k, i) => pt(i, f(k)).map(v => v.toFixed(1)).join()).join(" ");
+  return `<svg viewBox="0 0 340 285" role="img" aria-label="能力雷達圖：${ks.map(k => AB[k] + (a[k] ?? "未測")).join("、")}">${[25, 50, 75, 100].map(v => `<polygon points="${poly(() => v)}" fill="none" stroke="#2A4D58"/>`).join("")}${ks.map((_, i) => { const [x, y] = pt(i, 100); return `<path d="M170 140 ${x} ${y}" stroke="#2A4D58"/>`; }).join("")}${prev ? `<polygon points="${poly(k => prev[k] || 0)}" fill="none" stroke="#A5BCBD" stroke-dasharray="4 4"/>` : ""}<polygon points="${poly(k => a[k] || 0)}" fill="#F2C46D55" stroke="#F2C46D" stroke-width="2.5" stroke-linejoin="round"/>${ks.map((k, i) => { const [x, y] = pt(i, 118); return `<text x="${x}" y="${y + 5}" text-anchor="${["middle", "start", "start", "middle", "end", "end"][i]}" ${i % 3 ? `dx="${i < 3 ? -10 : 10}"` : ""}>${AB[k] === "介系詞連接詞" ? "介系連接" : AB[k]}</text>`; }).join("")}</svg>`;
+}
+const head = `<div class="top"><h1>序光書閣</h1><a href="index.html">回序光計畫</a></div>`;
+function vToday() {
+  const p = plan(), lit = todayDay(), s = streak(), mon = addDays(D.today, -dow(D.today)), set = new Set(D.days.map(d => d.day)), y = addDays(D.today, -1);
+  const gap = !lit && !set.has(y) && set.has(addDays(y, -1)) && D.st.lamps > 0, wkOpen = dow(D.today) >= 5 && !D.weeks.some(w => w.week === mon);
+  const noLevel = !D.log.some(l => l.src === "level") && D.log.length < 10;
+  const step = (n, a, b) => `<li class="${a >= b ? "done" : ""}"><b>${n}</b><span>${a >= b ? "完成" : `${a}／${b}`}</span></li>`;
+  return `${head}<div class="scene">${sceneNow()}</div><div class="pad">
+    <div><h2>${lit ? `燈亮著，連續 ${s} 天` : s ? `已經連續 ${s} 天，今天還沒點燈` : "點亮第一盞燈"}</h2><p class="dim">第 ${curFloor() + 1} 層書架，收了 ${learned().length} 本單字書${lit ? "。今天的份做完了，可以收工。" : ""}</p></div>
+    ${noLevel ? `<button class="big" data-a="level">先做 10 題程度評測</button>` : lit ? "" : `<button class="big" data-a="daily">${p.w + p.g + p.r + p.rdone ? "繼續今天的關卡" : "開始今天的 10 分鐘"}</button>`}
+    ${gap ? `<button class="big ghost" data-a="lamp">用補燈卡補昨天的燈（剩 ${D.st.lamps}）</button>` : ""}${wkOpen ? `<button class="big ghost" data-a="week">本週週測 10 題</button>` : ""}
+    <div class="wk">${[..."一二三四五六日"].map((n, i) => { const d = addDays(mon, i); return `<div>${n}<i class="${set.has(d) ? "on" : d === D.today ? "now" : ""}"></i></div>`; }).join("")}</div>
+    ${lit ? "" : `<ul class="steps">${p.rv ? `<li><b>複習到期的題目</b><span>${p.rv} 題</span></li>` : ""}${step("新單字", p.w, DAILY.word)}${step("文法", p.g, DAILY.gram)}${step("短文閱讀", p.r, DAILY.read)}</ul>`}
+    <div><h3 style="margin-bottom:10px">還有力氣再加練</h3><div class="chips"><button data-x="word">單字</button><button data-x="gram">文法</button><button data-x="listen">聽力</button><button data-x="read">閱讀</button></div></div></div>`;
+}
+function vLib() {
+  const f = floor ?? curFloor(), own = D.st.items, L = D.st.layout;
+  const body = codex === "words" ? `<div class="row"><button class="big ghost" data-f="-1" ${f ? "" : "disabled"}>上一層</button><h3 style="white-space:nowrap">第 ${f + 1} 層</h3><button class="big ghost" data-f="1" ${f < FLOORS - 1 ? "" : "disabled"}>下一層</button></div>
+    <p class="dim">${esc(WORDS[f * 50].topic)}・已收 ${booksOf(f).filter(Boolean).length}／${Math.min(50, WORDS.length - f * 50)} 本。複習答對就升階：<span class="r">${TIER.slice(1).map(t => `<span style="color:${RC[t]};filter:brightness(1.35)">${t}</span>`).join(" → ")}</span></p>
+    <div class="words">${WORDS.slice(f * 50, f * 50 + 50).map(w => { const s = W(w.w); return s ? `<button data-w="${esc(w.w)}"><b>${esc(w.w)}</b><span>${esc(w.zh)}　<span class="r" style="color:${RC[TIER[s.stage]] || "#A5BCBD"};filter:brightness(1.35)">${TIER[s.stage] || "待複習"}</span></span></button>` : ""; }).join("") || `<p class="dim">這層還是空的。做每日一關就會開始上架。</p>`}</div>`
+    : ["s", "f", "r"].map((t, i) => { const ks = Object.keys(ITEMS).filter(k => k[0] === t); return `<div><h3 style="margin-bottom:10px">${["書靈", "家具（最多擺 3 件）", "房間"][i]} ${ks.filter(k => own[k]).length}／${ks.length}</h3><div class="grid">${ks.map(k => `<button class="it ${own[k] ? "" : "no"} ${L.spirit === k || L.room === k || (L.furn || []).includes(k) ? "on" : ""}" data-i="${k}">${icon(k)}${own[k] ? ITEMS[k][0] : "？？？"}<br><span class="r" style="color:${RC[ITEMS[k][1]]};filter:brightness(1.35)">${ITEMS[k][1]}</span></button>`).join("")}</div></div>`; }).join("");
+  return `${head}<div class="scene">${sceneNow(f)}</div><div class="pad"><div class="tabs"><button data-c="words" aria-pressed="${codex === "words"}">單字圖鑑</button><button data-c="items" aria-pressed="${codex === "items"}">收藏布置</button></div>${body}</div>`;
+}
+function vDraw() {
+  const s = D.st;
+  return `${head}<div class="pad"><div class="row"><h2>抽書籤</h2><p>書籤券 <b style="font-size:24px;color:var(--lamp)">${s.tickets}</b> 張</p></div>
+    <div class="one" style="margin:6px auto;animation:none">${icon("ticket")}</div>
+    <div class="row"><button class="big" data-d="1" ${s.tickets < 1 ? "disabled" : ""}>抽 1 次</button><button class="big ghost" data-d="10" ${s.tickets < 10 ? "disabled" : ""}>抽 10 次</button></div>
+    <p class="dim" style="text-align:center">再 ${10 - s.pity} 抽之內必出珍以上${s.tickets ? "" : "。完成今天的關卡就有券"}</p>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr)">${[["ink", "墨水", s.ink], ["shard", "券碎片", s.shards + "／5"], ["hint", "提示卡", s.hints], ["lamp", "補燈卡", s.lamps]].map(([k, n, v]) => `<div class="it">${icon(k)}${n}<br><b>${v}</b></div>`).join("")}</div>
+    <p class="dim">墨水可以在「書閣 → 收藏布置」點沒有的收藏來兌換。</p>
+    <details><summary>機率與拿券方式</summary><table><tr><td>凡：墨水、券碎片<td>45%<tr><td>普：家具、提示卡<td>30%<tr><td>珍：書靈、補燈卡<td>17%<tr><td>華：稀有書靈、房間<td>7%<tr><td>仙：傳說書靈、傳說房間<td>1%</table><br><table><tr><td>完成每日一關<td>1 張<tr><td>連續每 3 天<td>加 1 張<tr><td>連續每 7 天<td>加 2 張<tr><td>清掉 5 題舊錯題<td>1 張<tr><td>週測進步<td>2 張</table></details></div>`;
+}
+function vAb() {
+  const a = ability(), mon = addDays(D.today, -dow(D.today)), old = D.log.some(l => l.day < mon) ? ability(mon) : null, weak = Object.keys(AB).filter(k => a[k] != null).sort((x, y) => a[x] - a[y])[0];
+  const st = [1, 2, 3, 4, 5].map(i => D.words.filter(w => w.stage === i).length), wk = D.weeks.slice(-8);
+  return `${head}<div class="pad"><h2>${weak ? `目前最該補的是${AB[weak]}` : "還沒有作答紀錄"}</h2><div class="radar">${radar(a, old)}</div>
+    <div class="ab">${Object.keys(AB).map(k => `<div><span>${AB[k]}</span><span class="bar"><i style="width:${a[k] || 0}%"></i></span><span>${a[k] ?? "未測"}</span></div>`).join("")}</div>
+    <p class="dim">看每項最近 30 題的答對率，打卡不會加分。${old ? "虛線是上週的你。" : ""}</p>
+    <div><h3>單字 ${learned().length}／${WORDS.length}</h3><div class="ab" style="margin-top:10px">${st.map((n, i) => `<div><span class="r" style="color:${RC[TIER[i + 1]]};filter:brightness(1.35)">${TIER[i + 1]}</span><span class="bar"><i style="width:${n / Math.max(1, ...st) * 100}%;background:${RC[TIER[i + 1]]}"></i></span><span>${n}</span></div>`).join("")}</div></div>
+    <div><h3>週測</h3>${wk.length ? `<div class="ab" style="margin-top:10px">${wk.map(w => `<div><span>${w.week.slice(5).replace("-", "／")} 週</span><span class="bar"><i style="width:${w.ok / w.total * 100}%"></i></span><span>${w.ok}／${w.total}</span></div>`).join("")}</div>` : `<p class="dim">週六、週日開放，一次 10 題。</p>`}</div>
+    <div><h3>多益分數</h3><p>${D.mock ? `最近一次模擬測驗估 ${D.mock} 分，目標 650。` : "起點 400，目標 650。"}</p><p class="dim">每日練習換算不出多益分數，想更新請回序光計畫做一回模擬測驗。</p></div></div>`;
+}
+const TABS = { today: ["今日", vToday], lib: ["書閣", vLib], draw: ["抽獎", vDraw], ab: ["能力", vAb] };
+function render() {
+  app.innerHTML = TABS[tab][1](); const nav = $("#nav"); nav.hidden = false;
+  nav.firstElementChild.innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-t="${k}" ${k === tab ? 'aria-current="page"' : ""}>${v[0]}</button>`).join("");
+}
+window.TL_render = async () => { await reload(); render(); };
+function sheet(h) { const m = document.createElement("div"); m.className = "sheet"; m.innerHTML = `<div role="dialog">${h}<button class="big ghost" data-close>關閉</button></div>`; m.onclick = e => { if (e.target === m || e.target.closest("[data-close]")) m.remove(); }; document.body.append(m); return m; }
+function wordSheet(x) { const s = W(x.w); const m = sheet(`<p style="font:600 30px var(--en)">${esc(x.w)}</p><h3>${esc(x.zh)} <span class="dim">${esc(x.pos)}</span></h3><p style="font-family:var(--en)">${esc(x.ex)}</p><p class="dim">${esc(x.exz)}</p><p>${TIER[s.stage] || "待複習"}階・答對 ${s.right_n} 次、答錯 ${s.wrong_n} 次・下次複習 ${s.due.slice(5).replace("-", "／")}</p><button class="big" data-s>聽發音</button>`); $("[data-s]", m).onclick = () => { hush(); say(x.w); }; }
+function itemSheet(k) {
+  const [n, r, d] = ITEMS[k], own = D.st.items[k], L = { ...D.st.layout, furn: [...(D.st.layout.furn || [])] }, price = { 普: 60, 珍: 150, 華: 400, 仙: 1200 }[r], on = L.spirit === k || L.room === k || L.furn.includes(k);
+  const m = sheet(`<div style="width:130px;margin:auto" class="it ${own ? "" : "no"}">${icon(k)}</div><h2>${own ? n : "還沒收到"} <span style="color:${RC[r]};filter:brightness(1.35)">${r}</span></h2>${own && d ? `<p>${d}</p>` : ""}${own ? `<button class="big" data-u>${on ? "收起來" : "擺出來"}</button>` : `<button class="big" data-b ${D.st.ink < price ? "disabled" : ""}>用 ${price} 墨水兌換（現有 ${D.st.ink}）</button>`}`);
+  const u = $("[data-u]", m), b = $("[data-b]", m);
+  if (u) u.onclick = async () => { const t = k[0]; if (t === "s") L.spirit = on ? null : k; else if (t === "r") L.room = on ? null : k; else if (on) L.furn = L.furn.filter(x => x !== k); else { if (L.furn.length >= 3) return toast("最多擺 3 件，先收起一件"); L.furn.push(k); } for (const z in L) if (L[z] == null) delete L[z]; try { await rpc("tl_layout", { p: L }); D.st.layout = L; m.remove(); render(); scrollTo(0, 0); } catch (e) { toast(e.message); } };
+  if (b) b.onclick = async () => { b.disabled = true; try { await rpc("tl_buy", { p_k: k }); await reload(); m.remove(); render(); itemSheet(k); } catch (e) { toast(e.message); b.disabled = false; } };
+}
+const NAME = { ink: "墨水", shard: "券碎片", hint: "提示卡", lamp: "補燈卡" };
+let busy = false;
+async function draw(n) {
+  if (busy) return; busy = true;
+  try {
+    const r = await rpc("tl_draw", { p_n: n }); await reload();
+    const card = (x, i) => `<div class="it" style="--c:${RC[x.r]};animation-delay:${i * .09}s">${icon(x.k)}<b>${ITEMS[x.k] ? ITEMS[x.k][0] : NAME[x.k]}</b><br>${x.k === "ink" ? "+" + x.ink : x.dup ? `重複，墨水 +${x.ink}` : `<span class="r" style="color:${RC[x.r]};filter:brightness(1.35)">${x.r}</span>`}</div>`;
+    const el = document.createElement("div"); el.className = "run"; el.innerHTML = `<div><div class="center"><h2>${r.some(x => x.r === "仙") ? "傳說降臨" : r.some(x => x.r === "華") ? "難得一見" : "抽到了"}</h2><div class="${n === 1 ? "one" : "card5"}">${r.map(card).join("")}</div><button class="big" data-z>收下</button></div></div>`;
+    $("[data-z]", el).onclick = () => { el.remove(); render(); }; document.body.append(el);
+  } catch (e) { toast(e.message); } busy = false;
+}
+
+/* ───────── 操作 ───────── */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#nav button, main button, main .bk"); if (!b) return; const d = b.dataset;
+  if (d.t) { tab = d.t; floor = null; render(); scrollTo(0, 0); }
+  else if (d.a === "daily") startDaily(); else if (d.a === "level") startLevel(); else if (d.a === "week") startWeek();
+  else if (d.a === "lamp") { try { await rpc("tl_lamp"); await reload(); render(); toast("昨天的燈補上了"); } catch (x) { toast(x.message); } }
+  else if (d.x) startExtra(d.x); else if (d.c) { codex = d.c; render(); } else if (d.f) { floor = (floor ?? curFloor()) + +d.f; render(); }
+  else if (d.w) wordSheet(WMAP[d.w]); else if (d.d) draw(+d.d);
+  else if (b.classList.contains("bk")) wordSheet(WORDS[(tab === "lib" ? floor ?? curFloor() : curFloor()) * 50 + +d.i]);
+  else if (d.i) itemSheet(d.i);
+});
+
+/* ───────── 開門 ───────── */
+(async () => {
+  try {
+    const tests = loadTests();
+    if (!window.TL_DEMO) {
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; s.onload = ok; s.onerror = () => no(new Error("網路連不上")); document.head.append(s); });
+      db = supabase.createClient("https://smlaokhqhgzjhnxeqfen.supabase.co", "sb_publishable_2uJS9Kex4YSTQh1Bbh3H-w_4cPPW25j");
+      const { data } = await db.auth.getSession();
+      if (!data.session) { app.innerHTML = `<div class="scene">${scene({ books: [], lit: false })}</div><div class="pad"><h1>序光書閣</h1><p>先在序光計畫登入，再回來就會自動進門。</p><a class="big" style="text-align:center;text-decoration:none" href="index.html">去序光計畫登入</a></div>`; return; }
+    }
+    await tests; await reload(); render();
+    document.addEventListener("visibilitychange", async () => { if (!document.hidden && !$(".run") && !$(".sheet")) try { await reload(); render(); } catch (_) {} });
+  } catch (e) { app.innerHTML = `<div class="pad"><h1>序光書閣</h1><p>門打不開：${esc(e.message)}</p><button class="big" onclick="location.reload()">再試一次</button></div>`; }
+})();
+}
+</script>
+</body>
+</html>
