@@ -27,12 +27,16 @@ main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px;color:var(--dim)}.wk i{display:block;width:26px;height:26px;margin:4px auto 0;border-radius:50%;border:2px solid var(--line)}.wk i.on{background:var(--lamp);border-color:var(--lamp);box-shadow:0 0 12px #F2C46D88}.wk i.now{border-color:var(--lamp)}
 .steps{list-style:none;margin:0;padding:0}.steps li{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.steps li.done{color:var(--dim)}.steps b{font-weight:500}.steps span{font-variant-numeric:tabular-nums}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chips button{background:var(--card);border-radius:12px;padding:8px 4px}
-.nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:#0A1A20;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}.nav button{height:60px;font-family:var(--kai);font-size:18px;color:var(--dim)}.nav button[aria-current=page]{color:var(--lamp);box-shadow:inset 0 3px var(--lamp)}
+.nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:#0A1A20;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}.nav button{height:60px;font-family:var(--kai);font-size:17px;color:var(--dim)}.nav button[aria-current=page]{color:var(--lamp);box-shadow:inset 0 3px var(--lamp)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.it{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;font-size:14px;line-height:1.35}.it svg,.it img{width:62px;height:62px;margin:0 auto 6px}.it.no svg{filter:brightness(0) invert(1);opacity:.14}.it.on{box-shadow:0 0 0 2px var(--lamp)}.r{font-family:var(--kai);font-weight:700}
 .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}.tabs button{flex:1;border-radius:9px}.tabs [aria-pressed=true]{background:var(--lamp);color:var(--ink);font-weight:700}
 .words{display:grid;gap:0}.words button{display:flex;justify-content:space-between;gap:10px;text-align:left;border-bottom:1px solid var(--line);padding:9px 0;align-items:baseline}.words b{font-family:var(--en);font-size:17px;font-weight:600}.words span{font-size:14px;color:var(--dim);text-align:right}
-.ab{display:grid;gap:10px}.ab div{display:grid;grid-template-columns:6.5em 1fr 3em;gap:10px;align-items:center;font-size:15px}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--lamp);border-radius:5px}.ab span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.ab{display:grid;gap:10px}.ab div{display:grid;grid-template-columns:6.5em 1fr 3.7em;gap:10px;align-items:center;font-size:15px}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--lamp);border-radius:5px}.ab span:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .radar{max-width:340px;margin:auto}.radar text{fill:var(--txt);font:15px var(--kai)}
+.papers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.papers button{background:var(--paper);color:var(--ink);border-radius:5px 14px 14px 5px;box-shadow:inset 6px 0 #E6D7B5;text-align:left;padding:13px 10px 13px 18px;display:grid;font-size:14px;line-height:1.5}.papers b{font:700 21px var(--kai)}.papers span+span{color:#A63D26}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{background:var(--card);border-radius:22px;padding:0 16px;border:2px solid transparent}.pick [aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
+.card{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.card button{background:var(--bg);border-radius:8px;font-size:14px;border:2px solid transparent}.card .on{background:var(--lamp);color:var(--ink)}.card .fl{border-color:#FF8E78}
+.score{display:flex;gap:10px;text-align:center}.score div{flex:1;background:var(--card);border-radius:14px;padding:12px 4px;font-size:14px}.score b{display:block;font:700 34px/1.2 var(--kai);color:var(--lamp)}.score .sum{background:var(--paper);color:var(--ink)}.score .sum b{color:#A63D26}.opt .sel{border-color:var(--lamp);background:#3A4438}
 /* 作答 */
 .run{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;overscroll-behavior:contain}.run>div{max-width:560px;min-height:100%;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:14px}
 .prog{display:flex;align-items:center;gap:10px}.prog .bar{flex:1}.prog button{width:44px;font-size:24px}.prog span{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -82,15 +86,20 @@ const WORDS = [], WMAP = {}, QMAP = {}, GRAM = [], LISTEN = [], READ = [];
 TOEIC_WORDS.topics.forEach(t => t.w.split("\n").forEach(l => { const [w, pos, zh, ex, exz] = l.split("|"); if (WMAP[w]) return; const o = { w, pos, zh, ex, exz, topic: t.name, n: WORDS.length }; WORDS.push(o); WMAP[w] = o; }));
 const FLOORS = Math.ceil(WORDS.length / 50);
 const addQ = (list, q) => { QMAP[q.id] = q; list.push(q); };
-/* 選項同時有 his or her 和 their 的題目不用：兩個在現代英文都說得通 */
-const fair = o => !(o.includes("their") && o.includes("his or her"));
-TOEIC_BANK.P5.filter(r => fair(r[3])).forEach(r => addQ(GRAM, { id: r[0], part: 5, tag: r[1], ab: TAG_AB[r[1]], q: r[2], o: r[3], a: r[4], zh: r[5], why: r[6] }));
-TOEIC_BANK.P2.forEach(r => addQ(LISTEN, { id: r[0], part: 2, tag: r[1], ab: "listen", q: r[2], o: r[3], a: r[4], zh: r[5], why: r[6] }));
+/* 選項同時有 his or her 和 their 時，兩個在現代英文都說得通：把 their 換成一定錯的 theirs */
+const fair = o => o.includes("his or her") && o.includes("their") ? o.map(x => x === "their" ? "theirs" : x) : o;
+TOEIC_BANK.P5.forEach(r => addQ(GRAM, { id: r[0], part: 5, tag: r[1], ab: TAG_AB[r[1]], q: r[2], o: fair(r[3]), a: r[4], zh: r[5], why: r[6] }));
+TOEIC_BANK.P2.forEach(r => { const q = { id: r[0], part: 2, tag: r[1], ab: "listen", q: r[2], o: r[3], a: r[4], zh: r[5], why: r[6] }; q.g = { id: q.id, p: 2, it: q, qs: [q] }; addQ(LISTEN, q); });
+const PART = { 1: ["照片描述", "p1"], 2: ["應答問題", "p2a p2b"], 3: ["簡短對話", "p3a p3b p3c"], 4: ["簡短獨白", "p4a p4b"], 5: ["句子填空", "p5a p5b p5c"], 6: ["段落填空", "p6a p6b"], 7: ["閱讀測驗", "p7a p7b p7c p7d p7e p7f p7g p7h"] };
+const TESTS = {}; /* 回數 → { id, title, G: [題組] } */
 async function loadTests() {
   await Promise.all([1, 2, 3].map(async i => { try {
-    const t = await (await fetch(`toeic-tests/${i}.json`)).json();
-    for (const c of ["p5a", "p5b", "p5c"]) (t.parts[c] || []).forEach((x, k) => TAG_AB[x.tag] && fair(x.o) && addQ(GRAM, { id: `t${t.id}-${c}-${k}#0`, part: 5, tag: x.tag, ab: TAG_AB[x.tag], q: x.q, o: x.o, a: x.a, zh: x.zh, why: x.why }));
-    for (const c of ["p7a", "p7b", "p7c"]) (t.parts[c] || []).forEach((g, k) => READ.push(g.qs.map((x, j) => QMAP[`t${t.id}-${c}-${k}#${j}`] = { id: `t${t.id}-${c}-${k}#${j}`, gid: `t${t.id}-${c}-${k}`, part: 7, tag: "test", ab: "read", docs: g.docs, q: x.q, o: x.o, a: x.a, zh: g.zh, why: x.why })));
+    const t = await (await fetch(`toeic-tests/${i}.json`)).json(), T = TESTS[t.id] = { id: t.id, title: t.title, n: i, G: [] };
+    for (const p in PART) for (const c of PART[p][1].split(" ")) (t.parts[c] || []).forEach((it, k) => {
+      const g = { id: `t${t.id}-${c}-${k}`, p: +p, it }, docs = p === "6" ? [{ title: it.title, text: it.text }] : p === "7" ? it.docs : null;
+      g.qs = (it.qs || [it]).map((x, j) => QMAP[`${g.id}#${j}`] = { id: `${g.id}#${j}`, g, part: +p, tag: it.tag || "test", ab: p < 5 ? "listen" : p > 5 ? "read" : TAG_AB[it.tag] || "pos", docs, q: p === "6" ? `空格 ${x.q}` : x.q || "", o: fair(x.o), a: x.a, zh: it.zh || "", why: x.why || "" });
+      T.G.push(g); if (p === "5") GRAM.push(...g.qs); if (p === "7" && "abc".includes(c[2])) READ.push(g.qs);
+    });
   } catch (e) { console.warn("模擬題載入失敗", e); } }));
   READ.sort((a, b) => a[0].docs[0].text.length - b[0].docs[0].text.length); /* 先短後長 */
 }
@@ -151,7 +160,11 @@ function pickGram(n, abs) {
 const pickRead = () => { const seen = new Set(D.log.map(l => l.ref)); return READ.find(g => !seen.has(g[0].id)) || shuffle(READ)[0] || []; };
 const pickListen = n => { const seen = new Set(D.log.map(l => l.ref)), f = LISTEN.filter(q => !seen.has(q.id)); return shuffle(f.length >= n ? f : LISTEN).slice(0, n); };
 /* 選項順序每次重排，免得背到位置；聽力維持原順序 */
-function bankQ(q) { if (q.part === 2) return { kind: "q", b: q, listen: true, o: q.o, a: q.a, q: q.q }; const ix = shuffle(q.o.map((_, i) => i)); return { kind: "q", b: q, q: q.q.replace(/-{4,}/g, "_____"), docs: q.docs, o: ix.map(i => q.o[i]), a: ix.indexOf(q.a), en: true, head: { 5: "選出空格裡的字", 7: "閱讀" }[q.part] }; }
+function bankQ(q) {
+  const base = { kind: "q", b: q, docs: q.docs, q: q.q.replace(/-{4,}/g, "_____"), en: true, head: { 5: "選出空格裡的字", 6: "選出適合放進空格的答案", 7: "閱讀" }[q.part] };
+  if (q.part < 5) return { ...base, listen: true, hide: q.part < 3, o: q.o, a: q.a };
+  const ix = shuffle(q.o.map((_, i) => i)); return { ...base, o: ix.map(i => q.o[i]), a: ix.indexOf(q.a) };
+}
 
 /* ───────── 發音 ───────── */
 let audio = null, sayNo = 0;
@@ -161,7 +174,31 @@ async function say(t, voice = "us_f") {
   if (db) try { const { data, error } = await db.functions.invoke("toeic", { body: { action: "tts", text: t, voice } }); if (!error && data && data.url) { await new Promise((ok, no) => { audio = new Audio(data.url); audio.onended = audio.onpause = ok; audio.onerror = no; audio.play().catch(no); }); return; } } catch (_) {}
   await speak(t, voice.startsWith("uk") ? "en-GB" : "en-US");
 }
-async function playListen(q) { hush(); const me = sayNo; await say(q.q, "us_m"); for (let i = 0; i < q.o.length && me === sayNo; i++) await say("ABC"[i] + ". " + q.o[i], "uk_f"); }
+/* 題組音檔：念法和序光計畫的模擬試題相同，已經產生過的音檔可以共用 */
+const VO = ["us_m", "uk_f", "au_m", "ca_f", "us_f", "uk_m"], hashN = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), isW = x => /^w/i.test(x || "");
+function audioOf(g) {
+  const h = hashN(g.id), a = VO[h % 6], it = g.it;
+  if (g.p === 1) return { text: it.o.map((o, k) => `${"ABCD"[k]}. ${o}`).join("\n"), voice: a, duo: [a] };
+  if (g.p === 2) return { text: `Man: ${it.q}\nWoman: A. ${it.o[0]} ... B. ${it.o[1]} ... C. ${it.o[2]}`, voice: a, duo: [h % 2 ? "us_m" : "au_m", h % 2 ? "uk_f" : "ca_f"] };
+  if (g.p === 3) return { text: it.script.map(l => `${isW(l.s) ? "Woman" : "Man"}: ${l.t}`).join("\n"), voice: a, duo: [h % 2 ? "us_m" : "uk_m", h % 2 ? "ca_f" : "us_f"] };
+  return { text: it.talk, voice: a, duo: [isW(it.g) ? (h % 2 ? "uk_f" : "us_f") : (h % 2 ? "au_m" : "us_m")] };
+}
+async function playGroup(g, on = () => {}) {
+  hush(); const me = sayNo, a = audioOf(g); on("load");
+  if (db) try {
+    const { data, error } = await db.functions.invoke("toeic", { body: { action: "tts", ...a } }); if (me !== sayNo) return;
+    if (!error && data && data.url) { await new Promise((ok, no) => { audio = new Audio(data.url); audio.onended = audio.onpause = ok; audio.onerror = no; audio.play().then(() => on("play")).catch(no); }); if (me === sayNo) on("done"); return; }
+  } catch (_) {}
+  on("play"); for (const l of a.text.split(/\n|(?<=[.?!])\s+(?=[A-Z])/)) { if (me !== sayNo) return; await speak(l.replace(/^(Man|Woman): /, "")); }
+  if (me === sayNo) on("done");
+}
+const PLAYT = { load: "準備聲音…", play: "播放中…", done: "再聽一次" };
+const PH = {};
+function photo(box, it) { /* Part 1 照片：第一次由 AI 產生，之後用快取 */
+  if (!box) return; if (!db) { box.innerHTML = `<p class="dim">預覽版看不到照片，先用文字代替：</p><p class="q">${esc(it.img)}</p>`; return; }
+  box.textContent = "照片準備中…"; (PH[it.img] ||= db.functions.invoke("toeic", { body: { action: "image", prompt: it.img } })).then(r => { if (r.error || !r.data || !r.data.url) throw 0; box.innerHTML = `<img alt="題目照片" style="border-radius:8px">`; $("img", box).src = r.data.url; }).catch(() => { delete PH[it.img]; box.innerHTML = `<p class="dim">照片載入失敗，先用文字代替：</p><p class="q">${esc(it.img)}</p>`; });
+}
+const scriptOf = g => g.p === 3 ? g.it.script.map(l => `<b>${isW(l.s) ? "W" : "M"}：</b>${esc(l.t)}`).join("<br>") : g.p === 4 ? esc(g.it.talk) : "";
 
 /* ───────── 作答畫面 ───────── */
 function session(title, items, src, done) {
@@ -176,19 +213,19 @@ function session(title, items, src, done) {
       frame(`<div class="paper"><p class="dim">新單字・${esc(x.w.topic)}</p><p class="w">${esc(x.w.w)}</p><p class="dim">${esc(x.w.pos)}</p><h2 style="margin:10px 0 16px">${esc(x.w.zh)}</h2><p class="q">${esc(x.w.ex)}</p><p class="dim">${esc(x.w.exz)}</p></div><button class="mini" data-s>聽發音</button><div class="push"><button class="big" data-n>記住了</button></div>`);
       $("[data-s]", el).onclick = () => { hush(); say(x.w.w); }; $("[data-n]", el).onclick = next; return;
     }
-    const can = D.st.hints > 0 && src !== "week" && src !== "level" && !x.again && x.o.length === 4;
+    const can = D.st.hints > 0 && src !== "week" && src !== "level" && !x.again && !x.listen && x.o.length === 4;
     frame(`<div class="paper">${x.again ? `<p class="dim">剛剛錯的，再試一次</p>` : ""}${x.docs ? `<div class="doc">${x.docs.map(d => `<b>${esc(d.title)}</b>\n${esc(d.text)}`).join("\n\n")}</div>` : ""}
-      ${x.listen ? `<p class="dim">聽一句話和三個回應，選最自然的</p><button class="big" style="margin-top:12px" data-s>播放</button>` : x.word ? `<p class="dim">${x.head}</p><p class="w">${esc(x.word)}</p>` : `<p class="dim">${esc(x.head)}</p><p class="q">${esc(x.q)}</p>${x.sub ? `<p class="dim">${esc(x.sub)}</p>` : ""}`}</div>
-      <div class="opt ${x.en ? "en" : ""}">${x.o.map((o, k) => `<button data-k="${k}"><i>${"ABCD"[k]}</i><span>${x.listen ? "" : esc(o)}</span></button>`).join("")}</div>
+      ${x.listen ? `<p class="dim">Part ${x.b.part} ${PART[x.b.part][0]}</p>${x.b.part === 1 ? `<div data-ph style="margin:10px 0"></div>` : ""}${x.b.part > 2 ? `<p class="q">${esc(x.q)}</p>` : ""}<button class="big" style="margin-top:12px" data-s>播放</button>` : x.word ? `<p class="dim">${x.head}</p><p class="w">${esc(x.word)}</p>` : `<p class="dim">${esc(x.head)}</p><p class="q">${esc(x.q)}</p>${x.sub ? `<p class="dim">${esc(x.sub)}</p>` : ""}`}</div>
+      <div class="opt ${x.en ? "en" : ""}">${x.o.map((o, k) => `<button data-k="${k}"><i>${"ABCD"[k]}</i><span>${x.hide ? "" : esc(o)}</span></button>`).join("")}</div>
       <div class="push" id="foot"><div class="row">${can ? `<button class="mini" data-h>提示卡（剩 ${D.st.hints}）</button>` : "<span></span>"}<button class="mini" data-k="-1">不會，看解答</button></div></div>`);
     t0 = Date.now();
-    if (x.listen) $("[data-s]", el).onclick = () => playListen(x);
+    if (x.listen) { const s = $("[data-s]", el); s.onclick = () => playGroup(x.b.g, m => { s.textContent = PLAYT[m]; }); if (x.b.part === 1) photo($("[data-ph]", el), x.b.g.it); }
     el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => answer(x, +b.dataset.k));
     const h = $("[data-h]", el); if (h) h.onclick = async () => { h.disabled = true; try { await rpc("tl_hint"); D.st.hints--; shuffle([0, 1, 2, 3].filter(k => k !== x.a)).slice(0, 2).forEach(k => $(`.opt [data-k="${k}"]`, el).classList.add("cut")); h.remove(); } catch (e) { toast(e.message); } };
   }
   function answer(x, k) {
     hush(); const ok = k === x.a;
-    el.querySelectorAll(".opt button").forEach((b, j) => { b.disabled = true; b.classList.remove("cut"); if (j === x.a) b.classList.add("good"); else if (j === k) b.classList.add("bad"); if (x.listen) $("span", b).textContent = x.o[j]; });
+    el.querySelectorAll(".opt button").forEach((b, j) => { b.disabled = true; b.classList.remove("cut"); if (j === x.a) b.classList.add("good"); else if (j === k) b.classList.add("bad"); if (x.hide) $("span", b).textContent = x.o[j]; });
     if (!x.again) {
       if (ok) right++;
       const p = x.kind === "word" ? { kind: "word", ok, src, ab: "vocab", ref: x.w.w } : { kind: "q", ok, src, ab: x.b.ab, ref: x.b.id, part: x.b.part, tag: x.b.tag, ms: Math.min(Date.now() - t0, 600000) };
@@ -197,7 +234,7 @@ function session(title, items, src, done) {
       if (!ok && src !== "week" && src !== "level") list.push(x.kind === "word" ? { ...wordQ(x.w), again: true } : { ...bankQ(x.b), again: true });
     }
     const b = x.b, tip = b && !ok && ((b.part === 5 && TOEIC_BANK.TAGS5[b.tag]) || (b.part === 2 && TOEIC_BANK.TAGS2[b.tag]));
-    $("#foot", el).innerHTML = `<div class="fb" role="status"><strong class="${ok ? "y" : "n"}">${ok ? "答對了" : "正解是 " + "ABCD"[x.a]}</strong>${x.kind === "word" ? `<p><b>${esc(x.w.w)}</b>：${esc(x.w.zh)}</p>${ok ? "" : `<p>${esc(x.w.ex)}<br><span class="dim">${esc(x.w.exz)}</span></p>`}` : `${x.listen ? `<p>${esc(x.q)}</p>` : ""}${b.zh ? `<p>${esc(b.zh)}</p>` : ""}${ok && src !== "level" ? "" : `<p>${esc(b.why)}</p>`}${tip ? `<p class="dim">${esc(tip.name)}口訣：${esc(tip.tip)}</p>` : ""}`}</div><button class="big" data-n>${i + 1 < list.length ? "下一題" : "完成"}</button>`;
+    $("#foot", el).innerHTML = `<div class="fb" role="status"><strong class="${ok ? "y" : "n"}">${ok ? "答對了" : "正解是 " + "ABCD"[x.a]}</strong>${x.kind === "word" ? `<p><b>${esc(x.w.w)}</b>：${esc(x.w.zh)}</p>${ok ? "" : `<p>${esc(x.w.ex)}<br><span class="dim">${esc(x.w.exz)}</span></p>`}` : `${b.part === 2 ? `<p>${esc(x.q)}</p>` : ""}${b.part === 3 || b.part === 4 ? `<details><summary>看原文</summary><p>${scriptOf(b.g)}</p></details>` : ""}${b.zh ? `<p>${esc(b.zh)}</p>` : ""}${ok && src !== "level" ? "" : `<p>${esc(b.why)}</p>`}${tip ? `<p class="dim">${esc(tip.name)}口訣：${esc(tip.tip)}</p>` : ""}`}</div><button class="big" data-n>${i + 1 < list.length ? "下一題" : "完成"}</button>`;
     const n = $("[data-n]", el); n.onclick = next; n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" });
   }
   async function end() {
@@ -239,6 +276,103 @@ function startWeek() {
   const items = [...shuffle(D.words.filter(w => WMAP[w.word])).slice(0, 2).map(w => wordQ(WMAP[w.word]))];
   items.push(...pickGram(6 - items.length).map(bankQ), ...pickListen(2).map(bankQ), ...shuffle(READ.filter(g => g.length >= 2))[0].slice(0, 2).map(bankQ));
   session("週測", items.slice(0, 10), "week", async () => { const w = await rpc("tl_week"); await reload(); if (w.already) return "<h2>這週已經測過了</h2>"; return `<h2>週測 ${w.ok}／${w.total}</h2><p>${w.tickets ? "比上次進步（或第一次挑戰），書籤券 +2。" : "這次沒有超過上次，下週再來。"}</p>`; });
+}
+/* ───────── 考場：整份、單科、迷你卷 ───────── */
+const SEC = { all: "整份 200 題", L: "聽力卷 100 題", R: "閱讀卷 100 題", mini: "迷你卷" };
+function paperOf(id, sec) {
+  const G = TESTS[id].G; if (sec === "all") return G; if (sec !== "mini") return G.filter(g => sec === "L" ? g.p < 5 : g.p > 4);
+  const cap = { 1: 2, 2: 6, 3: 2, 4: 2, 5: 12, 6: 1, 7: 4 }, n = {}; return G.filter(g => (n[g.p] = (n[g.p] || 0) + 1) <= cap[g.p]);
+}
+const cnt = G => G.reduce((a, g) => a + g.qs.length, 0), r5 = v => Math.max(5, Math.min(495, Math.round(v / 5) * 5));
+function exam(E) { /* E＝存檔：{ t, sec, gi, ans, left, flag, played } */
+  const G = paperOf(E.t, E.sec), N = cnt(G), no = {}; let k = 0; G.forEach(g => g.qs.forEach(q => { no[q.id] = ++k; }));
+  const el = document.createElement("div"); el.className = "run"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "模擬考"); document.body.append(el); document.body.style.overflow = "hidden";
+  let timer = 0, over = false, saveT = 0;
+  const save = () => { clearTimeout(saveT); D.st.exam = E; return rpc("tl_exam_save", { p: E }); };
+  const soon = () => { clearTimeout(saveT); saveT = setTimeout(() => save().catch(() => toast("進度沒存到，請檢查網路")), 1200); };
+  const clock = () => { const c = $("[data-clock]", el); if (c) c.textContent = G[E.gi].p < 5 ? "聽力" : `${Math.floor(E.left / 60)}:${String(E.left % 60).padStart(2, "0")}`; };
+  let last = Date.now();
+  timer = setInterval(() => { const now = Date.now(), d = Math.round((now - last) / 1000); if (d < 1) return; last = now; if (over || G[E.gi].p < 5) return; E.left = Math.max(0, E.left - d); clock(); if (E.left % 30 === 0) soon(); if (!E.left) { toast("時間到，自動交卷"); submit(); } }, 1000);
+  const leave = async () => { over = true; clearInterval(timer); hush(); el.remove(); document.body.style.overflow = ""; try { await save(); toast("進度存好了，隨時可以繼續"); } catch (e) { toast("進度沒存到：" + e.message); } render(); };
+  function go(i) { hush(); E.gi = i; last = Date.now(); soon(); draw(); }
+  function draw() {
+    const g = G[E.gi], a = g.qs[0], z = g.qs.at(-1), range = no[a.id] + (a === z ? "" : "–" + no[z.id]), heard = E.played.includes(g.id);
+    el.innerHTML = `<div><div class="prog"><button aria-label="暫停並存檔" data-x>×</button><div class="bar"><i style="width:${Object.keys(E.ans).length / N * 100}%"></i></div><button style="width:auto;font-size:15px;color:var(--lamp)" data-card>答案卡</button><span data-clock></span></div>
+      <p class="dim">Part ${g.p} ${PART[g.p][0]}・第 ${range} 題</p>
+      ${g.p < 5 ? `<div class="paper">${g.p === 1 ? `<div data-ph style="margin-bottom:12px"></div>` : `<p class="dim" style="margin-bottom:10px">${g.p === 2 ? "聽一句話和三個回應，選最自然的" : "先看題目，再按播放"}</p>`}<button class="big" data-s ${heard ? "disabled" : ""}>${heard ? "已播放（正式考試只放一次）" : "播放"}</button></div>` : a.docs ? `<div class="paper">${a.docs.map(d => `<div class="doc"><b>${esc(d.title)}</b>\n${esc(d.text)}</div>`).join("")}</div>` : ""}
+      ${g.qs.map(q => `<div style="display:grid;gap:9px"><div class="row" style="align-items:start"><p style="font:400 18px/1.5 var(--en)"><b>${no[q.id]}.</b> ${g.p < 3 ? "" : esc(q.q.replace(/-{4,}/g, "_____"))}</p><button class="mini" data-flag="${esc(q.id)}" aria-pressed="${E.flag.includes(q.id)}" style="white-space:nowrap">${E.flag.includes(q.id) ? "已標記" : "標記"}</button></div><div class="opt en">${q.o.map((o, j) => `<button data-q="${esc(q.id)}" data-k="${j}" class="${E.ans[q.id] === j ? "sel" : ""}" aria-pressed="${E.ans[q.id] === j}"><i>${"ABCD"[j]}</i><span>${g.p < 3 ? "" : esc(o)}</span></button>`).join("")}</div></div>`).join("")}
+      <div class="push"><div class="row"><button class="big ghost" data-go="-1" ${E.gi ? "" : "disabled"}>上一頁</button><button class="big" data-go="1">${E.gi + 1 < G.length ? "下一頁" : "交卷"}</button></div></div></div>`;
+    clock(); el.scrollTop = 0; if (g.p === 1) photo($("[data-ph]", el), g.it);
+  }
+  function sheetCard() {
+    const m = sheet(`<h2>答案卡</h2><p class="dim">寫了 ${Object.keys(E.ans).length}／${N} 題${E.flag.length ? `，標記 ${E.flag.length} 題（紅框）` : ""}。點題號可以跳過去。</p><div class="card">${G.map((g, i) => g.qs.map(q => `<button data-j="${i}" class="${E.ans[q.id] != null ? "on" : ""} ${E.flag.includes(q.id) ? "fl" : ""}">${no[q.id]}</button>`).join("")).join("")}</div><button class="big" data-sub>交卷</button>`);
+    m.addEventListener("click", e => { const j = e.target.closest("[data-j]"); if (j) { m.remove(); go(+j.dataset.j); } if (e.target.closest("[data-sub]")) { m.remove(); ask(); } });
+  }
+  function ask() { const left = N - Object.keys(E.ans).length; const m = sheet(`<h2>要交卷嗎？</h2><p>${left ? `還有 ${left} 題沒寫，會算錯。` : "全部寫完了。"}</p><button class="big" data-y>交卷</button>`); $("[data-y]", m).onclick = () => { m.remove(); submit(); }; }
+  el.onclick = e => {
+    const t = e.target.closest("button"); if (!t || over) return; const d = t.dataset;
+    if ("x" in d) return leave(); if ("card" in d) return sheetCard();
+    if ("s" in d) { const g = G[E.gi]; E.played.push(g.id); t.disabled = true; soon(); return playGroup(g, m => { t.textContent = m === "done" ? "播放完畢" : PLAYT[m]; }); }
+    if (d.flag) { E.flag = E.flag.includes(d.flag) ? E.flag.filter(x => x !== d.flag) : [...E.flag, d.flag]; const on = E.flag.includes(d.flag); t.textContent = on ? "已標記" : "標記"; t.setAttribute("aria-pressed", on); return soon(); }
+    if (d.q) { E.ans[d.q] = +d.k; t.parentNode.querySelectorAll("button").forEach(b => { b.classList.toggle("sel", b === t); b.setAttribute("aria-pressed", b === t); }); return soon(); }
+    if (d.go) { const i = E.gi + +d.go; i < G.length ? go(i) : ask(); }
+  };
+  async function submit() {
+    if (over) return; over = true; clearInterval(timer); clearTimeout(saveT); hush();
+    const by = {}, rows = []; let l = [0, 0], r = [0, 0];
+    G.forEach(g => g.qs.forEach(q => { const ok = E.ans[q.id] === q.a, s = g.p < 5 ? l : r, b = by[g.p] ||= [0, 0]; s[1]++; b[1]++; if (ok) { s[0]++; b[0]++; } if (E.ans[q.id] != null) rows.push({ ref: q.id, part: g.p, tag: q.tag, ab: q.ab, ok }); }));
+    const L = l[1] ? r5(l[0] / l[1] * 520 - 15) : null, R = r[1] ? r5(r[0] / r[1] * 530 - 40) : null, big = E.sec !== "mini";
+    el.innerHTML = `<div><div class="center"><h2>批改中…</h2></div></div>`;
+    let f, err, lamp; const send = () => rpc("tl_exam_finish", { p: { t: E.t, sec: E.sec, total: N, l_acc: l[1] ? l[0] / l[1] : null, r_acc: r[1] ? r[0] / r[1] : null, est: big ? (L || 0) + (R || 0) : null, by, rows } });
+    try { f = await send(); } catch (e) { err = e.message; }
+    if (err) { over = false; el.innerHTML = `<div><div class="center"><h2>成績沒送出去</h2><p>${esc(err)}。答案還在，檢查網路後再交一次。</p><button class="big" data-re>再交一次</button></div></div>`; $("[data-re]", el).onclick = ev => { ev.stopPropagation(); submit(); }; return; }
+    const had = todayDay(); try { if (!had && rows.length >= 10) lamp = await rpc("tl_finish"); } catch (_) {} try { await reload(); } catch (_) {}
+    const wrong = G.flatMap(g => g.qs).filter(q => E.ans[q.id] !== q.a), weak = Object.entries(by).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1])[0];
+    el.onclick = null; el.innerHTML = `<div><h2 style="margin-top:14px">第 ${TESTS[E.t].n} 回 ${SEC[E.sec]}</h2>
+      <div class="score">${big ? `${L != null ? `<div>聽力<b>${L}</b>${l[0]}／${l[1]}</div>` : ""}${R != null ? `<div>閱讀<b>${R}</b>${r[0]}／${r[1]}</div>` : ""}${L != null && R != null ? `<div class="sum">粗估總分<b>${L + R}</b>目標 650</div>` : ""}` : `<div class="sum">答對<b>${l[0] + r[0]}</b>共 ${N} 題</div>`}</div>
+      <div class="ab">${Object.entries(by).map(([p, [o, n]]) => `<div><span>${PART[p][0]}</span><span class="bar"><i style="width:${o / n * 100}%"></i></span><span>${o}／${n}</span></div>`).join("")}</div>
+      <p>${weak ? `最弱的是 Part ${weak[0]} ${PART[weak[0]][0]}，可以到考場下方單獨加練。` : ""}${f.tickets ? `書籤券 +${f.tickets}。` : ""}${lamp && lamp.streak ? `今天的燈也亮了，連續 ${lamp.streak} 天。` : ""}</p>
+      <p class="dim">${big ? "分數是用答對率粗估，正式考試會依難度調整。" : "迷你卷題數少，不換算分數。"}${f.queued ? `答錯的題目挑了 ${f.queued} 題排進之後的複習，其他的在下面看。` : ""}</p>
+      ${wrong.length ? `<details><summary>看 ${wrong.length} 題答錯或沒寫的解析</summary><div style="display:grid;gap:12px">${wrong.map(q => `<div class="fb"><p class="dim">第 ${no[q.id]} 題・Part ${q.part}</p>${q.docs || q.part === 3 || q.part === 4 ? `<details><summary>看原文</summary><p style="white-space:pre-line">${q.docs ? q.docs.map(d => `<b>${esc(d.title)}</b>\n${esc(d.text)}`).join("\n\n") : scriptOf(q.g)}</p></details>` : ""}<p style="font-family:var(--en)">${esc(q.part === 1 ? q.g.it.img : q.q)}</p><p class="n">你的答案：${E.ans[q.id] == null ? "沒寫" : esc(q.o[E.ans[q.id]])}</p><p class="y">正解：${esc(q.o[q.a])}</p><p>${esc(q.why)}</p></div>`).join("")}</div></details>` : ""}
+      <button class="big" data-n>回考場</button></div>`;
+    el.scrollTop = 0; $("[data-n]", el).onclick = () => { el.remove(); document.body.style.overflow = ""; render(); };
+  }
+  draw();
+}
+function newExam(t, sec) { const R = cnt(paperOf(t, sec).filter(g => g.p > 4)); exam({ t, sec, gi: 0, ans: {}, left: R * 45, flag: [], played: [] }); }
+
+/* ───────── 自選加練 ───────── */
+const TYPES = { 聽力: { p1: "照片", p2: "應答", p3: "對話", p4: "獨白" }, 文法: { pos: "詞性", tense: "時態", voice: "被動", prep: "介系詞", conj: "連接詞", pron: "代名詞", rel: "關係詞", comp: "比較", part: "分詞" }, 閱讀: { p6: "段落填空", p7: "短文", p7x: "多篇" }, 單字: { word: "複習學過的", vocab: "單字填空" } };
+const PK = { types: ["prep"], n: 10, wrong: false };
+function startPick() {
+  const all = Object.values(TESTS).flatMap(t => t.G), seen = new Set(D.log.map(l => l.ref)), bad = new Set(D.review.map(x => x.qid)), units = [];
+  const badW = w => W(w.w) && W(w.w).wrong_n > 0;
+  PK.types.forEach(t => {
+    let u = t === "word" ? D.words.map(w => WMAP[w.word]).filter(Boolean).map(w => [w]) : t === "p2" ? [...LISTEN.map(q => [q]), ...all.filter(g => g.p === 2).map(g => g.qs)] : t[0] === "p" && /\d/.test(t) ? all.filter(g => g.p === +t[1] && (t[1] !== "7" || (g.it.docs.length > 1) === (t === "p7x"))).map(g => g.qs) : GRAM.filter(q => q.tag === t).map(q => [q]);
+    if (PK.wrong) u = u.filter(g => g.some(q => q.w ? badW(q) : bad.has(q.id)));
+    units.push(shuffle(u).sort((a, b) => seen.has(a[0].id) - seen.has(b[0].id)));
+  });
+  const items = []; for (let i = 0; items.length < PK.n && units.some(u => u[i]); i++) for (const u of shuffle(units)) if (u[i] && items.length < PK.n) items.push(...u[i].map(q => q.w ? wordQ(q) : bankQ(q)));
+  if (!items.length) return toast(PK.wrong ? "這些類型目前沒有錯題" : PK.types.length ? "還沒有可以練的題目" : "先選至少一種題型");
+  session("自選加練", items, "extra", async (a, n) => `<h2>加練完成</h2><p>答對 ${a}／${n} 題。明天的量不會因此變多。</p>`);
+}
+let paper = null;
+function vExam() {
+  const ids = Object.keys(TESTS).sort((a, b) => TESTS[a].n - TESTS[b].n), E = D.st.exam, t = paper && TESTS[paper] ? paper : ids[0]; if (!t) return `${head}<div class="pad"><p>試題沒有載入，請重新整理。</p></div>`;
+  const R = 75, hist = (D.mocks || []), m = paperOf(t, "mini");
+  return `${head}<div class="pad">
+    ${E && TESTS[E.t] ? `<div class="paper"><h2>第 ${TESTS[E.t].n} 回考到一半</h2><p class="dim" style="margin:4px 0 12px">${SEC[E.sec]}・已寫 ${Object.keys(E.ans).length}／${cnt(paperOf(E.t, E.sec))} 題</p><button class="big" data-e="resume">繼續考</button></div>` : ""}
+    <div><h2>做一份模擬考</h2><p class="dim">題型和題數比照正式多益，中途離開會自動存檔。</p></div>
+    <div class="tabs">${ids.map(i => `<button data-p="${esc(i)}" aria-pressed="${i === t}">第 ${TESTS[i].n} 回</button>`).join("")}</div>
+    <p class="dim">主題：${esc((TESTS[t].title.match(/（(.+)）/) || [])[1] || TESTS[t].title)}</p>
+    <div class="papers">${[["all", "整份", "200 題・約 2 小時", "3 張券"], ["L", "聽力卷", "100 題・約 45 分", "1 張券"], ["R", "閱讀卷", `100 題・${R} 分`, "1 張券"], ["mini", "迷你卷", `${cnt(m)} 題・約 25 分`, "點燈用"]].map(([k, n, d, w]) => `<button data-e="${k}" data-pt="${esc(t)}"><b>${n}</b><span>${d}</span><span>${w}</span></button>`).join("")}</div>
+    <p class="dim">券一天領一次，要寫滿八成。做完任何一份都算今天點燈。</p>
+    ${hist.length ? `<div><h3 style="margin-bottom:10px">成績紀錄</h3><div class="ab">${hist.map(x => `<div><span>${esc(x.day.slice(5).replace("-", "／"))} ${x.sec === "L" ? "聽力" : x.sec === "R" ? "閱讀" : "整份"}</span><span class="bar"><i style="width:${x.est / (x.sec === "L" || x.sec === "R" ? 495 : 990) * 100}%"></i></span><span>${+x.est}</span></div>`).join("")}</div></div>` : ""}
+    <div><h2>自選加練</h2><p class="dim">題型可以複選，選好題數就開始。</p></div>
+    ${Object.entries(TYPES).map(([n, o]) => `<div><p style="margin-bottom:8px">${n}</p><div class="pick">${Object.entries(o).map(([k, v]) => `<button data-ty="${k}" aria-pressed="${PK.types.includes(k)}">${v}</button>`).join("")}</div></div>`).join("")}
+    <div class="tabs">${[5, 10, 20, 30].map(n => `<button data-n="${n}" aria-pressed="${PK.n === n}">${n} 題</button>`).join("")}</div>
+    <div class="pick"><button data-wr aria-pressed="${PK.wrong}">只出我錯過的</button></div>
+    <button class="big" data-e="pick">開始加練</button></div>`;
 }
 const startLevel = () => session("程度評測", LEVEL.map(q => ({ ...bankQ(q) })), "level", async (r) => { await reload(); return `<h2>評測完成：${r}／10</h2><p>能力雷達圖的起點已經畫好。題數不多，先當參考。</p><div class="radar">${radar(ability())}</div>`; });
 
@@ -291,9 +425,9 @@ function vAb() {
     <p class="dim">看每項最近 30 題的答對率，打卡不會加分。${old ? "虛線是上週的你。" : ""}</p>
     <div><h3>單字 ${learned().length}／${WORDS.length}</h3><div class="ab" style="margin-top:10px">${st.map((n, i) => `<div><span class="r" style="color:${RC[TIER[i + 1]]};filter:brightness(1.35)">${TIER[i + 1]}</span><span class="bar"><i style="width:${n / Math.max(1, ...st) * 100}%;background:${RC[TIER[i + 1]]}"></i></span><span>${n}</span></div>`).join("")}</div></div>
     <div><h3>週測</h3>${wk.length ? `<div class="ab" style="margin-top:10px">${wk.map(w => `<div><span>${w.week.slice(5).replace("-", "／")} 週</span><span class="bar"><i style="width:${w.ok / w.total * 100}%"></i></span><span>${w.ok}／${w.total}</span></div>`).join("")}</div>` : `<p class="dim">週六、週日開放，一次 10 題。</p>`}</div>
-    <div><h3>多益分數</h3><p>${D.mock ? `最近一次模擬測驗估 ${D.mock} 分，目標 650。` : "起點 400，目標 650。"}</p><p class="dim">每日練習換算不出多益分數，想更新請回序光計畫做一回模擬測驗。</p></div></div>`;
+    <div><h3>多益分數</h3><p>${D.mock ? `最近一次模擬測驗估 ${D.mock} 分，目標 650。` : "起點 400，目標 650。"}</p><p class="dim">每日練習換算不出多益分數，想更新就到考場做一份整份。</p></div></div>`;
 }
-const TABS = { today: ["今日", vToday], lib: ["書閣", vLib], draw: ["抽獎", vDraw], ab: ["能力", vAb] };
+const TABS = { today: ["今日", vToday], exam: ["考場", vExam], lib: ["書閣", vLib], draw: ["抽獎", vDraw], ab: ["能力", vAb] };
 function render() {
   app.innerHTML = TABS[tab][1](); const nav = $("#nav"); nav.hidden = false;
   nav.firstElementChild.innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-t="${k}" ${k === tab ? 'aria-current="page"' : ""}>${v[0]}</button>`).join("");
@@ -324,6 +458,9 @@ async function draw(n) {
 document.addEventListener("click", async e => {
   const b = e.target.closest("#nav button, main button, main .bk"); if (!b) return; const d = b.dataset;
   if (d.t) { tab = d.t; floor = null; render(); scrollTo(0, 0); }
+  else if (d.e === "pick") startPick(); else if (d.e === "resume") exam(JSON.parse(JSON.stringify(D.st.exam)));
+  else if (d.e) { if (D.st.exam && TESTS[D.st.exam.t]) { const m = sheet(`<h2>要開新的一份嗎？</h2><p>考到一半的那份進度會被取代。</p><button class="big" data-y>開新的</button>`); $("[data-y]", m).onclick = () => { m.remove(); newExam(d.pt, d.e); }; } else newExam(d.pt, d.e); }
+  else if (d.p) { paper = d.p; const y = scrollY; render(); scrollTo(0, y); } else if (d.ty || d.n || "wr" in d) { if (d.ty) PK.types = PK.types.includes(d.ty) ? PK.types.filter(x => x !== d.ty) : [...PK.types, d.ty]; else if (d.n) PK.n = +d.n; else PK.wrong = !PK.wrong; const y = scrollY; render(); scrollTo(0, y); }
   else if (d.a === "daily") startDaily(); else if (d.a === "level") startLevel(); else if (d.a === "week") startWeek();
   else if (d.a === "lamp") { try { await rpc("tl_lamp"); await reload(); render(); toast("昨天的燈補上了"); } catch (x) { toast(x.message); } }
   else if (d.x) startExtra(d.x); else if (d.c) { codex = d.c; render(); } else if (d.f) { floor = (floor ?? curFloor()) + +d.f; render(); }

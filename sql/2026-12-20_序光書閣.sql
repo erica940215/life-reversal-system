@@ -6,7 +6,7 @@ create table if not exists public.toeic_lib (
   tickets int not null default 3 check (tickets >= 0), shards int not null default 0, ink int not null default 0 check (ink >= 0),
   pity int not null default 0, pulls int not null default 0, lamps int not null default 0 check (lamps >= 0),
   hints int not null default 1 check (hints >= 0), cleared int not null default 0,
-  items jsonb not null default '{}', layout jsonb not null default '{}', created_at timestamptz not null default now());
+  items jsonb not null default '{}', layout jsonb not null default '{}', exam jsonb, exam_paid date, created_at timestamptz not null default now());
 create table if not exists public.toeic_lib_days (
   user_id uuid not null references auth.users(id) on delete cascade, day date not null,
   ok int not null default 0, total int not null default 0, lamp boolean not null default false, primary key (user_id, day));
@@ -43,10 +43,11 @@ declare u uuid := tl_me(); begin
     'st', (select to_json(s) from toeic_lib s where user_id = u),
     'days', coalesce((select json_agg(d order by d.day) from (select day, ok, total, lamp from toeic_lib_days where user_id = u) d), '[]'),
     'words', coalesce((select json_agg(w) from (select word, stage, due, right_n, wrong_n, learned_on from toeic_lib_words where user_id = u) w), '[]'),
-    'log', coalesce((select json_agg(l) from (select day, ab, ok, src, ref from toeic_lib_log where user_id = u order by id desc limit 800) l), '[]'),
+    'log', coalesce((select json_agg(l) from (select day, ab, ok, src, ref from toeic_lib_log where user_id = u order by id desc limit 1500) l), '[]'),
     'weeks', coalesce((select json_agg(k order by k.week) from (select week, ok, total from toeic_lib_weeks where user_id = u) k), '[]'),
     'review', coalesce((select json_agg(r) from (select qid, part, tag, stage, due from toeic_review where user_id = u) r), '[]'),
-    'mock', (select est from toeic_mocks where user_id = u order by created_at desc limit 1));
+    'mock', (select est from toeic_mocks where user_id = u and l_acc is not null and r_acc is not null order by created_at desc limit 1),
+    'mocks', coalesce((select json_agg(m) from (select (created_at at time zone 'Asia/Taipei')::date as day, est, case when r_acc is null then 'L' when l_acc is null then 'R' else 'all' end as sec from toeic_mocks where user_id = u and est is not null order by created_at desc limit 8) m), '[]'));
 end $$;
 
 /* 記一題。p = {kind:'word'|'q', ok, src, ab, ref, part, tag, ms} */
@@ -93,7 +94,7 @@ create or replace function public.tl_streak(u uuid, d date) returns int language
 create or replace function public.tl_finish() returns json language plpgsql security definer set search_path = public as $$
 declare u uuid := tl_me(); t date := app_today(); n int; k int; s int; tk int; sd boolean;
 begin
-  select count(*), count(*) filter (where ok) into n, k from toeic_lib_log where user_id = u and day = t and src in ('daily','review');
+  select count(*), count(*) filter (where ok) into n, k from toeic_lib_log where user_id = u and day = t and src in ('daily','review','exam');
   if n < 10 then raise exception '今天還沒做完'; end if;
   insert into toeic_lib_days(user_id, day, ok, total) values (u, t, k, n) on conflict do nothing;
   if not found then return json_build_object('already', true); end if;
@@ -185,5 +186,34 @@ begin
   return json_build_object('ok', k, 'total', n, 'tickets', case when up then 2 else 0 end);
 end $$;
 
-revoke execute on function public.tl_me(), public.tl_load(), public.tl_answer(jsonb), public.tl_streak(uuid, date), public.tl_finish(), public.tl_pool(), public.tl_draw(int), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() from public, anon, authenticated;
-grant execute on function public.tl_load(), public.tl_answer(jsonb), public.tl_finish(), public.tl_draw(int), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() to authenticated;
+/* 模擬考存檔：換手機也能接著考 */
+create or replace function public.tl_exam_save(p jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); begin
+  if p is not null and (jsonb_typeof(p) <> 'object' or length(p::text) > 30000) then raise exception '格式不對'; end if;
+  update toeic_lib set exam = p where user_id = u; end $$;
+
+/* 交卷：rows 只含有作答的題目。成績寫進 toeic_mocks，錯題最多排 20 題進複習，免得塞爆每日一關 */
+create or replace function public.tl_exam_finish(p jsonb) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := tl_me(); t date := app_today(); sc text := p->>'sec'; n int; nq int; tk int := 0;
+begin
+  if sc is null or sc not in ('all','L','R','mini') or jsonb_typeof(p->'rows') is distinct from 'array' or jsonb_array_length(p->'rows') > 200 then raise exception '格式不對'; end if;
+  n := jsonb_array_length(p->'rows');
+  insert into toeic_lib_log(user_id, day, ab, ok, src, ref) select u, t, x->>'ab', (x->>'ok')::boolean, 'exam', left(x->>'ref', 80) from jsonb_array_elements(p->'rows') x where x->>'ab' in ('vocab','pos','verb','link','read','listen');
+  insert into toeic_answers(user_id, qid, part, tag, correct, mode, day) select u, left(x->>'ref', 80), (x->>'part')::int, left(x->>'tag', 20), (x->>'ok')::boolean, 'test', t from jsonb_array_elements(p->'rows') x;
+  insert into toeic_review(user_id, qid, part, tag, stage, due)
+    select u, left(x->>'ref', 80), (x->>'part')::int, left(x->>'tag', 20), 0, t + 1 from jsonb_array_elements(p->'rows') x where not (x->>'ok')::boolean order by random() limit 20
+    on conflict (user_id, qid) do update set stage = 0, due = t + 1;
+  get diagnostics nq = row_count;
+  if sc <> 'mini' then
+    insert into toeic_mocks(user_id, l_acc, r_acc, est, detail) values (u, (p->>'l_acc')::numeric, (p->>'r_acc')::numeric, (p->>'est')::int, jsonb_build_object('test_id', p->'t', 'by', p->'by', 'mode', 'lib', 'sec', sc));
+    if n >= (case when sc = 'all' then 160 else 80 end) then
+      update toeic_lib set exam_paid = t, tickets = tickets + case when sc = 'all' then 3 else 1 end where user_id = u and exam_paid is distinct from t;
+      if found then tk := case when sc = 'all' then 3 else 1 end; end if;
+    end if;
+  end if;
+  update toeic_lib set exam = null where user_id = u;
+  return json_build_object('tickets', tk, 'queued', nq);
+end $$;
+
+revoke execute on function public.tl_exam_save(jsonb), public.tl_exam_finish(jsonb), public.tl_me(), public.tl_load(), public.tl_answer(jsonb), public.tl_streak(uuid, date), public.tl_finish(), public.tl_pool(), public.tl_draw(int), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() from public, anon, authenticated;
+grant execute on function public.tl_exam_save(jsonb), public.tl_exam_finish(jsonb), public.tl_load(), public.tl_answer(jsonb), public.tl_finish(), public.tl_draw(int), public.tl_buy(text), public.tl_lamp(), public.tl_hint(), public.tl_layout(jsonb), public.tl_week() to authenticated;
