@@ -2,8 +2,8 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>序光祕境素材頁</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0F0A17">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cactus+Classical+Serif&display=swap">
 <style>:root{color-scheme:dark;--ser:"Cactus Classical Serif","Noto Serif TC",serif}*{box-sizing:border-box;min-width:0}body{margin:0 auto;max-width:600px;padding:12px 16px 60px;background:#17111F;color:#F4ECDC;font:16px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}h1,h2{font-family:var(--ser);font-weight:400;margin:0}h1{font-size:28px}h2{font-size:22px;color:#EBC777;margin-top:28px}p{margin:8px 0}a{color:#EBC777;display:inline-block;padding:10px 0}.r{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #47385F}.r img,.r svg{width:52px;display:block;border-radius:8px}.r b{display:block}.r span{font-size:14px;color:#BBADC9}button{font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:linear-gradient(160deg,#FFF0BF,#E3B45C 45%,#B27C30 75%,#EBC777);color:#2A1806;cursor:pointer}button.c{background:#3B2856;color:#F4ECDC}.ok{color:#7FE0B0;font-size:15px}:focus-visible{outline:3px solid #FFF0BF}</style></head>
-<body><a href="realm.html">← 序光祕境</a><h1>守關者素材頁</h1><p id="n"></p><p>一個提示詞生一張圖。生好傳給 Claude，寫上守關者的名字就能換上去。</p><div id="app"></div>
-<script src="realm-data.js?v=2"></script><script src="realm-art.js?v=4"></script>
+<body><a href="realm.html">← 序光祕境</a><h1>素材頁</h1><p id="n"></p><p>一個提示詞生一張圖。生好傳給 Claude，寫上名字就能換上去。</p><div id="app"></div>
+<script src="realm-data.js?v=2"></script><script src="realm-art.js?v=5"></script>
 <script>
 const DESC = {
 a01:"睿智的老年男性，面前懸浮著巨大的金色算盤，算珠化成發光的 0 與 1",a02:"冷靜的女性，手持金色天秤，身後鏡中映出姿勢相反的倒影",a03:"輕盈的年輕男性，一顆發光光點在他手中長長的金色刻度尺上滑動",a04:"嚴謹的中年女性，手持巨大的金色印璽，周圍漂浮著發光的方形印紋",a05:"魁梧的中年男性總匠，胸口嵌著發光的方形核心，背後是精密的金色機械城",a06:"雙手各托一扇發光小閘門的女性判官，一扇開、一扇關",
@@ -13,11 +13,42 @@ a22:"神祕的女性，手持金鏡，鏡中映出一層又一層越來越小的
 n01:"意氣風發的女性領航員，手持金色提燈，背後是夜色中的華麗港口",n02:"莊嚴的男性守門人，背後矗立著由下往上七層的發光天門",n03:"灑脫的男性擺渡人，手持船槳，身邊漂浮一格一格的發光信匣",n04:"敏銳的女性，手持金色羅盤，腳下分出多條發光的岔路",n05:"彬彬有禮的男性禮官，正拱手行禮，身前有三道往返的金色光弧",n06:"聰慧的女性，展開巨大的金色名冊，名牌一一發光飛起",n07:"警覺的中年男性，站在瞭望塔前，手持金色長望遠鏡，四周有盾形光紋",n08:"輕盈的年輕女性，身邊低空環繞一圈小型金色衛星與弧形軌道",n09:"華貴的男性，雲朵上托著大小不同的浮空宮殿",n10:"神祕的女性鎖匠，手持發光金鎖，身後是一條由光組成的密道",n11:"冷面的男性守門人，重甲重盾，盾上有一隻審視的金色眼睛",
 d01:"威嚴的老年男性典藏官，身後是無盡延伸的金色書櫃與檔案格",d02:"優雅的女性繪圖師，用金筆在空中畫出方形與菱形相連的發光圖",d03:"潔淨出塵的女性，手持拂塵，雜亂的碎片經過後變成三塊整齊的玉板",d04:"聲勢威嚴的男性，開口號令，卷軸從四面八方自動飛來",d05:"公正的中年男性，手持兩把交叉的金鎖，身前是一份發光的契約",d06:"沉著的女性，手中金色卷軸正倒著捲回，破碎的玉器隨之復原",d07:"不羈的年輕男性商人，身上纏繞著方塊相連的發光金鏈",
 i01:"靈氣的年輕成年女性，指尖點亮一顆懸浮的發光靈珠",i02:"善辯的中年男性，身後浮現多種不同圖騰的發光旗幟",i03:"公正的女性判官，身前懸浮分成四格的發光金盤",i04:"專注的女性織者，面前是節點層層相連的發光織網",i05:"神祕的男性預言者，口中吐出的光點連成一串發光的珠鏈",i06:"博學的女性，一手執筆、一手從發光書架召來需要的那一本書",i07:"文雅的男性，把一條長長的發光綢帶拆成一段一段的小光片",i08:"見多識廣的女性巡遊使，衣袍上掛滿代表各行各業的金色小飾物",i09:"銳利的男性審問官，手持金燈照出身後扭曲不實的影子",i10:"可靠的女性引導師，身前鋪出五階依序亮起的發光階梯",i11:"滄桑的老年男性，手持殘破的金邊卷冊，補記著發光的紀錄",i12:"精明的女性，雙手轉動一個大型金色齒輪，周圍小工具隨之變換",i13:"自信的男性傀儡師，手中沒有絲線，數個發光的小人偶卻自己行動"};
+const LOOK = "華麗東方奇幻，鎏金雕花，寶石鑲嵌，電影級打光，細節精緻，手繪插畫質感，和華麗鎧甲角色立繪同一系列";
+const OBJ = (n, d) => `生成一張正方形 1:1 遊戲道具圖，只有一件物品，完整入鏡、置中，四周留一點空間，純黑背景，無文字、無浮水印、無邊框、無人物。\n物品：「${n}」，${d}。\n風格：${LOOK}。`;
+const PET = (n, d) => `生成一張正方形 1:1 靈獸圖，只有一隻，全身完整入鏡、置中，四周留一點空間，純黑背景，無文字、無浮水印、無邊框、無人物。\n靈獸：「${n}」，${d}。\n風格：${LOOK}，神態靈動有靈氣。`;
+const FOE = (n, d) => `生成一張正方形 1:1 遊戲怪物圖，只有一隻，全身完整入鏡、置中，四周留一點空間，純黑背景，無文字、無浮水印、無邊框、無血腥。\n怪物：「${n}」，${d}。\n風格：${LOOK}，帶壓迫感但不恐怖噁心，輪廓清楚，邊緣有發光描邊。`;
+const BG = (n, d) => `生成一張橫式 3:2 場景圖，沒有人物，構圖有深遠的空間感，無文字、無浮水印、無邊框。\n場景：「${n}」，${d}。\n風格：${LOOK}，深色夜景，整體偏暗，主要光源來自場景中央。`;
+const FIRST = [
+["chest0", "寶箱（關）", OBJ("封印寶箱", "厚重的深紫色寶箱，蓋子緊閉，鎏金包角，正面有一顆發光的紫寶石鎖")],
+["chest1", "寶箱（開）", OBJ("開啟的寶箱", "厚重的深紫色寶箱，鎏金包角，箱蓋打開，裡面湧出金色光芒與閃亮晶石")],
+["gold", "七日金匣", OBJ("七日金匣", "純金的八角寶匣，匣面嵌著排成一圈的七顆不同顏色寶石，縫隙透出強烈金光")],
+["back", "翻牌牌背", `生成一張直式 2:3 卡牌背面圖，圖案填滿整張畫面，左右對稱，無文字、無數字、無浮水印、無人物。\n內容：深紫底色，中央是四芒星與圓形星盤，四角有鎏金雕花，外圍一圈金色邊框。\n風格：${LOOK}。`],
+["shard", "碎晶", OBJ("碎晶", "一小簇淡紫色半透明水晶，內部有流動的金色光絲")],
+["foe0", "錯題怪・小影", FOE("小影", "一團拳頭大的黑色影子，有兩隻發光的橘色眼睛，調皮又有點心虛，身體邊緣像煙")],
+["foe1", "錯題怪・惡影", FOE("惡影", "小影長大後的樣子，黑色霧狀身軀，頭上長出彎角，雙手是霧狀利爪，眼睛發出橘紅光")],
+["foe2", "錯題怪・魘王", FOE("魘王", "惡影的最終型態，高大的黑色影王，頭戴破裂的金冠，額頭有第三隻眼，披著翻湧的影子披風")],
+["boss", "週日魔王・混沌魘主", FOE("混沌魘主", "巨大的紫黑色混沌之王，身軀由旋轉的霧與破碎書頁組成，金冠，胸口有橘、藍、綠、紫四色交纏的核心")]];
+const IT = {
+z14: "細長威嚴的紅金色東方龍，盤繞在一根燃燒的燭火旁，一眼睜開發出日光、一眼閉著", z15: "多層旋轉的大型金色星盤，盤上有橘、藍、綠、紫四顆主星",
+z11: "展開雙翼的金色神鳥，每根羽毛都像金屬薄片，翼尖帶火光", z12: "圓形銀白古鏡，鏡面是一輪滿月，鏡框雕滿鎏金雲紋", z13: "昂首踏雲的麒麟，鱗片泛著青金色，鬃毛如雲",
+z7: "身上有九種漸層彩光的優雅神鹿，鹿角如發光的樹枝", z8: "在空中游動的石青色飛魚，長長的鰭像彩帶，灑落礦物色粉末", z9: "透明琉璃製的羅盤，指針發光，盤面有多層金色刻度", z10: "蹲坐守護一疊古書的金紅色狐狸，尾巴繞住書本",
+z1: "陶土燒成的小馬，缺了一隻耳朵，身上有細小的金繕裂紋", z2: "背上長著青苔與小花的圓胖狸貓，坐著打盹", z3: "身體像銅鈴的小鳥，胸口垂著一顆小鈴鐺", z4: "背殼是一方石硯的烏龜，硯台裡有發亮的墨", z5: "竹骨紙燈籠，透出溫暖的金光，下方有流蘇", z6: "攤開一半的古老竹簡，以金線串起，字跡處只有發光的線條",
+a6: "懸浮的球形機械核心，由層層金色齒輪包覆，中央是橘紅色能量", a5: "多層的華麗機械鐘塔，外露的齒輪轉動，鐘面發光", a3: "由木與金屬組成的小型機關傀儡，胸口有一副小算盤", a4: "刻滿發光方格紋路的石柱，頂端有金色柱頭", a1: "背殼是金色齒輪的甲蟲，六足如精密機械", a2: "由銅管彎成的復古桌燈，一亮一暗兩顆燈泡",
+n6: "由下往上七層的發光天門，每層顏色略有不同，立在雲海中的小島上", n5: "背上馱著一座小型港口城市的巨大藍色鯨魚，在空中游動", n3: "身體由發光海底纜線編成的藍色長龍", n4: "寶藍色羅盤，盤面伸出多條分岔的發光路線", n1: "寶藍與金色的燈塔，塔頂向四周放出一圈圈光波", n2: "用信紙摺成的小船，船身有發光封蠟，浮在一小片水面上",
+d6: "翡翠與黃金打造的寶匣，周圍環繞不會熄滅的綠色光環", d5: "威嚴的翡翠色石獅，前爪壓著一把金鑰匙", d3: "兩端各有一個方形玉牌的金色鎖鏈，中間相連處發光", d4: "通透無瑕的圓形翡翠玉璧，中央有孔，邊緣鑲金", d1: "抱著一把大金鑰匙的小老鼠，脖子掛著一串小鑰匙", d2: "抽屜拉出一半的華麗卡片匣，卡片邊緣發著綠光",
+i6: "懸浮的紫色巨大水晶，內部有無數細小光點連成網絡，外圍有金色環架", i5: "用發光紫色紙張摺成的紙鶴，翅膀上有流動的光紋", i3: "鎏金眼形寶物，瞳孔是紫水晶，射出一道聚焦的光", i4: "紫色筆桿的華麗符筆，筆尖拖出一道發光筆跡", i1: "紫色發光藤蔓，節點像小光球彼此相連，長在金色小盆裡", i2: "一組大小不同的紫金色砝碼，整齊排在雕花底座上",
+m12a: "雪夜中的麒麟，角上點著一盞燭火，鬃毛帶霜雪，紅金色鱗片", m12b: "紅銅鎏金的圓形暖爐，鏤空雕花透出炭火紅光，周圍飄著細雪" };
+const BGS = [["bg_a", "計概・機械古城", BG("機械古城", "由齒輪、鐘塔與金色管線組成的古老東方城市，主色橘金")], ["bg_n", "網路・星港", BG("星港", "夜空中的華麗港口，飛船停泊，發光航線在星空連成網，主色寶藍")], ["bg_d", "資料庫・地下藏庫", BG("地下藏庫", "無盡延伸的地下寶庫，整齊的金色書櫃與翡翠燈火，主色翡翠綠")], ["bg_i", "AI・靈識塔", BG("靈識塔", "高聳入雲的紫水晶高塔，塔身浮著發光的神經網絡線條，主色紫金")]];
+const itemP = k => [k, `${ITEMS[k][0]}（${ITEMS[k][1]}）`, (ITEMS[k][2] === "c" ? PET : OBJ)(ITEMS[k][0], IT[k])];
+const RK = "仙華珍普", IK = Object.keys(IT).sort((a, b) => RK.indexOf(ITEMS[a][1]) - RK.indexOf(ITEMS[b][1]));
+const SETS = [["一、每天看得到的", FIRST], ["二、收藏品：仙、華", IK.filter(k => "仙華".includes(ITEMS[k][1])).map(itemP)], ["三、收藏品：珍、普", IK.filter(k => "珍普".includes(ITEMS[k][1])).map(itemP)], ["四、祕境場景", BGS]];
+const TEXT = {}; SETS.forEach(s => s[1].forEach(x => TEXT[x[0]] = x[2]));
 const TONE = { a: "深橘金", n: "寶藍與鎏金", d: "翡翠綠與鎏金", i: "紫水晶與鎏金" };
 const P = id => { const c = CH[id]; return `生成一張直式 2:3 角色立繪，只有一位角色，半身正面、頭部置中且頭冠完整入鏡，純黑背景，無文字、無浮水印、無邊框。\n角色：「${c.g}」，${c.gt}，${DESC[id]}。\n風格：華麗東方奇幻，鎏金雕花鎧甲與長袍，寶石鑲嵌，冠冕與披風，神情威嚴，電影級打光，細節精緻，主色${TONE[id[0]]}。`; };
 const all = Object.keys(CH), has = id => REALM_ART.has("g_" + id);
-document.getElementById("n").textContent = `已換上 ${all.filter(has).length} / ${all.length} 位`;
-document.getElementById("app").innerHTML = Object.values(REALMS).map(r => `<h2>${r.sub}・${r.name}</h2>` + r.ch.map(c => `<div class="r"><div>${guard(c[0])}</div><div><b>${c[2]}</b><span>${c[1]}</span></div>${has(c[0]) ? `<span class="ok">已換上</span>` : `<button data-id="${c[0]}">複製</button>`}</div>`).join("")).join("");
-document.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return; const t = P(b.dataset.id); try { await navigator.clipboard.writeText(t); } catch (_) { const x = document.createElement("textarea"); x.value = t; document.body.append(x); x.select(); document.execCommand("copy"); x.remove(); } b.textContent = "已複製"; b.className = "c"; });
+const N = Object.keys(TEXT); document.getElementById("n").textContent = `已換上 ${all.filter(has).length + N.filter(k => REALM_ART.has(k)).length} / ${all.length + N.length} 張`;
+const extra = SETS.map(([t, l]) => `<h2>${t}（${l.length} 張）</h2>` + l.map(([k, n]) => `<div class="r"><div>${REALM_ART.has(k) ? `<img src="img/realm/${k}.webp" alt="">` : k.startsWith("chest") || k === "gold" ? chest(k === "chest1") : k === "shard" || ITEMS[k] ? itemArt(k) : k === "boss" ? overlord() : k.startsWith("foe") ? shade(k, "a", +k[3]) : ""}</div><div><b>${n}</b></div>${REALM_ART.has(k) ? `<span class="ok">已換上</span>` : `<button data-k="${k}">複製</button>`}</div>`).join("")).join("") + "<h2>五、守關者</h2>";
+document.getElementById("app").innerHTML = extra + Object.values(REALMS).map(r => `<h2>${r.sub}・${r.name}</h2>` + r.ch.map(c => `<div class="r"><div>${guard(c[0])}</div><div><b>${c[2]}</b><span>${c[1]}</span></div>${has(c[0]) ? `<span class="ok">已換上</span>` : `<button data-id="${c[0]}">複製</button>`}</div>`).join("")).join("");
+document.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return; const t = b.dataset.k ? TEXT[b.dataset.k] : P(b.dataset.id); try { await navigator.clipboard.writeText(t); } catch (_) { const x = document.createElement("textarea"); x.value = t; document.body.append(x); x.select(); document.execCommand("copy"); x.remove(); } b.textContent = "已複製"; b.className = "c"; });
 if (location.hash === "#test") document.title = all.filter(i => !DESC[i]).join() || "all ok";
 </script></body></html>
