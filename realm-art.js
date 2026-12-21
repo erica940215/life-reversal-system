@@ -1,6 +1,6 @@
 /* 序光祕境的暫代圖：全部用程式畫。有正式素材時，把圖放到 img/realm/<代號>.webp，並把代號加進 REALM_ART。
    代號：守關者 g_a01…、收藏品 z1…、祕境大圖 scene */
-const REALM_ART = new Set([]);
+const REALM_ART = new Set(["g_a09", "g_a13", "g_a14", "g_a15"]);
 const PIG = { a: ["#E0703A", "#FFC79A", "#7E3416"], n: ["#3F93E0", "#B4DBFF", "#1D4A80"], d: ["#2FAE7D", "#A9F0D0", "#14583F"], i: ["#A46BE6", "#E0C6FF", "#54309A"], z: ["#D9A648", "#FBE7B0", "#7A5420"], m: ["#D84B62", "#FFC2C9", "#7C1D33"] };
 const art = (k, f) => REALM_ART.has(k) ? `<img src="img/realm/${k}.webp" alt="" loading="lazy">` : f();
 /* 共用的鎏金與寶石漸層，整頁只放一份 */
@@ -36,7 +36,8 @@ const SHAPE = {
   eye: ([c, l, d]) => `<path d="M4 50C24 18 76 18 96 50 76 82 24 82 4 50Z" fill="${d}"/><path d="M14 50C32 28 68 28 86 50 68 72 32 72 14 50Z" fill="#F8F3E4"/><circle cx="50" cy="50" r="18" fill="${c}"/><circle cx="50" cy="50" r="9" fill="${d}"/><circle cx="44" cy="44" r="4" fill="${l}"/>`
 };
 const itemArt = k => k === "shard" ? `<svg viewBox="0 0 100 100" aria-hidden="true">${SHAPE.crystal(["#8E86A8", "#D8D2EA", "#544A70"])}</svg>` : art(k, () => ITEMS[k][3] === "mask" ? beast(k) : `<svg viewBox="0 0 100 100" aria-hidden="true">${SHAPE[ITEMS[k][3]](PIG[k[0]])}</svg>`);
-const guard = id => art("g_" + id, () => crest(id));
+/* 守關者：g_<章>.webp 是完整立繪，g_<章>_f.webp 是頭像 */
+const guard = (id, big) => REALM_ART.has("g_" + id) ? `<img class="${big ? "full" : "face"}" src="img/realm/g_${id}${big ? "" : "_f"}.webp" alt="${CH[id].g}" loading="lazy">` : crest(id);
 /* 四座鎏金大門；m = 各祕境熟練度 0–1，越熟門裡越亮 */
 function scene(m) {
   const r = seed("sky"), au = 'url(#au)';
