@@ -143,7 +143,7 @@ window.ART = (() => {
     return `<svg viewBox="0 0 100 100" aria-hidden="true">${B}${sh === "twin" ? "" : eye(38, 42) + eye(62, 42)}<text x="50" y="${sh === "twin" ? 78 : 72}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="19" fill="#FBF3E2">${t}</text></svg>`;
   }
   /* 素材：img/toeic/<代號>.webp。樓主（k_ 開頭）的圖到了就把 KEEPER 改成 true */
-  const img = {}, KEEPER = false, has = [...Object.keys(ITEMS).filter(k => "dm".includes(k[0]) || (k[0] === "k" && KEEPER)), ...Object.keys(S).filter(k => k[0] === "s"), ...Object.keys(MONS).map(k => "x_" + k), "chest0", "chest1"];
+  const img = {}, KEEPER = false, has = [...Object.keys(ITEMS).filter(k => "dm".includes(k[0]) || (k[0] === "k" && KEEPER)), ...Object.keys(S).filter(k => k[0] === "s"), ...Object.keys(MONS).map(k => "x_" + k), "chest0", "chest1", "ink", "shard", "hint", "lamp", "ticket", "theme"];
   has.forEach(k => { img[k] = `img/toeic/${k}.webp`; });
   return { ITEMS, RC, MONS, monster, scene, icon, img };
 })();
