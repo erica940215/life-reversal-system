@@ -203,10 +203,14 @@ function bankQ(q) {
 
 /* ───────── 發音 ───────── */
 let audio = null, sayNo = 0;
-const speak = (t, v = "en-US") => new Promise(res => { try { const u = new SpeechSynthesisUtterance(t); u.lang = v; u.rate = .9; u.onend = u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 9000); } catch (_) { res(); } });
+/* 手機內建語音：挑真正的英文嗓音，免得被系統用中文腔念英文 */
+const enVoice = v => { try { const l = speechSynthesis.getVoices().filter(x => x.lang.replace("_", "-").startsWith(v)); return l.find(x => /Samantha|Daniel|Karen|Google|Natural|Enhanced|Premium/i.test(x.name)) || l[0]; } catch (_) { return null; } };
+try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (_) {}
+const speak = (t, v = "en-US") => new Promise(res => { try { const u = new SpeechSynthesisUtterance(t), vo = enVoice(v) || enVoice("en"); if (vo) u.voice = vo; u.lang = vo ? vo.lang : v; u.rate = t.split(" ").length < 4 ? .8 : .92; u.onend = u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 9000); } catch (_) { res(); } });
 const hush = () => { sayNo++; if (audio) audio.pause(); try { speechSynthesis.cancel(); } catch (_) {} };
 async function say(t, voice = "us_f") {
-  if (db) try { const { data, error } = await db.functions.invoke("toeic", { body: { action: "tts", text: t, voice } }); if (!error && data && data.url) { await new Promise((ok, no) => { audio = new Audio(data.url); audio.onended = audio.onpause = ok; audio.onerror = no; audio.play().catch(no); }); return; } } catch (_) {}
+  /* 單字和短詞用內建語音：AI 念單一個字常會變調、拖音，還要等好幾秒 */
+  if (db && t.trim().split(/\s+/).length > 3) try { const { data, error } = await db.functions.invoke("toeic", { body: { action: "tts", text: t, voice } }); if (!error && data && data.url) { await new Promise((ok, no) => { audio = new Audio(data.url); audio.onended = audio.onpause = ok; audio.onerror = no; audio.play().catch(no); }); return; } } catch (_) {}
   await speak(t, voice.startsWith("uk") ? "en-GB" : "en-US");
 }
 /* 題組音檔：念法和序光計畫的模擬試題相同，已經產生過的音檔可以共用 */
