@@ -2,7 +2,7 @@
    代號：守關者 g_a01…、收藏品 z1…、祕境大圖 scene */
 const REALM_ART = new Set(["g_a09", "g_a13", "g_a14", "g_a15", "back", "chest0", "chest1", "gold", "shard", "foe0", "foe1", "foe2", "boss", "z14", "z15", "a6", "n6", "d6", "i6", "m12a", "z11", "z12"]);
 const PIG = { a: ["#E0703A", "#FFC79A", "#7E3416"], n: ["#3F93E0", "#B4DBFF", "#1D4A80"], d: ["#2FAE7D", "#A9F0D0", "#14583F"], i: ["#A46BE6", "#E0C6FF", "#54309A"], z: ["#D9A648", "#FBE7B0", "#7A5420"], m: ["#D84B62", "#FFC2C9", "#7C1D33"] };
-const art = (k, f) => REALM_ART.has(k) ? `<img src="img/realm/${k}.webp" alt="" loading="lazy">` : f();
+const art = (k, f) => REALM_ART.has(k) ? `<img src="img/realm/${k}.webp?2" alt="" loading="lazy">` : f();
 /* 共用的鎏金與寶石漸層，整頁只放一份 */
 document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="au" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFF3C9"/><stop offset=".35" stop-color="#E6BC68"/><stop offset=".62" stop-color="#9C6A26"/><stop offset="1" stop-color="#F3D690"/></linearGradient>${Object.entries(PIG).map(([k, [c, l, d]]) => `<radialGradient id="j${k}" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${c}"/><stop offset=".55" stop-color="${d}"/><stop offset="1" stop-color="#120C1C"/></radialGradient><radialGradient id="l${k}"><stop offset="0" stop-color="#FFF8E4"/><stop offset=".3" stop-color="${l}"/><stop offset=".65" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}</defs></svg>`);
 const seed = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return n => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) % n; }; };
