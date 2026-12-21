@@ -58,7 +58,7 @@ window.ART = (() => {
   const KEYS = Object.keys(TOWER.t), badge = {};
   const LOOK = { office: ["#EDE6F2", "#FFFFFF", "fox"], hr: ["#8FA0BF", "#EEF2FA", "owl"], meeting: ["#D9A441", "#FFF0C8", "bear"], finance: ["#2F3440", "#6B6F7C", "cat"], logistics: ["#9A6B45", "#E9CBA2", "bear"], marketing: ["#E0604C", "#FFE0B8", "crest"], dining: ["#DDE6EE", "#FFFFFF", "cat"], travel: ["#5B8FC7", "#E1F0FA", "whale"], customer: ["#3F6B63", "#DCE6C8", "shell"], manufacturing: ["#A34A36", "#F2C48A", "dragon"], facilities: ["#B58A4E", "#F3E3C6", "crest"], legal: ["#EDEBE2", "#FFE7A8", "baize"] };
   KEYS.forEach(k => {
-    const [n, d, a, b, c, e] = TOWER.t[k]; S["k_" + k] = LOOK[k]; badge["k_" + k] = k; ITEMS["k_" + k] = [n, "樓主", d];
+    const [n, d, a, b, c, e] = TOWER.t[k]; S["k_" + k] = S["b_" + k] = LOOK[k]; badge["k_" + k] = badge["b_" + k] = k; ITEMS["k_" + k] = [n, "樓主", d];
     [[a, "普"], [b, "普"], [c, "珍"], [e, "華"]].forEach(([x, q], i) => { ITEMS[`d_${k}${i + 1}`] = [x, q]; badge[`d_${k}${i + 1}`] = k; });
   });
   const MC = [["#DCE9F2", "#FFFFFF", "bunny"], ["#D98CA0", "#FFE9EC", "cat"], ["#86B86B", "#F0F6D6", "horn"], ["#F0B3C4", "#FFF4F6", "fox"], ["#E3C24A", "#FFF8D0", "owl"], ["#6F93B8", "#E4EEF6", "shell"], ["#4BA3B5", "#DDF4F4", "whale"], ["#5A5FA8", "#E6E4FA", "crest"], ["#E8D9A8", "#FFFBEA", "bunny"], ["#C9572E", "#FFE0B4", "fox"], ["#7C8790", "#ECEBE4", "owl"], ["#B23A3A", "#FFFFFF", "antler"]];
@@ -71,6 +71,16 @@ window.ART = (() => {
       : `<path d="m50 2 11 12 16-3 4 16 15 7-6 15 6 16-15 7-4 16-16-3-11 13-11-13-16 3-4-16-15-7 6-16-6-15 15-7 4-16 16 3Z" fill="${c}"/><circle cx="50" cy="50" r="31" fill="#FFF3CF"/>`;
     return b + glyph(g, q === "華" ? "#A8661A" : "#1D2B30", 27, 27, .46);
   }
+  /* 窗外季節 */
+  function weather(s) {
+    const dots = (n, f) => Array.from({ length: n }, (_, i) => f(26 + (i * 37) % 78, 30 + (i * 53) % 82, i)).join("");
+    if (s === "rain") return dots(16, (x, y) => `<path d="M${x} ${y}l-3 9" stroke="#BFE1F0" stroke-width="1.4" opacity=".75"/>`);
+    if (s === "summer") return dots(9, (x, y) => `<circle cx="${x}" cy="${y}" r="2" fill="#E8F59A"/><circle cx="${x}" cy="${y}" r="5" fill="#E8F59A" opacity=".25"/>`);
+    if (s === "maple") return dots(8, (x, y, i) => `<path d="m${x} ${y}l3 -4 1 4 4 -1 -3 3 3 3 -4 -1 -1 4 -3 -4 -4 1 3 -3 -3 -3 4 1Z" fill="${i % 2 ? "#E0703A" : "#C8402F"}" transform="rotate(${i * 40} ${x} ${y})"/>`);
+    if (s === "snow") return dots(18, (x, y, i) => `<circle cx="${x}" cy="${y}" r="${1.2 + i % 3 * .6}" fill="#fff"/>`) + `<path d="M22 108q22-8 44-2t42-4v14H22Z" fill="#EAF2F5"/>`;
+    return "";
+  }
+  function egg(c) { return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 10C30 10 20 44 20 62a30 30 0 0 0 60 0c0-18-10-52-30-52Z" fill="#FBF3E2"/><path d="M22 58q14-8 28 0t28 0" stroke="${c}" stroke-width="7" fill="none"/><circle cx="38" cy="38" r="5" fill="${c}"/><circle cx="62" cy="80" r="4" fill="${c}"/></svg>`; }
   function view(r) { /* 窗外 86×92，左上角 (22,24) */
     if (r === "r_sea") return `<path d="M40 92q-6-16 4-28M96 112q6-20-4-34" stroke="#3FA58C" stroke-width="5" fill="none"/><path d="M56 58q10-8 20 0-10 8-20 0l-7-6v12ZM82 84q6-5 12 0-6 5-12 0l-5-4v8Z" fill="#F2A65A"/>${stars(6, 30, 34, 70, 70, "#BFEAF5")}`;
     if (r === "r_aurora") return `<path d="M22 62q22-30 44-8t42-18v22q-22 18-42-2T22 84Z" fill="#62E0B4" opacity=".65"/><path d="M22 46q26-16 46 0t40-10v12q-24 14-42 0T22 60Z" fill="#B78CF0" opacity=".55"/>${stars(8, 26, 28, 78, 40, "#fff")}`;
@@ -81,7 +91,7 @@ window.ART = (() => {
   }
   const RC = { 凡: "#5FAE78", 普: "#4F8FD0", 珍: "#9B6BD6", 華: "#E39A2D", 仙: "#D9483B" };
   /* 書閣一景。books：這層的 50 格（null＝還沒學）；lit：今天點燈了沒 */
-  function scene({ room = "base", lit, books, spirit: sp, furn = [] }) {
+  function scene({ room = "base", lit, books, spirit: sp, furn = [], season = "" }) {
     const [a, b, wall] = ROOMS[room] || ROOMS.base, W = 360, dark = "#0A1E26";
     let bk = "";
     for (let i = 0; i < 50; i++) {
@@ -92,7 +102,7 @@ window.ART = (() => {
     const at = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${pic(k) || (S[k] ? spirit(k) : F[k] || emblem(k))}</g>`;
     return `<svg viewBox="0 0 ${W} 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${lit ? "書閣的燈亮著" : "書閣的燈還沒點"}">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><radialGradient id="glow"><stop stop-color="#FFD98A" stop-opacity=".75"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs>
-      <rect width="${W}" height="290" fill="${wall}"/><rect x="18" y="20" width="94" height="100" rx="47" fill="#6B4630"/><clipPath id="win"><rect x="23" y="25" width="84" height="90" rx="42"/></clipPath><g clip-path="url(#win)"><rect x="22" y="24" width="86" height="92" fill="url(#sky)"/>${view(room)}<path d="M65 24v92M22 72h86" stroke="#6B4630" stroke-width="3.5"/></g>
+      <rect width="${W}" height="290" fill="${wall}"/><rect x="18" y="20" width="94" height="100" rx="47" fill="#6B4630"/><clipPath id="win"><rect x="23" y="25" width="84" height="90" rx="42"/></clipPath><g clip-path="url(#win)"><rect x="22" y="24" width="86" height="92" fill="url(#sky)"/>${view(room)}${weather(season)}<path d="M65 24v92M22 72h86" stroke="#6B4630" stroke-width="3.5"/></g>
       <rect x="120" y="14" width="230" height="188" rx="5" fill="#6B4630"/><rect x="126" y="20" width="218" height="176" fill="${dark}"/><path d="M126 76h218M126 134h218M126 192h218" stroke="#8A5F40" stroke-width="5"/>${bk}
       ${room === "r_green" ? `<path d="M120 14q-10 30 4 52-12 24 2 48M350 14q10 40-4 70" stroke="#6FA58A" stroke-width="4" fill="none"/><path d="M118 40l-9-5 4 10ZM122 88l-10-3 5 9ZM350 54l8-7-1 11Z" fill="#8FC7A5"/>` : ""}
       ${lit ? `<circle cx="76" cy="188" r="112" fill="url(#glow)"/>` : ""}
@@ -143,7 +153,7 @@ window.ART = (() => {
     return `<svg viewBox="0 0 100 100" aria-hidden="true">${B}${sh === "twin" ? "" : eye(38, 42) + eye(62, 42)}<text x="50" y="${sh === "twin" ? 78 : 72}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="19" fill="#FBF3E2">${t}</text></svg>`;
   }
   /* 素材：img/toeic/<代號>.webp。樓主（k_ 開頭）的圖到了就把 KEEPER 改成 true */
-  const img = {}, KEEPER = false, has = [...Object.keys(ITEMS).filter(k => "dm".includes(k[0]) || (k[0] === "k" && KEEPER)), ...Object.keys(S).filter(k => k[0] === "s"), ...Object.keys(MONS).map(k => "x_" + k), "chest0", "chest1", "ink", "shard", "hint", "lamp", "ticket", "theme"];
+  const img = {}, KEEPER = true, has = [...Object.keys(ITEMS).filter(k => "dm".includes(k[0]) || (k[0] === "k" && KEEPER)), ...Object.keys(S).filter(k => k[0] === "s"), ...Object.keys(MONS).map(k => "x_" + k), "chest0", "chest1", "ink", "shard", "hint", "lamp", "ticket", "theme"];
   has.forEach(k => { img[k] = `img/toeic/${k}.webp`; });
-  return { ITEMS, RC, MONS, monster, scene, icon, img };
+  return { ITEMS, RC, MONS, monster, scene, icon, img, egg, LOOK };
 })();
