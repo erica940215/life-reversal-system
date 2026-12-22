@@ -111,6 +111,13 @@ const TREE_LV = { 星砂仙人掌: 1, 糖果樹: 1, 燈籠果樹: 2, 風鈴木: 
 const LV_TXT = ["🌱 小樹苗級・未滿 1 小時", "🌳 普通級・1 小時", "💎 稀有級・3 小時", "✨ 華麗級・5 小時", "👑 傳說級・7 小時"];
 const landmark = m => m >= 3000 ? "星之城堡" : m >= 2400 ? "天文台" : m >= 1800 ? "星之神殿" : m >= 1200 ? "神木" : m >= 600 ? "許願井" : m >= 300 ? "石燈" : null;
 const planet = m => m >= 15000 ? "銀河" : m >= 12000 ? "星雲" : m >= 10500 ? "雙星" : m >= 9000 ? "環狀行星" : m >= 6000 ? "紅色行星" : m >= 3600 ? "小月亮" : m >= 600 ? "星塵" : null;
+// 島的邊長：看專注時數，但至少要放得下所有要顯示的樹（最大 9×9）
+const gridFor = (h, trees) => { let n = gridN(h); while (n < 9 && (n - 1) * n - 4 < trees) n++; return n; };
+// 色系：順著湖繞一圈的色環
+const HUES = [[["小樹苗", "成樹", "星砂仙人掌", "星果樹", "燈籠果樹"], "rgba(70,170,110,.44)"], [["風鈴木", "時鐘樹", "雙子樹"], "rgba(240,190,80,.44)"],
+  [["鳳凰梧桐", "燈塔珊瑚樹", "珊瑚樹", "糖果樹", "開花樹", "櫻花雨樹", "浮空花樹"], "rgba(245,130,160,.44)"], [["水晶藤", "星河柳", "世界樹", "星辰巨木", "雷光樹"], "rgba(110,100,230,.44)"], [["月桂", "極光杉", "霜晶雪松"], "rgba(120,215,245,.44)"]];
+const hueOf = n => HUES.find(h => h[0].includes(n)) || HUES[0];
+const hueOrder = n => { const h = hueOf(n); return HUES.indexOf(h) * 100 + Math.max(0, h[0].indexOf(n)); };
 const gridN = h => h >= 300 ? 8 : h >= 200 ? 7 : h >= 100 ? 6 : h >= 50 ? 5 : 4;
 const lakeCap = h => h >= 100 ? 10 : h >= 50 ? 6 : 3;
 const FSTAGE = ["魚苗", "幼魚", "成魚", "魚王"];
@@ -849,7 +856,7 @@ async function isle() {
       <div style="color:var(--mint);font-size:13px;margin-top:8px">🌱 ${nt >= 0 ? `今天再專注 ${hm(TIER_MIN[nt] - todayMin)}，就能升到「${TIER_TREE[nt]}」級（隨機一種）` : "今天已達最高級：傳說樹 👑 記得休息"}</div></div>
     <div style="text-align:right;margin-top:8px">${[["zone", "🌳 分區"], ["calendar", "📅 日曆"]].map(([k, l]) => `<span class="chip ${k === isleMode ? "on" : ""}" onclick="isleMode='${k}';show('isle')">${l}</span>`).join("")}</div>
     <canvas id="isle"></canvas>
-    <div class="small" style="text-align:center">🌳 一棵樹 = 一天（最近 60 天，更早的在🌲森林）・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>點湖面進入水族館；裝飾都搬到🏡星靈村了</div>
+    <div class="small" style="text-align:center">🌳 一棵樹 = 一天（最近 60 天，更早的在🌲森林）・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>同色系的樹順著湖繞一圈；腳下有金光的是華麗、傳說級<br>點湖面進入水族館；裝飾都搬到🏡星靈村了</div>
     <div class="small" style="color:#5A6290;margin-top:14px">點標題可以收起／展開，長按標題可以拖曳換位置</div><div id="folds">
     <section data-k="region"><h2>🗺 島嶼擴建</h2><div class="fb"><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
     ${[["❄ 雪原", 200, "霜晶雪松", "極地冰魚", "#1B2A55,#BFD9F5"], ["🌸 浮空花園", 500, "浮空花樹", "雲朵鯉", "#3A2357,#F3B6D2"], ["⚓ 星海港口", 1000, "燈塔珊瑚樹", "星港海馬", "#0E2340,#2F7FA8"]].map(([n, need, t, f, g], i) => {
@@ -894,34 +901,28 @@ function drawIsle(cv, d, tiles) {
   const W = cv.clientWidth, H = W * 1.05, dpr = devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
   const x = cv.getContext("2d"); x.scale(dpr, dpr);
-  const hours = d.total_minutes / 60, n = gridN(hours), rows = n + 1, cols = n;
+  const cut60 = (() => { const t = new Date(d.today + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - 60); return t.toISOString().slice(0, 10); })();
+  // 分區模式要顯示的樹：最近 60 天＋今天正在長的那棵
+  const shownTrees = tiles.filter(t => (t.tree?.tree && t.day >= cut60) || (t.today && !t.tree?.tree));
+  const hours = d.total_minutes / 60, n = gridFor(hours, shownTrees.length), rows = n + 1, cols = n;
   const tw = W * 1.8 / (rows + cols), th = tw / 2, ox = W / 2 - (cols - rows) * tw / 4, oy = H * 0.24, depth = th * 1.1;
   const gx = (r, c) => ox + (c - r) * tw / 2, gy = (r, c) => oy + (c + r) * th / 2;
   const lakeR = 1 + Math.floor((n - 2) / 2), lakeC = Math.floor((n - 2) / 2);
   const inLake = (r, c) => r >= lakeR && r <= lakeR + 1 && c >= lakeC && c <= lakeC + 1;
   const cells = []; for (let r = 1; r <= n; r++) for (let c = 0; c < cols; c++) if (!inLake(r, c)) cells.push([r, c]);
   const key = (r, c) => r + "," + c;
-  let placed = {}, cellFl = {}, rareCells = new Set(), flowerRow = -1, decorAt = {};
+  let placed = {}, cellFl = {}, flowerRow = -1, decorAt = {};
   if (isleMode === "calendar") {
     tiles.slice(-cells.length).forEach((t, i) => { placed[key(...cells[i])] = t; cellFl[key(...cells[i])] = t.flowers; });
   } else {
     flowerRow = n;
     const treeCells = cells.filter(([r]) => r !== flowerRow);
-    const cr = (1 + n) / 2, cc = (n - 1) / 2;
-    const cut60 = (() => { const t = new Date(d.today + "T00:00:00"); t.setDate(t.getDate() - 60); return t.toISOString().slice(0, 10); })();
-    const withTree = tiles.filter(t => t.tree?.tree && t.day >= cut60);
-    const rare = withTree.filter(t => (t.tree.tier ?? 0) >= 3).sort((a, b) => a.tree.tree.localeCompare(b.tree.tree) || a.day.localeCompare(b.day));
-    const normal = withTree.filter(t => (t.tree.tier ?? 0) < 3).sort((a, b) => (b.tree.tier ?? 0) - (a.tree.tier ?? 0) || a.tree.tree.localeCompare(b.tree.tree) || a.day.localeCompare(b.day));
-    const byCenter = treeCells.slice().sort((a, b) => ((a[0] - cr) ** 2 + (a[1] - cc) ** 2) - ((b[0] - cr) ** 2 + (b[1] - cc) ** 2));
-    const rareSlots = byCenter.slice(0, rare.length); rareSlots.forEach(s => rareCells.add(key(...s)));
-    const rest = treeCells.filter(s => !rareCells.has(key(...s))).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    rare.slice(-rareSlots.length).forEach((t, i) => placed[key(...rareSlots[i])] = t);
-    const today = tiles.find(t => t.today && !t.tree?.tree);
-    const k = rest.length - (today ? 1 : 0);
-    const normals = k > 0 ? normal.slice(-k) : [];
-    normals.forEach((t, i) => placed[key(...rest[i])] = t);
-    if (today && normals.length < rest.length) placed[key(...rest[normals.length])] = today;
-    const free = rest.filter(sl => !placed[key(...sl)]);
+    // 離湖最近的格子先種，再依色系順著湖繞一圈，同種樹相鄰
+    const lr = lakeR + .5, lc = lakeC + .5, dist = ([r, c]) => (r - lr) ** 2 + (c - lc) ** 2;
+    const ang = ([r, c]) => (Math.atan2((c - lc) + (r - lr), (c - lc) - (r - lr)) + 2 * Math.PI) % (2 * Math.PI);
+    const slots = treeCells.slice().sort((a, b) => dist(a) - dist(b)).slice(0, shownTrees.length).sort((a, b) => ang(a) - ang(b));
+    const nm = t => t.tree?.tree || "小樹苗";
+    if (slots.length) shownTrees.slice(-slots.length).sort((a, b) => hueOrder(nm(a)) - hueOrder(nm(b)) || a.day.localeCompare(b.day)).forEach((t, i) => placed[key(...slots[i])] = t);
     // 裝飾搬到星靈村了，主島不放
     const rank = ["星光花", "盛開花", "花苞", "小草"];
     const fl = d.flowers.slice(-cols * 4).sort((a, b) => rank.indexOf(a.species) - rank.indexOf(b.species));
@@ -962,8 +963,10 @@ function drawIsle(cv, d, tiles) {
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
       dia(r, c);
       x.fillStyle = r === 0 ? (c % 2 ? "#7D85AA" : "#8B93B8") : r === flowerRow ? (c % 2 ? "#5E4453" : "#6B4E5E")
-        : rareCells.has(key(r, c)) ? (winter ? "#F3E6C0" : "#5E8A4A") : winter ? ((r + c) % 2 ? "#D5DEEE" : "#E4EBF7") : ((r + c) % 2 ? "#377A5F" : "#3F8A6B");
-      x.fill(); x.strokeStyle = "rgba(30,30,80,.18)"; x.stroke();
+        : winter ? ((r + c) % 2 ? "#D5DEEE" : "#E4EBF7") : ((r + c) % 2 ? "#377A5F" : "#3F8A6B");
+      x.fill();
+      const ht = flowerRow >= 0 && placed[key(r, c)]?.tree?.tree; if (ht) { x.fillStyle = hueOf(ht)[1]; x.fill(); }
+      x.strokeStyle = "rgba(30,30,80,.18)"; x.stroke();
     }
     dia(lakeR, lakeC, 2, 2); const lg = x.createLinearGradient(0, gy(lakeR, lakeC), 0, gy(lakeR + 2, lakeC + 2)); lg.addColorStop(0, "#4F63E6"); lg.addColorStop(1, "#1B2170"); x.fillStyle = lg; x.fill();
     const lx = gx(lakeR + 1, lakeC + 1), ly = gy(lakeR + 1, lakeC + 1);
@@ -978,7 +981,11 @@ function drawIsle(cv, d, tiles) {
       (cellFl[key(r, c)] || []).slice(0, 4).forEach((f, i) => drawBottom(f.species, gx(r + spots[i][0], c + spots[i][1]), gy(r + spots[i][0], c + spots[i][1]), tw * .25));
       const tl = placed[key(r, c)]; if (!tl) continue;
       const tr = tl.tree;
-      if (tr?.tree) drawBottom(tr.tree, cx, cy, tw * (RARE.includes(tr.tree) ? .95 : .55 + (tr.tier ?? 0) * .09) * .95, tr.shiny, Math.sin(t * 1.2 + cx * .05) * .01);
+      if (tr?.tree && tr.tier >= 3) { // 華麗、傳說級腳下的金光
+        const a = .75 + .25 * Math.sin(t * 1.6 + cx), ring = (k, w, col) => { x.beginPath(); x.ellipse(cx, cy, tw * k, th * k, 0, 0, 7); x.strokeStyle = col; x.lineWidth = w; x.stroke(); };
+        ring(.3, tw * .05, `rgba(245,200,90,${.28 * a})`); ring(.3, tw * .018, `rgba(235,170,40,${.92 * a})`); if (tr.tier >= 4) ring(.39, tw * .018, `rgba(235,170,40,${.92 * a})`); x.lineWidth = 1;
+      }
+      if (tr?.tree) drawBottom(tr.tree, cx, cy, tw * (RARE.includes(tr.tree) ? .95 : .55 + (tr.tier ?? 0) * .09) * .82, tr.shiny, Math.sin(t * 1.2 + cx * .05) * .01);
       else if (tl.today) { x.globalAlpha = .45; drawBottom("小樹苗", cx, cy, tw * .5); x.globalAlpha = 1; }
       if (tl.today) { dia(r, c); x.strokeStyle = `rgba(245,213,138,${.55 + .4 * Math.sin(t * 3)})`; x.lineWidth = 2.5; x.stroke(); x.lineWidth = 1; }
     }
