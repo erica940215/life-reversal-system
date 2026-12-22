@@ -5682,6 +5682,19 @@
        Header
   ============================== -->
 
+  <style>
+    /* 手機版頂部：序光鎖／書閣／祕境按鈕不再直排撐破畫面 */
+    header .header-inner { flex-wrap: wrap; row-gap: 8px; }
+    header .user-area { flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+    header .user-area .btn { white-space: nowrap; }
+    @media (max-width: 600px) {
+      header .header-inner { justify-content: space-between; }
+      header .user-area { width: 100%; justify-content: flex-start; }
+      header .user-area .btn { padding: 6px 10px; font-size: 13px; }
+      header .user-area > span:not([class]) { display: none; }
+    }
+    html, body { overflow-x: hidden; }
+  </style>
   <header>
 
     <div class="container header-inner">
