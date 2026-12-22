@@ -1,6 +1,6 @@
 /* 序光祕境的暫代圖：全部用程式畫。有正式素材時，把圖放到 img/realm/<代號>.webp，並把代號加進 REALM_ART。
    代號：守關者 g_a01…、收藏品 z1…、祕境大圖 scene */
-const REALM_ART = new Set(["g_a09", "g_a13", "g_a14", "g_a15", "back", "chest0", "chest1", "gold", "shard", "foe0", "foe1", "foe2", "boss", "z14", "z15", "a6", "n6", "d6", "i6", "m12a", "z11", "z12", "z7", "z8", "z9", "z10", "a3", "a4", "z1", "z2", "z3", "n3", "n4", "n1", "n2", "d3", "d4", "d1", "d2", "z4", "i3", "i4", "i1", "i2", "z5", "z6", "a1", "a2"]);
+const REALM_ART = new Set(["g_a09", "g_a13", "g_a14", "g_a15", "back", "chest0", "chest1", "gold", "shard", "foe0", "foe1", "foe2", "boss", "z14", "z15", "a6", "n6", "d6", "i6", "m12a", "z11", "z12", "z7", "z8", "z9", "z10", "a3", "a4", "z1", "z2", "z3", "n3", "n4", "n1", "n2", "d3", "d4", "d1", "d2", "z4", "i3", "i4", "i1", "i2", "z5", "z6", "a1", "a2", "z13", "a5", "n5", "d5", "i5", "m12b", "bg_a", "bg_n", "bg_d", "bg_i"]);
 const PIG = { a: ["#E0703A", "#FFC79A", "#7E3416"], n: ["#3F93E0", "#B4DBFF", "#1D4A80"], d: ["#2FAE7D", "#A9F0D0", "#14583F"], i: ["#A46BE6", "#E0C6FF", "#54309A"], z: ["#D9A648", "#FBE7B0", "#7A5420"], m: ["#D84B62", "#FFC2C9", "#7C1D33"] };
 const art = (k, f) => REALM_ART.has(k) ? `<img src="img/realm/${k}.webp?2" alt="" loading="lazy">` : f();
 /* 共用的鎏金與寶石漸層，整頁只放一份 */
