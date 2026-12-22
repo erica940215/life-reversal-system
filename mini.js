@@ -237,11 +237,13 @@
   (function boot(n) { if (!hasDb()) { if (n < 60) setTimeout(() => boot(n + 1), 1000); return; } ensureStats(); loadRemote(); })(0);
 })();
 
-/* 「🎮 今日冒險」標題永遠在今日頁最上面：其他功能把東西插到最前面時，自動把標題移回第一個 */
+/* 今日頁最上面固定是三個入口（序光鎖／書閣／祕境），接著是「🎮 今日冒險」標題：其他功能插到前面時自動移回來 */
 (function () {
   function fix(tp) {
-    const t = tp.querySelector(":scope > .page-title");
-    if (t && tp.firstElementChild !== t) tp.insertBefore(t, tp.firstElementChild);
+    const g = tp.querySelector(":scope > .gate-row"), t = tp.querySelector(":scope > .page-title");
+    if (g && tp.firstElementChild !== g) tp.insertBefore(g, tp.firstElementChild);
+    if (t && g && g.nextElementSibling !== t) g.after(t);
+    else if (t && !g && tp.firstElementChild !== t) tp.insertBefore(t, tp.firstElementChild);
   }
   (function boot(n) {
     const tp = document.querySelector('.page[data-page="today"]');
