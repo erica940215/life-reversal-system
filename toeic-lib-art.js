@@ -27,6 +27,10 @@ window.ART = (() => {
     dragon: c => `<path d="M34 26Q22 16 26 2q10 8 16 20ZM66 26Q78 16 74 2 64 10 58 22Z" fill="#F2C46D"/><path d="M16 60Q-6 34 4 26q12 6 22 22ZM84 60q22-26 12-34-12 6-22 22Z" fill="${c}"/>`,
     baize: () => `<path d="M50 26 46 2Q54 8 54 26Z" fill="#F2C46D"/><path d="M24 34Q10 22 14 10q12 6 20 14ZM76 34q14-12 10-24-12 6-20 14Z" fill="#DDE7EC"/><path d="M18 62Q2 60 4 78q10 4 18-2ZM82 62q16-2 14 16-10 4-18-2Z" fill="#CFE3EA"/>`
   };
+  /* 樓主造型：圖還沒到之前，用樓主原圖加上光環和冠冕星芒。圖到了把 SKIN 加上代號 */
+  Object.entries(GACHA.skin).forEach(([k, [n, d]]) => { ITEMS["n_" + k] = [n, "仙", d]; });
+  const skinArt = k => { const c = GACHA.skin[k][2]; return ART.img["n_" + k] ? `<image href="${ART.img["n_" + k]}" width="100" height="100"/>` : `${Array.from({ length: 12 }, (_, i) => `<path d="M50 50 46 3 54 3Z" fill="${c}" opacity="${i % 2 ? .28 : .6}" transform="rotate(${i * 30} 50 50)"/>`).join("")}<circle cx="50" cy="50" r="38" fill="none" stroke="${c}" stroke-width="1.6" opacity=".9"/><circle cx="50" cy="50" r="33" fill="${c}" opacity=".22"/><image href="${ART.img["k_" + k]}" x="7" y="8" width="86" height="86"/>${[[14, 22], [86, 24], [20, 80], [82, 78]].map(([x, y]) => `<path d="m${x} ${y - 6} 1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8Z" fill="#FFF6D8"/>`).join("")}`; };
+  const worn = k => k[0] === "n" ? k.slice(2) : k[0] === "k" && ART.worn.includes(k.slice(2)) ? k.slice(2) : null;
   const pic = k => ART.img[k] ? `<image href="${ART.img[k]}" width="100" height="100"/>` : "";
   function spirit(k) {
     const [c, b, e] = S[k], big = e === "owl";
@@ -99,7 +103,7 @@ window.ART = (() => {
       bk += w ? `<g class="bk" data-i="${i}" role="button" tabindex="-1" aria-label="${w.word}"><rect x="${x}" y="${base - 46}" width="12.6" height="46" fill="transparent"/><rect x="${x + .8}" y="${base - h}" width="11" height="${h}" rx="1.5" fill="${RC[w.tier]}"/><path d="M${x + .8} ${base - h + 7}h11M${x + .8} ${base - 8}h11" stroke="#FBF3E2" stroke-opacity=".6" stroke-width="1.6"/></g>`
         : `<rect x="${x + 1.6}" y="${base - h}" width="9.4" height="${h}" rx="1.5" fill="none" stroke="#fff" stroke-opacity=".13"/>`;
     }
-    const at = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${pic(k) || (S[k] ? spirit(k) : F[k] || emblem(k))}</g>`;
+    const at = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${worn(k) ? skinArt(worn(k)) : pic(k) || (S[k] ? spirit(k) : F[k] || emblem(k))}</g>`;
     return `<svg viewBox="0 0 ${W} 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${lit ? "書閣的燈亮著" : "書閣的燈還沒點"}">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><radialGradient id="glow"><stop stop-color="#FFD98A" stop-opacity=".75"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs>
       <rect width="${W}" height="290" fill="${wall}"/><rect x="18" y="20" width="94" height="100" rx="47" fill="#6B4630"/><clipPath id="win"><rect x="23" y="25" width="84" height="90" rx="42"/></clipPath><g clip-path="url(#win)"><rect x="22" y="24" width="86" height="92" fill="url(#sky)"/>${view(room)}${weather(season)}<path d="M65 24v92M22 72h86" stroke="#6B4630" stroke-width="3.5"/></g>
@@ -112,7 +116,8 @@ window.ART = (() => {
       ${sp ? at(sp, 112, 154, .9) : `<path d="M122 238q20-9 38 0 18-9 38 0v-9q-20-8-38 0-18-8-38 0Z" fill="#FBF3E2"/>`}
     </svg>`;
   }
-  function icon(k) {
+  function icon(k, plain) {
+    if (!plain && GACHA.skin[worn(k)]) return `<svg viewBox="0 0 100 100" aria-hidden="true">${skinArt(worn(k))}</svg>`;
     if (ART.img[k]) return `<img src="${ART.img[k]}" alt="" loading="lazy">`;
     const w = s => `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
     if (S[k]) return w(spirit(k)); if (F[k]) return w(F[k]); if (badge[k]) return w(emblem(k));
@@ -155,5 +160,5 @@ window.ART = (() => {
   /* 素材：img/toeic/<代號>.webp。樓主（k_ 開頭）的圖到了就把 KEEPER 改成 true */
   const img = {}, KEEPER = true, has = [...Object.keys(ITEMS).filter(k => "dm".includes(k[0]) || (k[0] === "k" && KEEPER)), ...Object.keys(S).filter(k => k[0] === "s"), ...Object.keys(MONS).map(k => "x_" + k), "chest0", "chest1", "ink", "shard", "hint", "lamp", "ticket", "theme"];
   has.forEach(k => { img[k] = `img/toeic/${k}.webp`; });
-  return { ITEMS, RC, MONS, monster, scene, icon, img, egg, LOOK };
+  return { ITEMS, RC, MONS, monster, scene, icon, img, egg, LOOK, worn: [] };
 })();
