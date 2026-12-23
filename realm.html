@@ -78,7 +78,7 @@ const fmt = s => { const keep = [], k = h => `\u0001${keep.push(h) - 1}\u0002`;
 
 /* ── 資料 ── */
 const rpc = async (f, a) => { const { data, error } = await db.rpc(f, a); if (error) throw new Error(error.message || "連線失敗"); return data; };
-function index() { P = {}; Q = {}; D.points.forEach(p => P[p.id] = { ...p, qs: [] }); D.qs.forEach(q => { Q[q.id] = q; P[q.point_id]?.qs.push(q); }); }
+function index() { P = {}; Q = {}; D.qs = D.qs.filter(q => !(q.off && (q.tag || "").startsWith("舊・"))); D.points.forEach(p => P[p.id] = { ...p, qs: [] }); D.qs.forEach(q => { Q[q.id] = q; P[q.point_id]?.qs.push(q); }); }
 const live = p => p.qs.filter(q => !q.off && q.kind !== "essay");
 const pts = f => Object.values(P).filter(f);
 const chP = c => pts(p => p.chapter === c), due = () => pts(p => p.due <= D.today && live(p).length);
@@ -195,10 +195,10 @@ const prompt = c => `根據我們這個對話今天學的內容，幫我出「${
 規則：
 1. 先列出今天學的所有重要知識點，不要漏。每個知識點出 2 題，問法要不同；計算類的重點至少 1 題要實際計算
 2. 只考今天學過的。我答錯或問過的觀念，importance 給 3
-3. 選擇題 4 個選項，只有 1 個正確，錯的選項要是常見誤解，正確答案的位置要打散
+3. 全部出四選一，不要出是非題和填空題。只有 1 個正確，錯的選項要是常見誤解，4 個選項長度相近，正確答案的位置要打散。多出計算題和情境題，不要只問名詞定義
 4. 每 5 題至少 1 題用全英文出題（題目和選項都是英文），explain 還是用中文
 5. 計算題先自己驗算一次再給答案
-6. explain 先用一句比喻，再講為什麼對，100 字內，不要寫「選項 A」這種說法
+6. explain 先用一句比喻，再講為什麼對、最容易選錯的那個錯在哪，100 字內，不要寫「選項 A」這種說法
 7. 最後加 1～2 題申論題，keywords 放作答一定要寫到的重點
 8. 只輸出一個 JSON 程式碼區塊，不要其他文字。公式用一般文字寫，例如 2^n
 
@@ -208,7 +208,7 @@ const prompt = c => `根據我們這個對話今天學的內容，幫我出「${
 {"type":"申論","point":"","importance":3,"question":"","keywords":["","",""],"model":"參考答案"}
 ]
 
-type 填：觀念、計算、比較、英文、申論
+type 填：觀念、計算、情境、比較、英文、申論
 importance 填 1～3，3 是最常考
 answer 用 0～3，0 代表第一個選項`;
 function objs(t) { const out = [], bad = []; let i = 0;
