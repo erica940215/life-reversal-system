@@ -552,6 +552,92 @@ async function chronPage() {
   const keep = isleMode; isleMode = "zone"; drawIsle($("#pastIsle"), past, buildTiles(past)); isleMode = keep;
 }
 
+/* ───────── 島嶼主題 ───────── */
+// tile[2], side[4], lake[2], 底光 rgb, 特效, 特效色 rgb
+const THEMES = {
+  emerald: ["🌿 翡翠森林", "集滿翠綠色系的樹", ["#2F9466", "#28825A"], ["#6B5236", "#523E29", "#3B2C1E", "#2A1F15"], ["#3FBF9A", "#0F5A55"], "80,220,150", "fall", "143,227,154"],
+  gold: ["🍁 黃金秋島", "集滿金色系的樹", ["#E3BC6A", "#D6AA55"], ["#9A6B3A", "#7A5230", "#573A24", "#3E2919"], ["#E8A94A", "#7A4A22"], "255,200,90", "fall", "240,160,48"],
+  sakura: ["🌸 櫻花島", "集滿紅粉色系的樹", ["#F6CBDC", "#EFB9CF"], ["#A8638A", "#87496D", "#5E3350", "#43243A"], ["#F58FB8", "#7A3F86"], "255,150,190", "fall", "255,192,216"],
+  night: ["🌌 星夜島", "集滿藍紫色系的樹", ["#39407F", "#2F3570"], ["#4A3C8C", "#372C6E", "#261E50", "#19143A"], ["#7A6BFF", "#151040"], "140,120,255", "twinkle", "216,208,255"],
+  ice: ["❄️ 極光冰原", "集滿冰銀色系的樹", ["#D6F1FA", "#C2E6F3"], ["#7FB4D0", "#6296B5", "#41708F", "#2C5068"], ["#8FE8FF", "#2F7FB8"], "120,240,230", "twinkle", "255,255,255"],
+  tide: ["🏖 潮汐沙灘", "集滿 12 種普通星魚", ["#F3E0B5", "#E9D3A0"], ["#C9A56A", "#A98650", "#7C6240", "#58452C"], ["#4FD8E0", "#1572A0"], "80,220,230", "rise", "208,251,255"],
+  pearl: ["🐚 珍珠礁", "集滿 4 種稀有星魚", ["#EDE6F4", "#DFD6EA"], ["#B9A8CE", "#9A88B4", "#6E5F88", "#4D4263"], ["#A6E3EE", "#5A78C0"], "240,220,255", "rise", "255,255,255"],
+  sunset: ["🌇 鳳尾晚霞", "集滿 4 種華麗星魚", ["#F0A07A", "#E58E6B"], ["#9B4660", "#7A3450", "#54243E", "#3A182C"], ["#FFB05A", "#A03A6A"], "255,130,80", "rise", "255,208,138"],
+  galaxy: ["🪐 銀河聖域", "集滿 4 種傳說星魚", ["#2C2358", "#241C4A"], ["#C9A24E", "#A07E38", "#2A2050", "#1A1436"], ["#E05AD8", "#1E1A70"], "210,90,230", "twinkle", "255,226,138"],
+};
+let THEME = null;
+const loadThemes = async () => { try { const t = await rpc("applock_themes"); THEME = t.current; return t.list; } catch (e) { return []; } };
+const FXS = Array.from({ length: 40 }, () => [Math.random(), Math.random(), Math.random()]);
+function themeFx(x, W, H, t, th) {
+  const kind = th[6], rgb = th[7];
+  FXS.forEach(([a, b, c]) => {
+    if (kind === "fall") { const y = (b * H + t * (16 + 16 * c)) % H, px = a * W + Math.sin(t * .8 + b * 9) * 16; x.fillStyle = `rgba(${rgb},.82)`; x.beginPath(); x.ellipse(px, y, 5, 2.6, t * (c + .4) + a * 6, 0, 7); x.fill(); }
+    else if (kind === "rise") { const y = H - (b * H + t * (18 + 20 * c)) % H; x.fillStyle = `rgba(${rgb},${Math.min(.8, Math.max(.08, .8 * y / H))})`; x.beginPath(); x.arc(a * W + Math.sin(t + b * 9) * 10, y, 1.5 + 2 * c, 0, 7); x.fill(); }
+    else { const k = .5 + .5 * Math.sin(t * (1 + c) + a * 20), r = 2 + 4 * c * k; x.strokeStyle = `rgba(${rgb},${.9 * k})`; x.lineWidth = 1; x.beginPath(); x.moveTo(a * W - r, b * H); x.lineTo(a * W + r, b * H); x.moveTo(a * W, b * H - r); x.lineTo(a * W, b * H + r); x.stroke(); }
+  });
+}
+function fillThemes(ts) {
+  const el = $("#themes"); if (!el) return;
+  const row = (k, st) => { const th = THEMES[k], sel = (THEME || null) === k, open = !st || st.open, g = th ? `linear-gradient(${th[2][0]},${th[3][0]},${th[4][0]})` : "linear-gradient(#3F8A6B,#5B4A7A,#4F63E6)";
+    return `<div class="card row" style="opacity:${open ? 1 : .75};${sel ? "border-color:var(--gold);background:#F5D58A22" : ""}"><span style="width:44px;height:44px;flex:none;border-radius:12px;background:${g}"></span>
+      <div class="grow"><b style="color:${sel ? "var(--gold)" : "var(--star)"}">${open ? "" : "🔒 "}${th ? th[0] : "🏝 原本的星嶼"}</b>${st ? `<div class="small">${th[1]}・${st.have.length}/${st.need.length}</div>${open ? "" : `<div class="small" style="color:var(--rose)">還差：${st.need.filter(n => !st.have.includes(n)).join("、")}</div>`}` : ""}</div>
+      ${sel ? `<b class="small" style="color:var(--gold)">使用中</b>` : open ? `<button class="btn" onclick="themeSet('${k || ""}')">換上</button>` : ""}</div>`; };
+  el.innerHTML = `<div class="small" style="margin-bottom:8px">集滿一個色系的樹，或某一級的全部星魚，就能換整座島的樣子（已開 ${ts.filter(t => t.open).length}/${ts.length}）</div>` + row(null, null) + ts.slice().sort((a, b) => b.open - a.open).map(t => row(t.key, t)).join("");
+}
+window.themeSet = async k => { try { await rpc("applock_theme_set", { p_key: k }); toast(`🎨 已換成 ${k ? THEMES[k][0] : "原本的星嶼"}`); show("isle"); } catch (e) { toast("失敗：" + e.message); } };
+
+/* ───────── 每日結算 ───────── */
+const SETTLE_LINES = [["小小的也沒關係，樹就是這樣開始的。", "有坐下來就很棒了，今天再多一點點？"], ["昨天有好好讀書，我都看到了。", "穩穩的一天，今天也一起加油。"], ["三小時以上耶，昨天的你很厲害！", "這棵樹我會幫你顧好的。"],
+  ["哇……這麼漂亮的樹，是你昨天種出來的！", "昨天超拚的，今天也要記得休息喔。"], ["傳說級！我要跟全村的星靈炫耀！", "昨天真的太強了，先喝口水再開始吧。"]];
+function settleAnim(cv, d) {
+  const W = cv.clientWidth, H = 270, dpr = devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+  const x = cv.getContext("2d"); x.scale(dpr, dpr);
+  const tx = W * .36, gy = H * .8, lx = W * .76, col = RCOL[d.rarity] || "#F5D58A", t0 = performance.now();
+  const sp = Array.from({ length: 26 }, () => [Math.random() * 6.283, .4 + Math.random() * .6, Math.random()]);
+  const back = v => { const k = Math.min(1, Math.max(0, v)) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; };
+  const ell = (a, b, rx, ry, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(a, b, Math.max(0, rx), Math.max(0, ry), 0, 0, 7); x.fill(); };
+  const img = (n, px, py, h, bottom, shiny, flip, rot) => { let im = sprite(n); if (!im?.complete || !im.naturalWidth) im = sprite(ALT[n]); if (!im?.complete || !im.naturalWidth) return; const w = h * im.naturalWidth / im.naturalHeight;
+    x.save(); x.translate(px, py); if (rot) x.rotate(rot); if (flip) x.scale(-1, 1); if (shiny) x.filter = "hue-rotate(150deg)"; x.drawImage(im, -w / 2, bottom ? -h : -h / 2, w, h); x.restore(); };
+  (function f(now) {
+    if (!document.body.contains(cv)) return;
+    const t = (now - t0) / 1000; x.clearRect(0, 0, W, H);
+    ell(tx, gy, W * .3, H * .08, "#3F8A6B"); if (d.fish) { ell(lx, gy, W * .2, H * .065, "#2B357F"); ell(lx, gy, W * .18, H * .053, "#4F63E6"); }
+    const g = back((t - .6) / 1.1);
+    if (t < .6) { x.globalAlpha = Math.max(0, t / .6); ell(tx, gy - 4, 4 + 8 * t, 4 + 8 * t, col); x.globalAlpha = 1; }
+    else if (g > .02) img(d.tree, tx, gy + H * .02, H * .66 * g, true, d.shiny, false, Math.sin(t * 1.2) * .01);
+    const b = (t - 1.2) / 1.1;
+    if (b > 0 && b < 1) { x.globalAlpha = 1 - b; sp.forEach(([a, r, s]) => ell(tx + Math.cos(a) * r * W * .34 * b, gy - H * .38 + Math.sin(a) * r * W * .34 * b, 2 + 3 * s, 2 + 3 * s, s > .5 ? col : "#FFF0BE")); x.globalAlpha = 1; }
+    if (d.fish) { const k = (t - 2.2);
+      if (k >= 0 && k <= 1) img(d.fish, W * 1.05 + (lx - W * 1.05) * k, gy - Math.sin(k * Math.PI) * H * .5, H * .17, false, d.fish_shiny, true, (35 - 80 * k) * Math.PI / 180);
+      else if (k > 1) { const s = (k - 1) / .9; if (s < 1) { x.strokeStyle = `rgba(200,225,255,${.85 * (1 - s)})`; x.lineWidth = 2; x.beginPath(); x.ellipse(lx, gy, W * .17 * s, H * .045 * s, 0, 0, 7); x.stroke(); }
+        img(d.fish, lx + Math.sin(t * .9) * W * .07, gy, H * .12, false, d.fish_shiny, Math.cos(t * .9) < 0); } }
+    requestAnimationFrame(f);
+  })(t0);
+}
+async function settleCheck() {
+  let st; try { st = await rpc("applock_settlement"); } catch (e) { return; }
+  if (st?.days?.length) settleShow(st);
+}
+function settleShow(st) {
+  const m = document.createElement("div"); m.className = "modal"; m.style.cssText += ";background:#070B1F;overflow:auto";
+  document.body.appendChild(m);
+  const page = i => {
+    const d = st.days[i], last = i === st.days.length - 1, sp = st.spirit || "星狐", L = SETTLE_LINES[Math.min(4, Math.max(0, d.tier))], fd = s => `opacity:0;animation:stIn .45s ${s}s forwards`;
+    m.innerHTML = `<style>@keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}</style><div style="width:min(460px,100%);margin:auto;text-align:center;padding:16px">
+      <div style="font-size:22px;font-weight:700;color:var(--gold)">🌅 ${d.day.slice(5).replace("-", "/")} 的結算${st.days.length > 1 ? `（${i + 1}/${st.days.length}）` : ""}</div><div style="margin-top:4px">那天專注了 ${hm(d.minutes)}</div>
+      <canvas style="width:100%"></canvas>
+      <div style="font-size:20px;font-weight:700;color:${RCOL[d.rarity]};${fd(1.5)}">🌳 長出了 ${d.shiny ? "✦異色 " : ""}${d.tree}${d.new_tree ? "　NEW" : ""}</div>
+      <div class="small" style="${fd(1.6)}">${TIER_TREE[d.tier]}級${d.new_tree ? "・第一次種出來！" : ""}</div>
+      ${d.fish ? `<div style="font-weight:700;margin-top:10px;color:${RCOL[d.fish_rarity]};${fd(3.3)}">🐟 ${d.fish_shiny ? "✦異色 " : ""}${d.fish} 游進了湖裡${d.new_fish ? "　NEW" : ""}</div>` : ""}
+      ${last ? st.themes.map(k => `<div style="font-weight:700;margin-top:10px;color:var(--gold);${fd(3.9)}">🎨 解鎖島嶼主題：${THEMES[k][0]}<br>到星嶼頁換上看看</div>`).join("") : ""}
+      <div class="card row" style="text-align:left;margin-top:18px;${fd(4.2)}">${imgTag(sp, "", "width:52px;height:52px;object-fit:contain")}<div class="grow">${sp}：「${L[+d.day.slice(-2) % L.length]}」</div></div>
+      <button class="btn" style="width:100%;margin-top:12px">${last ? "收下 ✦" : "下一天 ›"}</button></div>`;
+    settleAnim(m.querySelector("canvas"), d);
+    m.querySelector("button").onclick = () => { if (!last) return page(i + 1); m.remove(); if (st.until) rpc("applock_settlement_seen", { p_until: st.until }).catch(() => {}); };
+  };
+  page(0);
+}
+
 /* ───────── 年度星圖 ───────── */
 let yearShown = new Date().getFullYear();
 async function yearMap() {
@@ -858,7 +944,7 @@ async function isle() {
     <canvas id="isle"></canvas>
     <div class="small" style="text-align:center">🌳 一棵樹 = 一天（最近 60 天，更早的在🌲森林）・ 🌷 前排花田 ・ 🏛 後排週地標 ・ 🪐 天上月星球<br>同色系的樹順著湖繞一圈；腳下有金光的是華麗、傳說級<br>點湖面進入水族館；裝飾都搬到🏡星靈村了</div>
     <div class="small" style="color:#5A6290;margin-top:14px">點標題可以收起／展開，長按標題可以拖曳換位置</div><div id="folds">
-    <section data-k="region"><h2>🗺 島嶼擴建</h2><div class="fb"><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
+    <section data-k="theme"><h2>🎨 島嶼主題</h2><div class="fb"><div id="themes"></div></div></section><section data-k="region"><h2>🗺 島嶼擴建</h2><div class="fb"><div class="small" style="margin-bottom:8px">累積專注解鎖新地形；解鎖後，開花樹以上的日樹和新魚各有 20% 變成該地形的專屬品種</div>
     ${[["❄ 雪原", 200, "霜晶雪松", "極地冰魚", "#1B2A55,#BFD9F5"], ["🌸 浮空花園", 500, "浮空花樹", "雲朵鯉", "#3A2357,#F3B6D2"], ["⚓ 星海港口", 1000, "燈塔珊瑚樹", "星港海馬", "#0E2340,#2F7FA8"]].map(([n, need, t, f, g], i) => {
       const open = i < (d.regions || 0), hrs = Math.floor(d.total_minutes / 60);
       return `<div class="card" style="opacity:${open ? 1 : .6}"><div style="height:130px;border-radius:14px;background:url('${IMG}region_bg${i}.png') center 75%/cover,linear-gradient(${g});display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:8px">
@@ -885,7 +971,7 @@ async function isle() {
       ${imgTag(n, have.has(n) ? "" : "sil")}<div>${have.has(n) ? n : "？？？"}</div></div>`).join("")}</div>`).join("");
   window.feed = async id => { try { const left = await rpc("applock_feed", { p_fish: id }); toast(`🍞 吃得很開心！剩 ${left} 顆`); show("isle"); } catch (e) { toast("失敗：" + e.message); } };
   window.seed = async (id, planted) => { await rpc(planted ? "applock_unplant_seed" : "applock_plant_seed", { p_id: id }); show("isle"); };
-  await loadCol(); drawIsle($("#isle"), d, tiles);
+  const [, ts] = await Promise.all([loadCol(), loadThemes()]); fillThemes(ts); if (!$("#isle")) return; drawIsle($("#isle"), d, tiles);
 }
 
 function buildTiles(d) {
@@ -958,17 +1044,19 @@ function drawIsle(cv, d, tiles) {
     const fc = { 金色光環: "245,213,138", 極光光環: "124,245,200", 櫻花光環: "255,168,208", 銀河光環: "183,156,255" }[COS.frame];
     if (fc) { const cx0 = W / 2, cy0 = oy + th * R / 2, rr = W * .55 * (1 + .04 * Math.sin(t * 1.5)), g = x.createRadialGradient(cx0, cy0, 0, cx0, cy0, rr);
       g.addColorStop(.55, `rgba(${fc},0)`); g.addColorStop(.8, `rgba(${fc},.33)`); g.addColorStop(1, `rgba(${fc},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx0, cy0, rr, 0, 7); x.fill(); }
-    poly([[lX, lY], [bX, bY], [bX, bY + depth * 4]], "#2A1F45"); poly([[bX, bY], [rX, rY], [bX, bY + depth * 4]], "#1D1636");
-    poly([[lX, lY], [bX, bY], [bX, bY + depth], [lX, lY + depth]], "#5B4A7A"); poly([[bX, bY], [rX, rY], [rX, rY + depth], [bX, bY + depth]], "#463863");
+    const TH = THEMES[THEME], sd = TH ? TH[3] : ["#5B4A7A", "#463863", "#2A1F45", "#1D1636"];
+    if (TH) { const cy0 = oy + th * R / 2, g = x.createRadialGradient(W / 2, cy0, 0, W / 2, cy0, W * .5); g.addColorStop(0, `rgba(${TH[5]},.38)`); g.addColorStop(1, `rgba(${TH[5]},0)`); x.fillStyle = g; x.beginPath(); x.arc(W / 2, cy0, W * .5, 0, 7); x.fill(); }
+    poly([[lX, lY], [bX, bY], [bX, bY + depth * 4]], sd[2]); poly([[bX, bY], [rX, rY], [bX, bY + depth * 4]], sd[3]);
+    poly([[lX, lY], [bX, bY], [bX, bY + depth], [lX, lY + depth]], sd[0]); poly([[bX, bY], [rX, rY], [rX, rY + depth], [bX, bY + depth]], sd[1]);
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
       dia(r, c);
       x.fillStyle = r === 0 ? (c % 2 ? "#7D85AA" : "#8B93B8") : r === flowerRow ? (c % 2 ? "#5E4453" : "#6B4E5E")
-        : winter ? ((r + c) % 2 ? "#D5DEEE" : "#E4EBF7") : ((r + c) % 2 ? "#377A5F" : "#3F8A6B");
+        : TH ? TH[2][(r + c) % 2] : winter ? ((r + c) % 2 ? "#D5DEEE" : "#E4EBF7") : ((r + c) % 2 ? "#377A5F" : "#3F8A6B");
       x.fill();
-      const ht = flowerRow >= 0 && placed[key(r, c)]?.tree?.tree; if (ht) { x.fillStyle = hueOf(ht)[1]; x.fill(); }
+      const ht = flowerRow >= 0 && placed[key(r, c)]?.tree?.tree; if (ht) { x.fillStyle = TH ? hueOf(ht)[1].replace(".44", ".22") : hueOf(ht)[1]; x.fill(); }
       x.strokeStyle = "rgba(30,30,80,.18)"; x.stroke();
     }
-    dia(lakeR, lakeC, 2, 2); const lg = x.createLinearGradient(0, gy(lakeR, lakeC), 0, gy(lakeR + 2, lakeC + 2)); lg.addColorStop(0, "#4F63E6"); lg.addColorStop(1, "#1B2170"); x.fillStyle = lg; x.fill();
+    dia(lakeR, lakeC, 2, 2); const lg = x.createLinearGradient(0, gy(lakeR, lakeC), 0, gy(lakeR + 2, lakeC + 2)); lg.addColorStop(0, TH ? TH[4][0] : "#4F63E6"); lg.addColorStop(1, TH ? TH[4][1] : "#1B2170"); x.fillStyle = lg; x.fill();
     const lx = gx(lakeR + 1, lakeC + 1), ly = gy(lakeR + 1, lakeC + 1);
     [[-.55, -.15], [.5, .25], [-.1, .5]].forEach(([dx, dy]) => { x.fillStyle = "#2F7A55"; x.beginPath(); x.ellipse(lx + dx * tw, ly + dy * th, tw * .12, th * .09, 0, 0, 7); x.fill(); x.fillStyle = "#F9A8D4"; x.beginPath(); x.arc(lx + dx * tw + tw * .03, ly + dy * th - th * .03, tw * .035, 0, 7); x.fill(); });
     lakeFish.forEach((f, i) => { const [fx, fy, a] = fishPos(i, t, lx, ly); const s = tw * .17 * [.55, .75, .95, 1.2][fishStage(f)]; drawCenter(f.species, fx, fy, s * (f.species === "銀河鯨" ? 4.2 : 2.5), -Math.sin(a) < 0, f.shiny); });
@@ -999,7 +1087,8 @@ function drawIsle(cv, d, tiles) {
       const ac = COL.equip?.[name]; if (ac) { x.font = `${tw * .12}px sans-serif`; x.textAlign = "center"; x.fillText(XEMOJI[ac] || "✨", gx(pr, pc) + tw * .13, sy + tw * .12); }
     });
     drawWeather(x, W, H, t, COL.weather);
-    if (winter) { x.fillStyle = "rgba(255,255,255,.8)"; flakes.forEach(([fx, fy, sp]) => { x.beginPath(); x.arc(fx * W + Math.sin(t + fy * 9) * 8, (fy * H + t * 20 * sp) % H, 2 * sp, 0, 7); x.fill(); }); }
+    if (TH) themeFx(x, W, H, t, TH);
+    else if (winter) { x.fillStyle = "rgba(255,255,255,.8)"; flakes.forEach(([fx, fy, sp]) => { x.beginPath(); x.arc(fx * W + Math.sin(t + fy * 9) * 8, (fy * H + t * 20 * sp) % H, 2 * sp, 0, 7); x.fill(); }); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1083,6 +1172,7 @@ async function apps() {
     return;
   }
   show("home");
+  settleCheck();
 })();
 </script>
 </body>
