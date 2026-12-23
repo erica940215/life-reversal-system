@@ -49,6 +49,10 @@ main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .jab{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:8px}.jab img,.jab svg{width:54px;flex:none}
 .nest{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:8px 12px}.nest>div{flex:1;display:grid;gap:4px}.nest b{font:700 17px var(--kai)}
 .moon{transition:transform .3s}.moon.f0{transform:scale(.6)}.moon.f1{transform:scale(.72)}.moon.f2{transform:scale(.84)}.moon.f3{transform:scale(.94);filter:drop-shadow(0 0 8px #F2C46D)}.moon.f4{filter:drop-shadow(0 0 16px #F2C46D)}
+.note{display:flex;gap:14px;align-items:center;text-align:left;width:100%}.note .kp{width:70px;flex:none}.note .shade svg,.note .shade img{filter:brightness(0);opacity:.55}.note b{display:block;font:700 18px var(--kai)}.note span span{display:block;font-size:15px}
+.tmr{display:grid;grid-template-columns:76px 1fr;gap:6px 14px;align-items:center;background:var(--card);border-radius:14px;padding:12px 16px;text-align:left;width:100%}.sil{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;font:600 18px var(--en)}.sil span{display:flex;align-items:center;gap:3px}.sil i{height:12px;border-radius:4px;background:var(--line)}
+.grove{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grove button{background:var(--card);border-radius:14px;padding:8px 4px 10px;display:grid;justify-items:center}.grove svg{width:78px}.grove b{font:600 14px/1.4 var(--en)}
+.trunk{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;padding:6px 0 84px;position:relative;background:linear-gradient(#8A5F40,#8A5F40) center 26px/10px 100% no-repeat}.leaf{position:relative;border:2px dashed var(--line);background:var(--bg);padding:9px 10px;text-align:left;border-radius:24px 6px 24px 6px}.leaf:nth-child(even):not(.root){margin-top:26px;margin-bottom:-26px;border-radius:6px 24px 6px 24px}.leaf::after{content:"";position:absolute;top:50%;width:18px;height:6px;background:#8A5F40;right:-19px}.leaf:nth-child(even)::after{right:auto;left:-19px}.leaf.on{background:#235D49;border:2px solid #6FB58A}.leaf b{display:block;font:600 16px var(--en);overflow-wrap:anywhere}.leaf span{font-size:14px;color:var(--dim)}.leaf.on span{color:#CDE8D6}.root{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:#8A5F40;border-radius:10px;padding:6px 18px;font:700 17px var(--kai);white-space:nowrap}
 /* 作答 */
 .run{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;overscroll-behavior:contain}.run>div{max-width:560px;min-height:100%;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:14px}
 .prog{display:flex;align-items:center;gap:10px}.prog .bar{flex:1}.prog button{width:44px;font-size:24px}.prog span{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -74,6 +78,7 @@ details summary{min-height:44px;display:flex;align-items:center;color:var(--lamp
 <script src="toeic-lib-art.js?v=6"></script>
 <script src="toeic-lib-story.js?v=6"></script>
 <script src="toeic-lib-bond.js?v=6"></script>
+<script src="toeic-lib-tree.js?v=1"></script>
 <!--DEMO-->
 <script>
 {
@@ -112,6 +117,9 @@ function buildHF() {
   HF = [...WORDS].sort((a, b) => b.hf - a.hf || a.n - b.n);
   SHELF = [0, 1, 2, 3].map(i => ({ name: `高頻 ${i * 50 + 1}–${i * 50 + 50}`, kind: "hf", words: HF.slice(i * 50, i * 50 + 50) })).concat(TOPICS);
 }
+/* 一字千面：樹上有、字庫沒有的字補進來，之後也會排複習 */
+const ROOT = {};
+TREES.forEach(([root, , ls]) => ls.forEach(([w, pos, zh, ex, exz]) => { ROOT[w] = root; WMAP[w] ||= { w, pos, zh, ex: ex.replace("___", w), exz, topic: "一字千面", n: 9999 }; }));
 let mineDone = false;
 function buildMine() {
   if (mineDone || !D.mine || !D.mine.length) return; mineDone = true;
@@ -306,7 +314,7 @@ function startDaily(afterReview) {
   const finish = async (r, n) => {
     const f = await rpc("tl_finish"); await reload();
     if (f.already) return `<h2>今天的燈已經亮著</h2><p>這次答對 ${r}／${n} 題。</p>`;
-    return `<div class="scene">${sceneNow()}</div><h2>燈亮了，連續 ${f.streak} 天</h2><p>答對 ${r}／${n} 題。書籤券 +${f.tickets}${f.stardust ? `，序光計畫星屑 +${f.stardust}` : ""}。</p><button class="big" data-go>去抽獎</button>`;
+    return `<div class="scene">${sceneNow()}</div><h2>燈亮了，連續 ${f.streak} 天</h2><p>答對 ${r}／${n} 題。書籤券 +${f.tickets}${f.stardust ? `，序光計畫星屑 +${f.stardust}` : ""}。</p>${giftReady() ? `<p>上次留下的禮物也解鎖了，回書閣就能打開。</p>` : ""}${vTomorrow()}<button class="big" data-go>去抽獎</button>`;
   };
   const main = () => items.length ? session("每日一關", items, "daily", finish) : finish(0, 0).then(() => render()).catch(e => toast(e.message));
   if (afterReview || !rv.length) return main();
@@ -442,6 +450,7 @@ function vToday() {
     <div><h2>${lit ? `燈亮著，連續 ${s} 天` : s ? `已經連續 ${s} 天，今天還沒點燈` : "點亮第一盞燈"}</h2><p class="dim">現在排的是「${esc(SHELF[shelfNo()].name)}」，總共收了 ${learned().length} 個字${lit ? "。今天的份做完了，可以收工。" : ""}</p></div>
     ${noLevel ? `<button class="big" data-a="level">先做 10 題程度評測</button>` : lit ? "" : `<button class="big" data-a="daily">${p.w + p.g + p.r + p.rdone ? "繼續今天的關卡" : "開始今天的 10 分鐘"}</button>`}
     ${gap ? `<button class="big ghost" data-a="lamp">用補燈卡補昨天的燈（剩 ${D.st.lamps}）</button>` : ""}${wkOpen ? `<button class="big ghost" data-a="week">本週週測 10 題</button>` : ""}
+    ${vGift()}${vNote()}${lit ? vTomorrow() : ""}
     <div class="wk">${[..."一二三四五六日"].map((n, i) => { const d = addDays(mon, i); return `<div>${n}<i class="${set.has(d) ? "on" : d === D.today ? "now" : ""}"></i></div>`; }).join("")}</div>
     ${lit ? "" : `<ul class="steps">${p.rv ? `<li><b>複習到期的題目</b><span>${p.rv} 題</span></li>` : ""}${step("新單字", p.w, DAILY.word)}${step(D.st.night_ok === D.today ? "文法（守夜少一題）" : "文法", p.g, gNeed())}${step("短文閱讀", p.r, DAILY.read)}</ul>`}
     ${wild().length ? `<div><h3>錯題怪出沒</h3><div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${wild().slice(0, 3).map(([k]) => `<button class="it" data-mo="${k}">${monster(k)}${MONS[k][0]}</button>`).join("")}</div></div>` : ""}
@@ -499,6 +508,56 @@ function startNight() {
 function startBox() {
   const kind = Math.floor(Math.random() * 3), items = kind === 0 ? pickGram(5).map(bankQ) : kind === 1 ? pickListen(4).map(bankQ) : shuffle(READ.filter(x => x.length >= 3 && x.length <= 6))[0].map(bankQ);
   session("多益盲盒", items, "box", async (a, n) => { const r = await rpc("tl_box", { p_n: n }); await reload(); return `<img class="cap" src="${ART.img.chest1}" alt="" style="width:150px"><h2 style="color:${RC[r.r]};filter:brightness(1.4)">開出${r.r}箱</h2><p>答對 ${a}／${n}。${Object.entries(r.g).map(([k, v]) => `${GIFT[k]} +${v}`).join("、")}</p>`; });
+}
+/* ───────── 樓主留言：之前答錯、到現在還沒答對的最近一題 ───────── */
+const TAG_K = { pos: "hr", part: "manufacturing", comp: "marketing", pron: "office", tense: "meeting", voice: "facilities", prep: "travel", conj: "logistics", rel: "legal", vocab: "finance" };
+function notes() {
+  const seen = new Set(), out = [];
+  D.log.forEach(l => { if (l.src === "level" || seen.has(l.ref)) return; seen.add(l.ref); if (!l.ok && l.src !== "exam" && l.day < D.today && (WMAP[l.ref] || QMAP[l.ref])) out.push(l); });
+  return out;
+}
+function noteOf(l) {
+  const w = WMAP[l.ref], q = QMAP[l.ref], k = w ? (TOPICS.find(t => t.words.includes(w)) || {}).key || "office" : TAG_K[q.tag] || (q.part < 5 ? "customer" : "legal");
+  const tip = q && ((q.part === 5 && TOEIC_BANK.TAGS5[q.tag]) || (q.part === 2 && TOEIC_BANK.TAGS2[q.tag])), when = l.day === addDays(D.today, -1) ? "昨天" : `${+l.day.slice(5, 7)} 月 ${+l.day.slice(8)} 日`;
+  return { k, w, q, text: w ? `${when}這個字，你認錯了：${w.w}。今天再看它一眼。` : `${when}你在「${tip ? tip.name : q.part < 5 ? "聽力" : "閱讀"}」絆了一下。${tip ? tip.tip : "同一題我替你留著。"}` };
+}
+function vNote() {
+  const l = notes(); if (!l.length) return ""; const n = noteOf(l[0]), met = tp(n.k).pass;
+  return `<button class="paper note" data-a="note"><span class="kp ${met ? "" : "shade"}">${icon("k_" + n.k)}</span><span><b>${met ? ITEMS["k_" + n.k][0].split("・")[0] : "還沒露面的樓主"}留了張紙條</b><span>${esc(n.text)}</span><span class="dim">點開重答${l.length > 1 ? `，後面還有 ${l.length - 1} 張` : ""}</span></span></button>`;
+}
+function startNote() {
+  const n = noteOf(notes()[0]);
+  session("樓主留言", [n.w ? wordQ(n.w) : bankQ(n.q)], "review", async a => { await reload(); const m = notes().length; return `<div class="mon ${tp(n.k).pass ? "" : "shade"}">${icon("k_" + n.k)}</div><h2>${a ? "紙條收起來了" : "紙條先留著"}</h2><p>${a ? (m ? `還有 ${m} 張，想看再看。` : "沒有欠的題目了。") : "明天會再放到你桌上。"}</p>`; });
+}
+
+/* ───────── 明日預告與隔日禮物 ───────── */
+const lastLit = () => D.days.filter(d => d.day < D.today && !d.lamp).at(-1), giftReady = () => lastLit() && D.st.gift_on !== D.today;
+function vTomorrow() {
+  const ws = newWords(DAILY.word); 
+  return `<div class="tmr"><img src="${ART.img.chest0}" alt="上鎖的禮物"><div><h3>明天等你的</h3><p class="dim">禮物明天點燈就能打開，準時來拿雙份，晚來也有一份。</p></div>${ws.length ? `<p class="sil" aria-label="明天的新字">${ws.map(w => `<span>${esc(w.w[0])}<i style="width:${Math.min(9, w.w.length - 1) * 8}px"></i></span>`).join("")}</p>` : ""}</div>`;
+}
+const vGift = () => !giftReady() ? "" : todayDay() ? `<button class="big" data-a="gift">打開${lastLit().day === addDays(D.today, -1) ? "昨天" : "上次"}留下的禮物</button>` : `<p class="dim">桌上有一份${lastLit().day === addDays(D.today, -1) ? "昨天留下的禮物（雙份）" : "上次留下的禮物"}，點燈後就能打開。</p>`;
+
+/* ───────── 一字千面 ───────── */
+let tree = null;
+const leafOn = w => (W(w) || {}).stage > 0, treeN = t => t[2].filter(l => leafOn(l[0])).length;
+function vTree() {
+  if (tree) {
+    const t = TREES.find(x => x[0] === tree), n = treeN(t), full = n === t[2].length, left = t[2].length - n;
+    return `<button class="mini" data-tree="" style="padding:0;justify-self:start">‹ 所有的樹</button><div><h2>${esc(t[0])}</h2><p class="dim">這一家的意思都是「${esc(t[1])}」，換個尾巴就換詞性。</p></div>
+      <div class="trunk">${[...t[2]].reverse().map(l => `<button class="leaf ${leafOn(l[0]) ? "on" : ""}" data-w="${esc(l[0])}"><b ${l[0].length > 11 ? `style="font-size:13px"` : ""}>${esc(l[0])}</b><span>${esc(l[1])} ${esc(l[2])}</span></button>`).join("")}<div class="root">${esc(t[1])}</div></div>
+      ${full && !D.st.trees[t[0]] ? `<button class="big" data-treeget="${esc(t[0])}">整棵長滿了，領獎勵</button>` : ""}
+      <button class="big ${full ? "ghost" : ""}" data-grow="${esc(t[0])}">${full ? "再練一次" : `長出剩下的 ${left} 片葉子`}</button>`;
+  }
+  const f = TREES.filter(t => treeN(t) === t[2].length).length;
+  return `<div><h2>一字千面</h2><p class="dim">背一個字，帶出一整家。練的是多益最常考的詞性題。長滿一棵送書籤券 1 張、墨水 20。已長滿 ${f}／${TREES.length} 棵。</p></div>
+    <div class="grove">${TREES.map(t => { const n = treeN(t), m = t[2].length; return `<button data-tree="${esc(t[0])}">${treeSvg(t[2].map(l => leafOn(l[0])))}<b>${esc(t[0])}</b><span class="dim">${n === m && !D.st.trees[t[0]] ? `<span style="color:var(--lamp)">可領獎</span>` : `${esc(t[1])} ${n}／${m}`}</span></button>`; }).join("")}</div>`;
+}
+const treeSvg = on => { const P = on.length === 3 ? [[27, 42], [73, 42], [50, 24]] : [[22, 50], [78, 50], [36, 24], [66, 24]]; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 94V52${P.map(([x, y]) => `M50 66 ${x} ${y}`).join("")}" stroke="#8A5F40" stroke-width="7" stroke-linecap="round" fill="none"/>${P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="17" fill="${on[i] ? "#6FB58A" : "#173540"}" stroke="${on[i] ? "#A9DDB9" : "#3E6470"}" stroke-width="2" ${on[i] ? "" : `stroke-dasharray="4 4"`}/>`).join("")}</svg>`; };
+function growTree(root) {
+  const t = TREES.find(x => x[0] === root), todo = t[2].filter(l => !leafOn(l[0])), full = !todo.length, all = t[2].map(l => l[0]);
+  const ask = (full ? t[2] : todo).map(l => { const o = shuffle(all); return { kind: "word", w: WMAP[l[0]], head: "選對形式", q: l[3].replace("___", "_____"), sub: l[4], o, a: o.indexOf(l[0]), en: true }; });
+  session(`${root} 的一家`, [...(full ? [] : t[2].map(l => ({ kind: "learn", w: { ...WMAP[l[0]], pos: l[1], zh: l[2], ex: l[3].replace("___", l[0]), exz: l[4], topic: `${root} 的一家` } }))), ...shuffle(ask)], "extra", async (a, n) => { await reload(); const k = treeN(t); return `<div style="width:170px">${treeSvg(t[2].map(l => leafOn(l[0])))}</div><h2>${k === all.length ? "整棵長滿了" : `長出 ${k}／${all.length} 片葉子`}</h2><p>答對 ${a}／${n} 題。${k === all.length && !D.st.trees[root] ? "回到樹下領獎勵。" : ""}</p>`; });
 }
 function vNudge() {
   const cur = SHELF[shelfNo()].key, k = ORDER.find(claimable) || (cur && !tp(cur).gold ? cur : nextTopic()); if (!k) return "";
@@ -575,7 +634,7 @@ function vItems() {
   return `<p class="dim">總共收集 ${all.filter(k => own[k]).length}／${all.length}。桌上可以放 1 位夥伴和 3 件擺飾。</p>` + sec("樓主", ORDER.map(k => "k_" + k)) + sec("書靈", all.filter(k => k[0] === "s")) + sec("每月限定", all.filter(k => k[0] === "m").sort((a, b) => own[b] ? 1 : own[a] ? -1 : 0)) + sec("主題珍藏", ORDER.flatMap(k => [1, 2, 3, 4].map(i => `d_${k}${i}`))) + sec("家具", all.filter(k => k[0] === "f")) + sec("房間", all.filter(k => k[0] === "r"));
 }
 function vLib() {
-  return `${head}<div class="scene">${sceneNow(codex === "words" && floor != null ? floor : undefined)}</div><div class="pad"><div class="tabs">${[["words", "單字"], ["story", "小說"], ["mon", "怪物"], ["eggs", "孵蛋"], ["items", "收藏"]].map(([k, n]) => `<button data-c="${k}" aria-pressed="${codex === k}">${n}</button>`).join("")}</div>${{ words: vWords, story: vStory, mon: vMon, eggs: vEggs, items: vItems }[codex]()}</div>`;
+  return `${head}<div class="scene">${sceneNow(codex === "words" && floor != null ? floor : undefined)}</div><div class="pad"><div class="tabs">${[["words", "單字"], ["story", "小說"], ["mon", "怪物"], ["eggs", "孵蛋"], ["tree", "字樹"], ["items", "收藏"]].map(([k, n]) => `<button data-c="${k}" aria-pressed="${codex === k}">${n}</button>`).join("")}</div>${{ words: vWords, story: vStory, mon: vMon, eggs: vEggs, tree: vTree, items: vItems }[codex]()}</div>`;
 }
 
 /* ───────── 錯題怪 ───────── */
@@ -682,7 +741,7 @@ function render() {
 }
 window.TL_render = async () => { await reload(); render(); };
 function sheet(h) { const m = document.createElement("div"); m.className = "sheet"; m.innerHTML = `<div role="dialog">${h}<button class="big ghost" data-close>關閉</button></div>`; m.onclick = e => { if (e.target === m || e.target.closest("[data-close]")) m.remove(); }; document.body.append(m); return m; }
-function wordSheet(x, here) { const s = W(x.w); const m = sheet(`<p style="font:600 30px var(--en)">${esc(x.w)}</p>${here ? `<p style="color:var(--lamp)">在這裡的意思：${esc(here)}</p><p class="dim">多益也常考這個意思：</p>` : ""}<h3>${esc(x.zh)} <span class="dim">${esc(x.pos)}</span></h3><p style="font-family:var(--en)">${esc(x.ex)}</p><p class="dim">${esc(x.exz)}</p>${x.hf ? `<p class="dim">站內題庫出現 ${x.hf} 次</p>` : ""}<p>${s ? `${TIER[s.stage] ? TIER[s.stage] + "階" : "待複習"}・答對 ${s.right_n} 次、答錯 ${s.wrong_n} 次・下次複習 ${s.due.slice(5).replace("-", "／")}` : "還沒學過"}</p><button class="big" data-s>聽發音</button>`); $("[data-s]", m).onclick = () => { hush(); say(x.w); }; }
+function wordSheet(x, here) { const s = W(x.w); const m = sheet(`<p style="font:600 30px var(--en)">${esc(x.w)}</p>${here ? `<p style="color:var(--lamp)">在這裡的意思：${esc(here)}</p><p class="dim">多益也常考這個意思：</p>` : ""}<h3>${esc(x.zh)} <span class="dim">${esc(x.pos)}</span></h3><p style="font-family:var(--en)">${esc(x.ex)}</p><p class="dim">${esc(x.exz)}</p>${x.hf ? `<p class="dim">站內題庫出現 ${x.hf} 次</p>` : ""}<p>${s ? `${TIER[s.stage] ? TIER[s.stage] + "階" : "待複習"}・答對 ${s.right_n} 次、答錯 ${s.wrong_n} 次・下次複習 ${s.due.slice(5).replace("-", "／")}` : "還沒學過"}</p>${ROOT[x.w] && !$(".run") ? `<button class="big ghost" data-totree>看它的一家人</button>` : ""}<button class="big" data-s>聽發音</button>`); $("[data-s]", m).onclick = () => { hush(); say(x.w); }; const g = $("[data-totree]", m); if (g) g.onclick = () => { m.remove(); tab = "lib"; codex = "tree"; tree = ROOT[x.w]; render(); scrollTo(0, 0); }; }
 function itemSheet(k) {
   const [n, r, d] = ITEMS[k], own = D.st.items[k], L = { ...D.st.layout, furn: [...(D.st.layout.furn || [])] }, price = { 普: 60, 珍: 150, 華: 400, 仙: 1200 }[r], on = L.spirit === k || L.room === k || L.furn.includes(k);
   const m = sheet(`<div style="width:130px;margin:auto" class="it ${own ? "" : "no"}">${icon(k)}</div><h2>${own || "dm".includes(k[0]) ? n : "還沒收到"} <span style="color:${RC[r] || "#F2C46D"};filter:brightness(1.35)">${r}</span></h2>${own && d ? `<p>${d}</p>` : ""}${own ? `<button class="big" data-u>${on ? "收起來" : "擺出來"}</button>` : k[0] === "k" ? `<p>到樓閣學會 30 個字，再挑戰樓主就會加入。</p>` : k[0] === "d" ? `<p>用主題券在「抽獎 → 主題珍藏」抽。</p>` : k[0] === "m" ? `<p>${k.match(/\d+/)[0]} 月的限定池才會出現。</p>` : `<button class="big" data-b ${D.st.ink < price ? "disabled" : ""}>用 ${price} 墨水兌換（現有 ${D.st.ink}）</button>`}`);
@@ -720,6 +779,10 @@ document.addEventListener("click", async e => {
   else if (d.boss) boss(d.boss); else if (d.pool) { pool = d.pool; render(); } else if (d.th) { theme = d.th; render(); }
   else if (d.chest) { b.disabled = true; try { const g = await rpc("tl_chest"); await reload(); render(); giftSheet(CHEST[+d.chest - 1][1], g).querySelector("h2").insertAdjacentHTML("beforebegin", `<img class="cap" src="${ART.img.chest1}" alt="" style="width:150px;margin:auto">`); } catch (x) { toast(x.message); } }
   else if ("omen" in d) { b.disabled = true; try { const g = await rpc("tl_omen"); await reload(); render(); const o = TOWER.omen[g.i]; giftSheet(esc(o[0]), { [g.k]: g.n }).querySelector("h2").insertAdjacentHTML("afterend", `<p>${esc(o[1])}</p>`); } catch (x) { toast(x.message); } }
+  else if ("tree" in d) { tree = d.tree || null; render(); scrollTo(0, 0); } else if (d.grow) growTree(d.grow);
+  else if (d.treeget) { b.disabled = true; try { const g = await rpc("tl_tree", { p_r: d.treeget }); await reload(); render(); giftSheet("整棵樹長滿了", g); } catch (x) { toast(x.message); } }
+  else if (d.a === "note") startNote();
+  else if (d.a === "gift") { b.disabled = true; try { const g = await rpc("tl_gift"); await reload(); render(); giftSheet("準備好的禮物", g).querySelector("h2").insertAdjacentHTML("beforebegin", `<img class="cap" src="${ART.img.chest1}" alt="" style="width:150px;margin:auto">`); } catch (x) { toast(x.message); } }
   else if (d.a === "letter") startLetter(); else if (d.a === "night") startNight(); else if (d.a === "box") startBox();
   else if ("bud" in d) { try { await rpc("tl_buddy", { p_t: d.bud || null }); await reload(); render(); toast(d.bud ? "陪讀開始" : "陪讀結束"); } catch (x) { toast(x.message); } }
   else if (d.voice) { hush(); say(BOND.t[d.voice].en, "uk_m"); }
