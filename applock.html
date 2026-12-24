@@ -135,6 +135,7 @@ const CODEX = [
   ["裝飾", Object.keys(DECOR_EMOJI).slice(0, 8).map(n => [n, "祈願 10% 掉落"])],
   ["擴建", [["霜晶雪松", "雪原專屬樹"], ["極地冰魚", "雪原專屬魚"], ["浮空花樹", "浮空花園專屬樹"], ["雲朵鯉", "浮空花園專屬魚"], ["燈塔珊瑚樹", "星海港口專屬樹"], ["星港海馬", "星海港口專屬魚"]]],
   ["訪客", [["商人燈車", "流浪商人的委託"], ["旅人帳篷", "星之旅人的委託"], ["占星塔", "占星師的委託"], ["精靈蘑菇屋", "迷路小精靈的委託"]]],
+  ["訪客船", [["珊瑚王座", "週日和船長交換"], ["月光燈塔", "週日和船長交換"], ["人魚噴泉", "週日和船長交換"], ["金色船錨花架", "週日和船長交換"], ["漂浮水母燈", "週日和船長交換"], ["星砂沙漏", "週日和船長交換"], ["異國香料帳篷", "週日和船長交換"], ["藏寶圖石碑", "週日和船長交換"]]],
   ["祈願限定", [["星砂鞦韆椅", "祈願 6%"], ["月亮吊床", "祈願 6%"], ["流星噴泉", "祈願 6%"], ["水晶風鈴塔", "祈願 6%"], ["星座地毯", "祈願 6%"], ["銀河鐘樓", "祈願 6%"], ["許願紙燈籠", "祈願 6%"], ["星光鋼琴", "祈願 6%"]]],
   ["Boss 戰利品", [["冰龍王座", "擊倒冰霜巨龍"], ["星蛇圖騰", "擊倒混沌星蛇"], ["魔像之心", "擊倒暗夜魔像"], ["熔岩火盆", "擊倒熔岩星獸"], ["虛空水晶燈", "擊倒虛空水母"], ["獅鷲雕像", "擊倒雷霆獅鷲"]]],
   ["季節限定", [["雪晶鯉", "12 月・魚 10%"], ["星光聖誕樹", "12 月・裝飾"], ["金錦鯉王", "1 月・魚 10%"], ["新年燈籠", "1 月・裝飾"], ["戀心河豚", "2 月・魚 10%"], ["玫瑰拱門", "2 月・裝飾"]]],
@@ -552,6 +553,138 @@ async function chronPage() {
   const keep = isleMode; isleMode = "zone"; drawIsle($("#pastIsle"), past, buildTiles(past)); isleMode = keep;
 }
 
+/* ───────── 釣魚・考古・訪客船 ───────── */
+const SEAFISH = [["琥珀小丑魚", "普"], ["薄荷翻車魚", "普"], ["紫水晶劍魚", "珍"], ["青花瓷鯉", "珍"], ["熔岩燈籠魚", "華"], ["極光飛魚", "華"], ["黃金齒輪魚", "仙"], ["星座腔棘魚", "仙"]];
+const SEASMALL = ["霞光鯉", "晨光孔雀魚", "虹光燈魚", "彩虹蝶魚", "星斑魟", "螢火燈籠魚", "夜光烏賊", "星夜鬥魚", "月影水母", "深淵鮟鱇", "幽靈魟", "幽光鰻"];
+const SHIPDECOR = ["珊瑚王座", "月光燈塔", "人魚噴泉", "金色船錨花架", "漂浮水母燈", "星砂沙漏", "異國香料帳篷", "藏寶圖石碑"], SHIPS = ["紫金星帆船", "燈籠樓船", "冰晶帆船", "櫻花船"];
+Object.assign(SPR, { 開花的舊靴子: "fg_boot", 彩虹珍珠貝: "fg_pearl", 寶石海星: "fg_star", 漂流瓶: "fg_bottle", 星象羅盤: "fg_compass", 沉海寶箱: "fg_chest", _rod: "fg_rod", _float: "fg_float",
+  _soil: "dig_soil", _glow: "dig_glow", _rock: "dig_rock", _amber: "dig_amber", _shovel: "dig_shovel", _fox: "ship_fox" });
+SEAFISH.forEach(([n], i) => SPR[n] = "fgf_" + i); SHIPDECOR.forEach((n, i) => SPR[n] = "ship_d" + i); for (let i = 0; i < 6; i++) SPR["_fos" + i] = "fos_" + i; for (let i = 0; i < 4; i++) SPR["_ship" + i] = "ship_" + i;
+const LUCK = ["普通手氣", "手氣不錯 ✦", "手氣很旺 ✦✦", "傳說手氣 ✦✦✦"];
+const FOSSILS = [["星角三角龍", "三根角會在流星雨的夜裡發光，替迷路的獸群指路。"], ["月翼龍", "翼展能遮住一整個月亮，據說牠從沒在白天落地過。"], ["長頸水晶龍", "每活一百年，背上就長出一顆水晶。這一隻有七顆。"],
+  ["月牙劍齒虎", "獨來獨往，只在新月那天才肯和同伴碰面。"], ["螺旋猛獁象", "長牙每轉一圈，就記住一條走過的路。"], ["長尾鳳凰", "骨頭到現在還是溫的，也許牠只是睡著了。"]];
+const NOTES = ["給撿到的人：你今天已經比昨天的自己多走了一步。", "我在另一座島上，也有人正陪你一起熬。", "別急，浪會把該來的東西送來。", "如果很累就先睡，海明天還在。", "我把不會的題目寫下來丟進海裡，隔天居然就會了。", "這片湖通往很遠的地方，你也是。",
+  "提醒：喝水、伸懶腰、看遠方 20 秒。", "我等了三年才等到回信，你不用等那麼久。", "船長偷偷告訴我，他也曾經考砸過。", "慢慢讀，懂一頁算一頁。", "祝你打開這張紙條的今天，有一件小小的好事。", "錯過的那題，下次會認得你。"];
+const BGS = {}; const bgImg = n => BGS[n] || (BGS[n] = Object.assign(new Image(), { src: IMG + n + ".jpg" }));
+/** 小場景：每一格呼叫 draw(x, W, H, 秒)；離開頁面自動停 */
+function scene(cv, H, draw) {
+  const W = cv.clientWidth, dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; cv.style.borderRadius = "18px";
+  const x = cv.getContext("2d"), t0 = performance.now();
+  (function f(n) { if (!document.body.contains(cv)) return; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); draw(x, W, H, (n - t0) / 1000); requestAnimationFrame(f); })(t0);
+}
+function drawBg(x, W, H, name, fx, fy = .5) { const b = bgImg(name); if (!b.complete || !b.naturalWidth) { x.fillStyle = "#0E1540"; x.fillRect(0, 0, W, H); return; }
+  const k = Math.max(W / b.naturalWidth, H / b.naturalHeight), sw = W / k, sh = H / k; x.drawImage(b, (b.naturalWidth - sw) * fx, (b.naturalHeight - sh) * fy, sw, sh, 0, 0, W, H); }
+const okImg = n => { let i = sprite(n); return i?.complete && i.naturalWidth ? i : (i = sprite(ALT[n]), i?.complete && i.naturalWidth ? i : null); };
+const drawC = (x, i, cx, cy, size) => { const k = size / Math.max(i.naturalWidth, i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k; x.drawImage(i, cx - w / 2, cy - h / 2, w, h); };
+/** 剪影：先畫在暫存畫布再染色 */
+const SILS = {}; function silOf(n, color) { const i = okImg(n), k = n + color; if (!i) return null; if (!SILS[k]) { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const y = c.getContext("2d"); y.drawImage(i, 0, 0); y.globalCompositeOperation = "source-in"; y.fillStyle = color; y.fillRect(0, 0, c.width, c.height); SILS[k] = c; } return SILS[k]; }
+const gcell = (n, sub, got, color = "var(--star)") => `<div class="card" style="margin:0;padding:8px 4px;text-align:center;min-width:0"><div style="height:54px;display:flex;align-items:center;justify-content:center${got ? "" : ";filter:brightness(0) invert(.42) sepia(.5) hue-rotate(195deg) saturate(3)"}">${imgTag(n, "", "max-width:56px;max-height:54px")}</div>
+  <div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;color:${got ? color : "var(--muted)"}">${got ? n : "？？？"}</div><div class="small" style="font-size:10px;white-space:nowrap;overflow:hidden">${sub}</div></div>`;
+const ggrid = (h, c = 4) => `<div style="display:grid;grid-template-columns:repeat(${c},minmax(0,1fr));gap:8px">${h}</div>`;
+
+async function seaPage() {
+  let d = await rpc("applock_sea_state"), busy = false, state = "idle", at = 0, biteAt = 0, now = 0, got = null;
+  $("#app").innerHTML = `${back}<h1>🎣 星湖釣魚</h1><div class="sub">每專注 40 分鐘，就有一次拋竿</div><canvas id="lake" style="width:100%;margin-top:12px;touch-action:manipulation"></canvas>
+    <div id="seaHint" style="text-align:center;margin:10px 0;white-space:pre-line;min-height:22px"></div><button class="btn" id="castBtn" style="width:100%">🎣 拋竿</button><div class="small" id="seaInfo" style="text-align:center;margin-top:8px"></div><div id="seaBox"></div>`;
+  const hint = t => { const e = $("#seaHint"); if (e) e.textContent = t; }, go = s => { state = s; at = now; };
+  const fill = () => { const by = Object.fromEntries(d.log.map(l => [l.name, l])), one = (n, r) => gcell(n, by[n] ? `${by[n].best}cm ×${by[n].n}` : "還沒釣到", !!by[n], RCOL[r]); if (!$("#seaBox")) return;
+    $("#seaInfo").innerHTML = `剩 ${d.casts} 竿・再專注 ${d.next} 分 +1 竿<br>${LUCK[d.luck]}（看最近一次專注多久，60／120／180 分各升一級）`;
+    $("#seaBox").innerHTML = `<h2>🐟 限定魚圖鑑　${SEAFISH.filter(f => by[f[0]]).length}/8</h2>${ggrid(SEAFISH.map(f => one(...f)).join(""))}<h2>🐠 常見魚　${SEASMALL.filter(f => by[f]).length}/12</h2>${ggrid(SEASMALL.map(n => one(n, "普")).join(""))}
+      <h2>🧺 撈到的東西</h2>${ggrid(["開花的舊靴子", "彩虹珍珠貝", "寶石海星", "漂流瓶", "星象羅盤", "沉海寶箱"].map((n, i) => gcell(n, by[n] ? "×" + (i < 3 ? by[n].free : by[n].n) : "–", !!by[n])).join(""), 3)}
+      <div class="small" style="margin-top:8px">舊靴子、珍珠貝、海星是「漂流物」，3 件可以和訪客船換一件裝飾</div>`; };
+  fill(); hint(d.casts > 0 ? "湖面很平靜，拋一竿吧" : "竿子用完了，去專注一下再來");
+  $("#castBtn").onclick = () => { if (busy) return; if (d.casts <= 0) return toast("沒有竿子了，專注 40 分鐘就有一竿"); busy = true; got = null; go("fly"); hint("拋出去了…"); };
+  const hook = async () => {
+    try { const c = await rpc("applock_sea_cast"); await new Promise(r => setTimeout(r, 900)); got = c; go("show"); busy = false;
+      hint((c.kind === "loot" ? `撈到了「${c.name}」！` : `釣到 ${c.name}・${c.size} 公分${c.record ? "　🏆 新紀錄！" : c.first ? "　NEW" : ""}`) + (c.gift ? "\n" + c.gift : ""));
+      if (c.name === "漂流瓶") modal(`<h2>🍾 漂流瓶裡的紙條</h2><p>「${NOTES[Math.floor(Math.random() * NOTES.length)]}」</p>`);
+      d = await rpc("applock_sea_state"); fill();
+    } catch (e) { busy = false; if (state === "pull") go("idle"); hint(/NO_CAST/.test(e.message) ? "竿子用完了" : "線斷了（網路不穩），請重新整理看看"); }
+  };
+  $("#lake").onpointerdown = () => { if (state === "bite") { go("pull"); hint("拉起來！"); navigator.vibrate?.(60); hook(); } else if (state === "wait") hint("還沒上鉤，等浮標沉下去"); };
+  scene($("#lake"), 300, (x, W, H, t) => {
+    now = t; const s = t - at; drawBg(x, W, H, "bg_lake", .12);
+    if (state === "fly" && s > .8) { go("wait"); biteAt = t + 1.6 + Math.random() * 2.6; hint("等魚上鉤…浮標沉下去就點畫面"); }
+    if (state === "wait" && t > biteAt) { go("bite"); navigator.vibrate?.(30); hint("❗ 上鉤了，快點畫面！"); }
+    if (state === "bite" && s > 2.2) { go("wait"); biteAt = t + 1.5 + Math.random() * 2; hint("溜走了…沒關係，再等一下"); }
+    const rh = H * .42, bx = W * .3, by = H * .8, bend = (state === "pull" ? 10 * Math.sin(t * 30) + 14 : state === "bite" ? 8 : state === "fly" ? -30 * Math.sin(Math.min(s / .8, 1) * Math.PI) : 0) * Math.PI / 180;
+    const rod = okImg("_rod"), rw = rod ? rh * rod.naturalWidth / rod.naturalHeight : rh * .6; x.save(); x.translate(bx, by); x.rotate(bend); if (rod) x.drawImage(rod, 0, -rh, rw, rh); x.restore();
+    const tx = rw * .9, ty = -rh * .97, tipX = bx + tx * Math.cos(bend) - ty * Math.sin(bend), tipY = by + tx * Math.sin(bend) + ty * Math.cos(bend), fx = W * .78, fy = H * .74;
+    if (state !== "idle" && state !== "show") {
+      const k = state === "fly" ? Math.min(1, s / .8) : 1; let px = tipX + (fx - tipX) * k, py = tipY + (fy - tipY) * k - Math.sin(k * Math.PI) * H * .2;
+      if (state === "wait") py += Math.sin(t * 2.2) * 2; if (state === "bite") py += 9 + Math.sin(t * 26) * 3; if (state === "pull") { px += Math.sin(t * 22) * 4; py += 6; }
+      x.strokeStyle = "#D8E2FF"; x.lineWidth = 1; x.beginPath(); x.moveTo(tipX, tipY); x.quadraticCurveTo((tipX + px) / 2, (tipY + py) / 2 + (state === "wait" ? H * .1 : 0), px, py - H * .05); x.stroke();
+      if (state !== "fly") for (let i = 0; i < 3; i++) { const r = (t * (state === "wait" ? .5 : 1.6) + i / 3) % 1; x.strokeStyle = `rgba(200,225,255,${.6 * (1 - r)})`; x.lineWidth = 1.4; x.beginPath(); x.ellipse(fx, fy + H * .03, W * .16 * r, H * .045 * r, 0, 0, 7); x.stroke(); }
+      const fl = okImg("_float"); if (fl) drawC(x, fl, px, py, H * .13);
+      if (state === "bite") { x.fillStyle = "#FFD76A"; x.font = `bold ${H * .16}px sans-serif`; x.textAlign = "center"; x.fillText("!", fx, fy - H * .13 - Math.sin(t * 14) * 3); }
+    }
+    if (state === "show" && got) { const k = Math.min(1, s / .7), e = 1 - (1 - k) ** 2, px = fx + (W * .58 - fx) * e, py = fy + (H * .4 - fy) * e - Math.sin(k * Math.PI) * H * .2, g = x.createRadialGradient(px, py, 0, px, py, H * .36);
+      g.addColorStop(0, (RCOL[got.rarity] || "#CFE0FF") + "77"); g.addColorStop(1, (RCOL[got.rarity] || "#CFE0FF") + "00"); x.fillStyle = g; x.beginPath(); x.arc(px, py, H * .36, 0, 7); x.fill();
+      const im = okImg(got.name); if (im) { x.save(); x.translate(px, py); x.rotate(Math.sin(t * 3) * .07); drawC(x, im, 0, 0, H * .42 * (.4 + .6 * e)); x.restore(); } }
+  });
+}
+
+let musIdx = 0;
+async function digPage() {
+  let d = await rpc("applock_dig_state"), busy = false, hit = -1, hitAt = -9, now = 0;
+  $("#app").innerHTML = `${back}<h1>⛏ 星獸遺址</h1><div class="sub">每專注 30 分鐘，就能挖一下</div><div id="digName" style="text-align:center;font-size:17px;font-weight:700;color:var(--gold);margin:12px 0 6px"></div>
+    <canvas id="site" style="width:100%;touch-action:manipulation"></canvas><div id="digInfo" style="text-align:center;margin-top:10px"></div>
+    <div class="small" style="text-align:center">點一格就開挖・岩石要挖兩下・發光的裂縫裡有琥珀（💎+1）<br>整具挖完：💎15、🐚5，化石搬進博物館</div><h2>🏛 星獸博物館</h2><canvas id="mus" style="width:100%"></canvas><div id="musInfo"></div>`;
+  const owned = i => d.done.find(z => z.fossil === i);
+  const fill = () => { if (!$("#digName")) return; const f = d.fossil; $("#digName").textContent = f == null ? "🎉 六具星獸全部出土！" : `遺址 ${f + 1}：${FOSSILS[f][0]}　${d.cells.filter(c => c.open).length}/20`; $("#site").style.display = f == null ? "none" : "";
+    $("#digInfo").textContent = `⛏ 剩 ${d.digs} 鏟・再專注 ${d.next} 分 +1 鏟・琥珀 ×${d.amber}`; const o = owned(musIdx);
+    $("#musInfo").innerHTML = `<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="musGo(5)">‹</button><div class="grow" style="text-align:center"><b style="color:${o ? "var(--gold)" : "var(--muted)"}">${o ? FOSSILS[musIdx][0] : "尚未出土"}</b><div class="small">${musIdx + 1}/6・已收藏 ${d.done.length}${o ? "・" + o.day.replaceAll("-", "/") + " 出土" : ""}</div></div><button class="btn ghost" onclick="musGo(1)">›</button></div>${o ? `<div style="text-align:center;margin-top:8px">${FOSSILS[musIdx][1]}</div>` : ""}`; };
+  window.musGo = n => { musIdx = (musIdx + n) % 6; fill(); }; fill();
+  const geo = (W, H) => { const tw = W / 4.9, th = tw * .54; return { tw, th, ox: W / 2 - tw * .25, oy: H * .5 }; }, HH = 400;
+  $("#site").onclick = async ev => {
+    const cv = $("#site"), { tw, th, ox, oy } = geo(cv.clientWidth, HH), a = (ev.offsetX - ox) / (tw / 2), b = (ev.offsetY - oy) / (th / 2), c = Math.floor((a + b) / 2), r = Math.floor((b - a) / 2);
+    if (r < 0 || r > 3 || c < 0 || c > 4 || busy || d.cells[r * 5 + c].open) return;
+    if (d.digs <= 0) return toast(`鏟子用完了，再專注 ${d.next} 分鐘就有一鏟`);
+    busy = true; hit = r * 5 + c; hitAt = now; navigator.vibrate?.(40);
+    try { const z = await rpc("applock_dig", { p_cell: hit }); await new Promise(q => setTimeout(q, 450)); if (z.gift) toast(z.gift); else if (!z.open) toast("岩石裂開了，再挖一下");
+      if (z.finished) { musIdx = z.fossil; modal(`<h2>🦴 ${FOSSILS[z.fossil][0]} 完整出土！</h2><p>${FOSSILS[z.fossil][1]}</p><p>獲得 💎15、🐚5，已經搬進博物館</p>`); }
+    } catch (e) { toast("沒挖成：網路不穩"); }
+    try { d = await rpc("applock_dig_state"); fill(); } catch (e) {} busy = false;
+  };
+  scene($("#site"), HH, (x, W, H, t) => {
+    now = t; const f = d.fossil; if (f == null) return; drawBg(x, W, H, "bg_museum", .5, .35); x.fillStyle = "rgba(8,12,36,.6)"; x.fillRect(0, 0, W, H);
+    const im = okImg("_fos" + f), sl = silOf("_fos" + f, "#4A5396");
+    if (im) { const k = Math.min(W * .74 / im.naturalWidth, H * .4 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, l = (W - w) / 2, tp = H * .05; x.drawImage(sl, l, tp, w, h);
+      d.cells.forEach((c, i) => { if (!c.open) return; x.save(); x.beginPath(); x.rect(l + w * (i % 5) / 5, tp + h * Math.floor(i / 5) / 4, w / 5, h / 4); x.clip(); x.drawImage(im, l, tp, w, h); x.restore(); }); }
+    const { tw, th, ox, oy } = geo(W, H), X = (r, c) => ox + (c - r) * tw / 2, Y = (r, c) => oy + (c + r) * th / 2, s = t - hitAt;
+    d.cells.forEach((c, i) => { const r = Math.floor(i / 5), cc = i % 5, cx = X(r, cc), bot = Y(r + 1, cc + 1);
+      if (c.open) { x.beginPath(); x.moveTo(cx, bot - th); x.lineTo(cx + tw / 2, bot - th / 2); x.lineTo(cx, bot); x.lineTo(cx - tw / 2, bot - th / 2); x.closePath(); x.fillStyle = "#1A1330"; x.fill(); x.strokeStyle = "rgba(245,213,138,.4)"; x.lineWidth = 1; x.stroke(); const am = c.kind === "glow" && okImg("_amber"); if (am) drawC(x, am, cx, bot - th / 2, th * .62); }
+      else { const b = okImg("_" + c.kind); if (b) { const w = tw * 1.03, h = w * b.naturalHeight / b.naturalWidth, j = i === hit && s < .3 ? Math.sin(s * 90) * 2 : 0; x.drawImage(b, cx - w / 2 + j, bot + tw * .13 - h, w, h); }
+        if (c.kind === "rock" && c.hits > 0) { const my = bot - th / 2; x.strokeStyle = "#FFE9B0"; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - tw * .2, my - 3); x.lineTo(cx - tw * .05, my + 3); x.lineTo(cx + tw * .04, my - 4); x.lineTo(cx + tw * .2, my + 2); x.stroke(); } } });
+    if (hit >= 0 && s < .7) { const r = Math.floor(hit / 5), cc = hit % 5, cx = X(r, cc), cy = Y(r + .5, cc + .5), k = s / .7; for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(200,160,100,${1 - k})`; x.beginPath(); x.arc(cx + Math.cos(i * .524) * tw * .6 * k, cy + Math.sin(i * .524) * th * .6 * k - Math.sin(k * Math.PI) * th, 2.2, 0, 7); x.fill(); }
+      const sh = okImg("_shovel"); if (sh) { x.save(); x.translate(cx + tw * .25, cy - tw * .3); x.rotate((-20 + 50 * Math.sin(s * 9)) * Math.PI / 180); drawC(x, sh, 0, 0, tw * .7); x.restore(); } }
+  });
+  scene($("#mus"), 230, (x, W, H, t) => {
+    drawBg(x, W, H, "bg_museum", .5); const o = owned(musIdx), im = okImg("_fos" + musIdx);
+    if (o) { const g = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .42); g.addColorStop(0, "rgba(255,226,160,.4)"); g.addColorStop(1, "rgba(255,226,160,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    x.fillStyle = "rgba(0,0,16,.4)"; x.beginPath(); x.ellipse(W / 2, H * .89, W * .3, H * .05, 0, 0, 7); x.fill();
+    if (im) { const k = Math.min(W * .62 / im.naturalWidth, H * .68 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.drawImage(o ? im : silOf("_fos" + musIdx, "#141A45"), (W - w) / 2, H * .9 - h, w, h); }
+    if (o) for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(255,230,160,${Math.max(0, .47 + .47 * Math.sin(t * 2 + i * 1.7))})`; x.beginPath(); x.arc(W * (.2 + .6 * ((i * .37) % 1)), H * (.85 - ((t * .04 + i * .13) % .7)), 1.4, 0, 7); x.fill(); }
+  });
+}
+
+async function shipPage() {
+  const s = await rpc("applock_ship"), pay = (l, k, ok) => `<button class="btn grow ${ok ? "" : "ghost"}" onclick="shipPay('${k}',${ok})">${l}</button>`;
+  $("#app").innerHTML = `${back}<h1>⛵ 神秘訪客船</h1><div class="sub">每週日靠岸，一週只帶一件裝飾</div><canvas id="port" style="width:100%;margin-top:12px"></canvas>
+    <div style="text-align:center;font-weight:700;color:var(--gold);margin:12px 0">${!s.open ? `船還在海上，再 ${s.days} 天靠岸` : s.bought ? "狐狸船長：「成交！下週日見囉。」" : `狐狸船長：「${SHIPS[s.ship]}到港，今晚過後就要啟航囉！」`}</div>
+    <h2>${s.open ? "🎁 今天的船貨" : "🎁 這週日會帶來"}</h2><div class="card row">${imgTag(s.item, "", "width:84px;height:84px;object-fit:contain")}<div class="grow"><b style="font-size:18px">${s.item}</b><div class="small">訪客船限定・擺在星靈村</div><div style="color:var(--gold)">🐚 ${s.price} 或 漂流物 ${s.price_drift} 件</div></div></div>
+    <div class="small" style="margin:8px 0">你有 🐚 ${s.shells}・漂流物 ${s.drifts} 件（釣魚撈到的舊靴子、珍珠貝、海星）</div>
+    ${s.open && !s.bought ? `<div class="row" style="gap:10px">${pay(`🐚 ${s.price}`, "shell", s.shells >= s.price)}${pay(`漂流物 ×${s.price_drift}`, "drift", s.drifts >= s.price_drift)}</div>` : ""}
+    <h2>📦 船貨收藏　${new Set(s.got).size}/8</h2>${ggrid(SHIPDECOR.map(n => gcell(n, s.got.includes(n) ? "已收藏" : "等船帶來", s.got.includes(n))).join(""))}`;
+  window.shipPay = async (k, ok) => { if (!ok) return toast(k === "drift" ? "漂流物不夠，去釣魚撈撈看" : "星貝不夠"); try { await rpc("applock_ship_trade", { p_pay: k }); toast(`🤝 成交！「${s.item}」已經送到星靈村`); show("ship"); } catch (e) { toast("交換失敗：" + e.message); } };
+  scene($("#port"), 270, (x, W, H, t) => {
+    drawBg(x, W, H, "bg_lake", .12); if (!s.open) return;
+    const k = Math.min(1, t / 2.5), a = 1 - (1 - k) ** 2, px = W * 1.3 + (W * .72 - W * 1.3) * a, py = H * .6 + Math.sin(t * 1.3) * 3, im = okImg("_ship" + s.ship), fox = okImg("_fox"), fy = H * .76 - Math.abs(Math.sin(t * 2.4)) * 3;
+    x.textAlign = "center"; x.fillStyle = "#fff"; x.save(); x.translate(px, py); x.rotate(Math.sin(t * 1.1) * .028); if (im) drawC(x, im, 0, 0, H * .62); else { x.font = `${H * .36}px sans-serif`; x.fillText("⛵", 0, H * .12); } x.restore();
+    if (fox) { const h = H * .3, w = h * fox.naturalWidth / fox.naturalHeight; x.drawImage(fox, W * .27 - w / 2, fy + H * .06 - h, w, h); } else { x.font = `${H * .16}px sans-serif`; x.fillText("🦊", W * .27, fy); }
+  });
+}
+
 /* ───────── 島嶼主題 ───────── */
 // tile[2], side[4], lake[2], 底光 rgb, 特效, 特效色 rgb
 const THEMES = {
@@ -724,7 +857,7 @@ const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["spirit", 
 function show(t) {
   tab = t; timers.forEach(clearInterval); timers = []; isleStop = true;
   $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === t ? "on" : ""}" onclick="show('${k}')">${l}</button>`).join("");
-  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap, level: levelPage, lab: labPage, talent: talentPage, market: marketPage, chron: chronPage })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
+  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap, level: levelPage, lab: labPage, talent: talentPage, market: marketPage, chron: chronPage, sea: seaPage, dig: digPage, ship: shipPage })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
 }
 
 /* ───────── 星時 ───────── */
@@ -734,6 +867,7 @@ async function home() {
   app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" onclick="show('report')">📊 週報</button><button class="btn ghost grow" onclick="show('stars')">🌌 星座</button><button class="btn ghost grow" onclick="show('achv')">🏅 成就</button><button class="btn ghost grow" onclick="show('bag')">🎒 背包</button></div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost grow" onclick="show('talent')">🌳 天賦</button><button class="btn ghost grow" onclick="show('market')">🏮 夜市</button><button class="btn ghost grow" onclick="show('chron')">📜 編年史</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost grow" onclick="show('sea')">🎣 釣魚</button><button class="btn ghost grow" onclick="show('dig')">⛏ 考古</button><button class="btn ghost grow" onclick="show('ship')">⛵ 訪客船</button></div>
     <div id="lv" class="small" style="color:var(--gold);font-weight:700;margin-top:10px;cursor:pointer" onclick="show('level')"></div><div id="timer"></div>
     <div id="visit"></div><div id="boss"></div><div id="live"></div><h2>⏳ 星時存量</h2><div id="credits"></div>
     <h2>💰 星時錢包</h2><div id="wallet"></div>
