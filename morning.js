@@ -27,7 +27,7 @@
     let vow = null; try { const { data } = await db.from("douluo_vows").select("vow").eq("user_id", currentUser.id).eq("day", t).maybeSingle(); vow = data && data.vow; } catch (_) {}
     if (!vow) S.push("vow");
     S.push("tasks");
-    if (window.PopQuiz && window.PopQuiz.chain) S.push("quiz");
+    if (window.PopQuiz && window.PopQuiz.chain && window.PopQuiz.auto()) S.push("quiz");
     return S;
   }
   const TITLE = { checkin: "📅 簽到", energy: "⚡ 今天的精力", vow: "🌅 今天的心念", tasks: "📝 今天要做的事", quiz: "⚡ 暖身 3 題" };

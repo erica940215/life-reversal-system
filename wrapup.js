@@ -24,7 +24,7 @@
     S.doneN = (tk.data || []).filter(t => t.completed).length;
     S.refl = rf.data || {};
     /* 題數沒達標就提醒（計概＋MIS） */
-    try { if (window.PopQuiz && window.PopQuiz.status) S.q = await window.PopQuiz.status(); } catch (_) {}
+    try { if (window.PopQuiz && window.PopQuiz.status && window.PopQuiz.auto()) S.q = await window.PopQuiz.status(); } catch (_) {}
     try { S.items = window.StudyProgress ? (await window.StudyProgress.todayItems()).map(i => ({ ...i })) : []; } catch (_) { S.items = []; }
 
     const m = document.createElement("div"); m.className = "vg-modal wu-modal";

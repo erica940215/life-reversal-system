@@ -96,7 +96,7 @@
       const cond = s.t === "focus" ? `閉關專注 ${s.min || 50} 分鐘` : s.t === "checkin" ? "完成這個時段的功課" : s.t === "vow" ? "寫下今天的誓言" : s.t === "wrapup" ? "完成一鍵收尾" : "完成這件事";
       const alt = s.t === "checkin" ? `<button type="button" class="sy-link" data-c="done">已經打好了</button>` : s.t === "focus" || s.t === "wrapup" ? `<button type="button" class="sy-link" data-c="done">已經完成了</button>` : "";
       body = panel(`【大師發布】${tl(s)}・${C.r.idx + 1}／${C.r.steps.length}`, `<div class="sy-who sm">${pic(s.t === "checkin" ? "xiaowu" : s.t === "focus" ? "tangsan" : "master", 44)}<small>${s.t === "checkin" ? "小舞：「先把自己顧好，才能修煉！」" : s.t === "focus" ? "唐三：「我陪你一起閉關。」" : s.t === "vow" ? "大師：「說出口，就是承諾。」" : "大師：「去吧。」"}</small></div><p class="sy-big">${esc(s.label)}</p>${s.sub ? `<p class="sy-dim">${esc(s.sub)}</p>` : ""}
-        <div class="sy-row"><span>完成條件</span><b>${cond}</b></div><div class="sy-row"><span>完成後</span><b>大師考核 3 題・魂力增長</b></div>
+        <div class="sy-row"><span>完成條件</span><b>${cond}</b></div><div class="sy-row"><span>完成後</span><b>${window.PopQuiz && window.PopQuiz.auto && window.PopQuiz.auto() ? "大師考核 3 題・" : ""}魂力增長</b></div>
         <div class="sy-acts">${act}</div>${alt}<button type="button" class="sy-link" data-c="skip">略過此任務</button>
         ${next ? `<p class="sy-next">下一個：${esc(next.label)}</p>` : ""}`);
     }
@@ -279,7 +279,7 @@
       s.done = true; if (opt && opt.skip) s.skip = true;
       const nx = C.r.steps.findIndex(x => !x.done); C.r.idx = nx < 0 ? C.r.steps.length : nx; await save(); C.view = null;
       if (!(opt && opt.skip)) { C.who = "tangsan"; await say(`${pick(["做得好。", "這一關過了。", "魂力又凝實了一點。"])}<br><b>【完成】${esc(s.label)}</b>`, 1700);
-        if (nx >= 0 && window.PopQuiz && window.PopQuiz.chain) { C.who = "master"; await say("大師：「別高興太早。考你 3 題。」", 1400); C.msg = null; render(); await quiz3(); } }
+        if (nx >= 0 && window.PopQuiz && window.PopQuiz.chain && window.PopQuiz.auto()) { C.who = "master"; await say("大師：「別高興太早。考你 3 題。」", 1400); C.msg = null; render(); await quiz3(); } }
       if (nx >= 0) { C.who = "master"; await say(`下一關：<br><b>${esc(C.r.steps[nx].label)}</b>`, 1500); }
       C.msg = null; C.who = null; if (!(opt && opt.skip)) try { const D = window.Douluo; if (D && D.load) D.load(true); } catch (_) {} render();
     } finally { C.busy = false; }

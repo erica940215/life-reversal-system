@@ -10,14 +10,15 @@
   const today = () => (typeof getToday === "function" ? getToday() : new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10));
   const plain = t => String(t == null ? "" : t).replace(/`/g, "");
   const LS = "popQuiz";
-  const DEF = { on: true, every: 30, max: 60, from: 7, to: 24, onOpen: true, v: 3 };
-  let cfg = DEF; try { const o = JSON.parse(localStorage.getItem(LS) || "{}"); cfg = Object.assign({}, DEF, o.v >= 2 ? o : { on: o.on !== false }); if (cfg.v !== 3) cfg = Object.assign(cfg, { max: Math.max(cfg.max || 0, 60), from: 7, v: 3 }); } catch (_) {}
+  /* v4（2026-12-24）：改在序光祕境練習，自動跳題全部先停；要恢復就勾「自動跳出」 */
+  const DEF = { on: false, every: 30, max: 60, from: 7, to: 24, onOpen: false, v: 4 };
+  let cfg = DEF; try { const o = JSON.parse(localStorage.getItem(LS) || "{}"); cfg = Object.assign({}, DEF, o.v >= 2 ? o : { on: o.on !== false }); if (cfg.v !== 4) cfg = Object.assign(cfg, { on: false, onOpen: false, v: 4 }); } catch (_) {}
   const st = () => { try { return JSON.parse(localStorage.getItem(LS + "St") || "{}"); } catch (_) { return {}; } };
   const setSt = o => { try { localStorage.setItem(LS + "St", JSON.stringify(o)); } catch (_) {} };
   /* 設定存在帳號裡（user_settings.quiz_cfg），手機電腦同步；本機也存一份 */
   const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
     if (hasDb()) db.from("user_settings").upsert({ user_id: currentUser.id, quiz_cfg: cfg, updated_at: new Date().toISOString() }, { onConflict: "user_id" }).then(r => { if (r.error) console.warn("quiz_cfg", r.error.message); }); };
-  async function loadCfg() { const { data } = await db.from("user_settings").select("quiz_cfg").eq("user_id", currentUser.id).maybeSingle(); if (data && data.quiz_cfg && data.quiz_cfg.v >= 2) { cfg = Object.assign({}, DEF, data.quiz_cfg); if (cfg.v !== 3) { cfg = Object.assign(cfg, { max: Math.max(cfg.max || 0, 60), from: 7, v: 3 }); saveCfg(); } try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} if (document.getElementById("pq-card")) card(); } }
+  async function loadCfg() { const { data } = await db.from("user_settings").select("quiz_cfg").eq("user_id", currentUser.id).maybeSingle(); if (data && data.quiz_cfg && data.quiz_cfg.v >= 2) { cfg = Object.assign({}, DEF, data.quiz_cfg); if (cfg.v !== 4) { cfg = Object.assign(cfg, { on: false, onOpen: false, v: 4 }); saveCfg(); } try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} if (document.getElementById("pq-card")) card(); } }
 
   /* ---------- 題目來源 ---------- */
   /* ---------- 弱點與考前衝刺 ---------- */
@@ -319,5 +320,5 @@
     if (!list.length) return toast(subject ? `🔥 ${subject} 目前沒有弱點題` : "🔥 目前沒有弱點題（同一題錯 3 次以上才算）");
     WEAKQ = list.slice(0, 20); CHAIN_N = WEAKQ.length; CHAIN = CHAIN_N - 1; now(true, "weak");
   }
-  window.PopQuiz = { drill, counts: async () => { let items = []; try { items = await pool(true); } catch (_) {} const c = {}; Object.keys(TYPE_FN).forEach(k => { c[k] = items.filter(TYPE_FN[k]).length; }); const sec = {}; items.forEach(x => { const k = secOf(x); if (k) sec[k] = (sec[k] || 0) + 1; }); return { type: c, sec, total: items.length }; }, status: async () => { DG.at = 0; await syncDaily(); return { n: DG.day === today() ? DG.n : 0, g: dailyGoal() }; }, dailyHtml: () => dailyHtml(), bump: () => { DG.at = 0; syncDaily().then(paintDaily); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
+  window.PopQuiz = { auto: () => !!cfg.on, drill, counts: async () => { let items = []; try { items = await pool(true); } catch (_) {} const c = {}; Object.keys(TYPE_FN).forEach(k => { c[k] = items.filter(TYPE_FN[k]).length; }); const sec = {}; items.forEach(x => { const k = secOf(x); if (k) sec[k] = (sec[k] || 0) + 1; }); return { type: c, sec, total: items.length }; }, status: async () => { DG.at = 0; await syncDaily(); return { n: DG.day === today() ? DG.n : 0, g: dailyGoal() }; }, dailyHtml: () => dailyHtml(), bump: () => { DG.at = 0; syncDaily().then(paintDaily); }, syncDaily: () => syncDaily().then(paintDaily), chain: n => { CHAIN_N = n; CHAIN = n - 1; now(true, "open"); }, self: (n, kind) => { if (n) SELF.n = n; if (kind) SELF.kind = kind; selfStart(); }, now: () => now(true), card, weak: weakDrill, weakSummary, normSubj };
 })();
