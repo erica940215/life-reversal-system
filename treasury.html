@@ -4,52 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>序光金庫</title>
-<meta name="theme-color" content="#14171f">
+<meta name="theme-color" content="#1d1038">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="序光金庫">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171f'/%3E%3Crect x='12' y='14' width='40' height='36' rx='6' fill='none' stroke='%23e2b25c' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e2b25c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap&text=%E5%BA%8F%E5%85%89%E9%87%91%E5%BA%AB0123456789%2C-">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#14171f;--card:#1d212c;--line:#303646;--ink:#f1ede3;--dim:#a5a9b6;--gold:#e2b25c;--sea:#86bdae;--red:#ee8f78;--num:"Noto Serif TC",Georgia,serif}
+:root{color-scheme:dark;--f:"Chiron GoRound TC","Arial Rounded MT Bold",system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+:root,[data-th=cave]{--bg:#1d1038;--a:#24124a;--b:#7a3fa8;--panel:#2f1c57;--deep:#1a0d35;--line:#5b4189;--ink:#fff5e0;--dim:#d0bfe8;--gold:#ffc94d;--gold2:#e8912b;--on:#3d1d04;--sea:#86ead9;--red:#ff9d8c}
+[data-th=sea]{--bg:#062b45;--a:#073c63;--b:#1fa3b3;--panel:#0b4364;--deep:#052538;--line:#257090;--ink:#f2fdff;--dim:#b5dcea;--gold:#ffd768;--gold2:#f09a3e;--on:#40230a;--sea:#93f5df;--red:#ffab9c}
+[data-th=fair]{--bg:#3b0d22;--a:#4a1033;--b:#d4543a;--panel:#5a1833;--deep:#330a1d;--line:#944059;--ink:#fff3e0;--dim:#f2c6bd;--gold:#ffd45e;--gold2:#f08a35;--on:#4a1606;--sea:#a4eedd;--red:#ffb09a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent}
-#app{max-width:520px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}
-h1,h2,p{margin:0}h1{font:600 21px/1.4 var(--num)}h2{font-size:17px;margin:28px 0 8px}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:500 16px/1.6 var(--f);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+#app{max-width:520px;margin:auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h1{font:800 22px/1.3 var(--f)}
+h2{font:800 16px/1.4 var(--f);color:var(--on);width:max-content;max-width:100%;margin:28px auto 10px;padding:4px 26px;background:linear-gradient(#ffe08a,var(--gold) 45%,var(--gold2));clip-path:polygon(0 0,100% 0,calc(100% - 11px) 50%,100% 100%,0 100%,11px 50%)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
 button:disabled{opacity:.5}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-input{width:100%;min-height:48px;padding:10px 12px;background:#10131a;border:1px solid var(--line);border-radius:10px}
-input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--gold);flex:none;margin:0}
-label.f{display:block;margin-top:14px;font-size:14px;color:var(--dim)}label.f input{margin-top:4px;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input{width:100%;min-height:48px;padding:10px 14px;background:var(--deep);border:2px solid var(--line);border-radius:14px}
+input:focus{border-color:var(--gold);outline:0}
+input::placeholder{color:var(--dim);opacity:.75}
+input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--gold);flex:none;margin:0}
+label.f{display:block;margin-top:14px;font-size:14px;color:var(--dim)}label.f input{margin-top:4px;font-size:17px;color:var(--ink)}
 label.ck{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px}
-.top{display:flex;justify-content:space-between;align-items:baseline}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .dim{color:var(--dim);font-size:14px}.r{color:var(--red)}.g{color:var(--gold)}.s{color:var(--sea)}
-.big{font:600 68px/1.1 var(--num);letter-spacing:-.01em;margin:4px 0;overflow-wrap:anywhere}.big.sm{font-size:42px}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:12px 0 8px}.bar i{display:block;height:100%;background:var(--gold);border-radius:3px}
-.main{display:block;width:100%;min-height:52px;background:var(--gold);color:#1d1605;font-weight:650;border-radius:12px;margin-top:16px;padding:0 16px}
-.sub{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 14px}
-.link{color:var(--gold);padding:0 4px}
-.note{background:var(--card);border-radius:14px;padding:14px 16px;margin:14px 0}
-.row2{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.row2>*{flex:1}
-.amt{font:600 30px/1.2 var(--num);min-height:62px}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
-.chips button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px;line-height:1.35}.chips small{display:block;color:var(--dim);font-size:12.5px}
-.li{display:flex;gap:12px;align-items:center;min-height:52px;border-bottom:1px solid var(--line)}.li>.n{flex:1;min-width:0;overflow-wrap:anywhere}.li .n small{display:block;color:var(--dim);font-size:13px}.li b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font:800 58px/1.1 var(--f);margin:2px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.big.sm{font-size:42px}
+/* 場景 */
+.scene{position:relative;margin:0 -16px;height:calc(264px + env(safe-area-inset-top));overflow:hidden}
+.scene.low{height:calc(216px + env(safe-area-inset-top))}
+.scene>svg{position:absolute;inset:auto 0 0;width:100%;height:100%;display:block}
+.scene .hd{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 0;text-shadow:0 2px 6px var(--deep)}
+.scene .hd .dim{color:var(--ink);font-size:15px}
+.say{position:absolute;left:16px;top:calc(64px + env(safe-area-inset-top));max-width:136px;background:#fff8e8;color:#40230a;border-radius:18px 18px 4px 18px;padding:9px 13px;font-size:14px;line-height:1.45}
+.low .say{top:calc(58px + env(safe-area-inset-top))}
+.pet{cursor:pointer}
+/* 牌匾：主要數字 */
+.plq{position:relative;z-index:1;margin:-34px 0 0;padding:12px 18px 14px;text-align:center;background:linear-gradient(var(--panel),var(--deep));border:3px solid var(--gold);border-radius:26px;box-shadow:inset 0 0 0 4px var(--deep),inset 0 0 0 5px var(--gold2),0 10px 24px #0006}
+.plq .bar{margin:8px 6px 6px}
+.bar{height:16px;background:var(--deep);border:2px solid var(--line);border-radius:9px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(#fff0b0,var(--gold) 40%,var(--gold2))}
+.pn{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:0 16px 16px;margin-top:38px}
+.pn>h2{margin:-17px auto 12px}
+.pn .li:last-child{border-bottom:0}
+.main{display:block;width:100%;min-height:56px;color:var(--on);font-weight:800;font-size:18px;border-radius:18px;margin:22px 0 6px;padding:0 16px;background:linear-gradient(#ffe48f,var(--gold) 50%,var(--gold2));box-shadow:0 5px 0 #9a4f14;transition:transform .08s,box-shadow .08s}
+.main:active{transform:translateY(4px);box-shadow:0 1px 0 #9a4f14}
+.sub{display:inline-block;border:2px solid var(--gold);border-radius:16px;padding:0 14px;background:var(--deep);color:var(--gold);font-weight:800}
+.sub:active{background:var(--line)}
+.link{color:var(--gold);padding:0 4px;font-weight:800}
+.note{background:var(--panel);border:2px dashed var(--gold);border-radius:20px;padding:14px 16px;margin:16px 0}
+.pn .note{margin:12px 0 0;background:var(--deep)}
+.row2{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.row2>*{flex:1}
+.ent{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}.ent #nt{min-height:62px}
+.amt{font:800 32px/1.2 var(--f);min-height:62px;text-align:center;padding:4px 8px}
+/* 類別獎章：外圈是今天用掉的比例 */
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 6px;margin-top:12px}
+.chips button{padding:4px 0;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
+.chips small{display:block;color:var(--dim);font-size:13px;font-weight:500}
+.md{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 6px;border-radius:50%;font-size:29px;background:radial-gradient(circle,var(--panel) 0 59%,transparent 60%),conic-gradient(var(--c,var(--gold)) calc(var(--p)*1%),var(--deep) 0);box-shadow:0 0 0 2px var(--line);transition:transform .15s}
+.chips button:active .md{transform:scale(.88) rotate(-8deg)}
+.md.over{--c:var(--red)}
+.li{display:flex;gap:12px;align-items:center;min-height:54px;border-bottom:2px dotted var(--line)}.li>.n{flex:1;min-width:0;overflow-wrap:anywhere}.li .n small{display:block;color:var(--dim);font-size:13px}.li b{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.li>.ic{font-size:22px;width:28px;text-align:center}
 button.li{width:100%;text-align:left;border-radius:0;padding:0}
 .x{min-width:44px;color:var(--dim)}.x.arm{color:var(--red);font-size:14px}
-.sum{border-top:1px solid var(--gold)}
-nav{position:fixed;inset:auto 0 0;background:#171b24;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav div{max-width:520px;margin:auto;display:flex}nav button{flex:1;min-height:58px;color:var(--dim)}nav button[aria-current]{color:var(--gold);font-weight:650}
+.sum{border-top:3px double var(--gold)}.sum b{color:var(--gold);font-size:19px}
+nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--deep);border-top:3px solid var(--gold2);padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:520px;margin:auto;display:flex}
+nav button{flex:1;min-height:64px;color:var(--dim);font-size:13px;line-height:1.3;padding:0}
+nav button span{display:grid;place-items:center;width:40px;height:32px;margin:0 auto;font-size:21px;border-radius:50%;transition:transform .2s}
+nav button[aria-current]{color:var(--gold);font-weight:800}
+nav button[aria-current] span{height:46px;width:46px;margin-top:-16px;background:linear-gradient(#ffe48f,var(--gold2));box-shadow:0 0 0 4px var(--deep)}
+.ths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ths button{border:3px solid var(--line);border-radius:18px;padding:0 0 8px;overflow:hidden;font-weight:800;font-size:14px}
+.ths button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.ths svg{display:block;width:100%;height:92px;margin-bottom:6px;pointer-events:none}
 .ro .main,.ro .sub,.ro .link:not(.keep),.ro .x{display:none}.ro input{pointer-events:none}
-.peer{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#20302f;border-radius:12px;padding:4px 14px;margin-bottom:16px}.peer span{min-width:0;overflow-wrap:anywhere}
-dialog{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;background:var(--card);color:var(--ink);border:0;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto}
-dialog::backdrop{background:#0009}dialog h2{margin:0}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--ink);color:#1a1d26;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}
+.peer{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--gold);color:var(--on);font-weight:800;margin:0 -16px;padding:env(safe-area-inset-top) 16px 0}.peer .link{color:var(--on);text-decoration:underline}.peer span{min-width:0;overflow-wrap:anywhere}
+dialog{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;background:var(--panel);color:var(--ink);border:3px solid var(--gold);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+dialog::backdrop{background:#000a}dialog h2{margin:0 auto}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88vw;background:#fff8e8;color:#40230a;font-weight:800;padding:10px 18px;border:2px solid var(--gold2);border-radius:18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}
+.fly{position:fixed;z-index:8;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc94d 50%,#d97a1c);border:2px solid #b5620f;pointer-events:none}
+/* 動態：龍呼吸、眨眼、擺尾；場景只有少量漂浮物 */
+.pet .bd,.pet .tl,.pet .ey,.dr{transform-box:fill-box}
+.pet .bd{transform-origin:50% 100%;animation:br 3.4s ease-in-out infinite}
+.pet .tl{transform-origin:0 90%;animation:tl 2.6s ease-in-out infinite}
+.pet .ey{transform-origin:50% 50%;animation:bl 5s infinite}
+.pet.hop{animation:hop .6s}
+.dr{animation:dr 6s ease-in-out infinite}.dr.b{animation-duration:8s;animation-delay:-3s}.up{animation:up 9s linear infinite}.up.b{animation-delay:-4s}.up.c{animation-delay:-6.5s}
+@keyframes br{50%{transform:scale(1.015,.975)}}@keyframes tl{50%{transform:rotate(9deg)}}@keyframes bl{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+@keyframes hop{30%{translate:0 -26px;rotate:-4deg}60%{translate:0 0}78%{translate:0 -9px}}@keyframes dr{50%{transform:translateY(-7px)}}@keyframes up{from{transform:translateY(40px);opacity:0}20%{opacity:.9}to{transform:translateY(-230px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main id="app"><h1>序光金庫</h1><p class="dim">開啟中…</p></main>
+<main id="app"><h1 style="padding-top:40vh;text-align:center">序光金庫</h1><p class="dim" style="text-align:center">寶庫開啟中…</p></main>
 <div id="nav"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
@@ -72,25 +125,92 @@ const daily = () => sum(live(), "daily");
 const daysLeft = () => +D.month_end.slice(8) - +D.today.slice(8) + 1;
 const cname = id => (D.cats.find(c => c.id === id) || { name: "其他" }).name;
 
+/* ---------- 主題與場景（全部用 SVG 畫，不用另外載圖） ---------- */
+const TH = { cave: { n: "龍窟寶庫", pet: ["#5cc3ff", "#2472d8"], pal: ["#ff9cc4", "#dc4f8c"] }, sea: { n: "海底寶藏", pet: ["#ff9f86", "#e2574f"], pal: ["#c6a2ff", "#8255d6"] }, fair: { n: "燈籠廟會", pet: ["#5fdcec", "#1c8fb8"], pal: ["#ffa8d0", "#d9508f"] } };
+let theme = "cave"; try { const t = localStorage.getItem("treasury_theme"); if (TH[t]) theme = t; } catch (_) {}
+const COL = { cave: ["#24124a", "#8a48b8", "#1d1038"], sea: ["#073c63", "#25b0bc", "#062b45"], fair: ["#4a1033", "#e0633c", "#3b0d22"] };
+const applyTheme = () => { document.documentElement.dataset.th = theme; $('meta[name=theme-color]').content = COL[theme][0]; };
+const star = (x, y, r, o = 1) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}" fill="#fff3c4" opacity="${o}"/>`;
+const gem = (x, y, s, c, d) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10-6L-5-12H5L10-6L0 8Z" fill="${c}"/><path d="M-10-6H10L0 8Z" fill="${d}" opacity=".55"/><path d="M-5-12L-3-6L0 8L3-6L5-12" fill="none" stroke="#fff" stroke-opacity=".6"/></g>`;
+const lamp = (x, y, s, k = "") => `<g transform="translate(${x} ${y}) scale(${s})"><g class="dr ${k}"><circle r="34" cy="6" fill="#ffb347" opacity=".22"/><path d="M0-30V-16" stroke="#ffd45e" stroke-width="2"/><rect x="-9" y="-18" width="18" height="6" rx="2" fill="#ffd45e"/><ellipse cy="5" rx="21" ry="18" fill="#f03e3e"/><path d="M-9-12Q-17 5-9 22M9-12Q17 5 9 22M0-13V23" stroke="#ffb03b" stroke-width="2" fill="none"/><rect x="-9" y="22" width="18" height="5" rx="2" fill="#ffd45e"/><path d="M-4 27V40M0 27V44M4 27V40" stroke="#ffd45e" stroke-width="2"/></g></g>`;
+const crys = (x, y, s, c, d) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 0L-34-34L-24-48L-12-30L-8 0Z" fill="${d}"/><path d="M-12 0L-14-62L0-86L14-60L12 0Z" fill="${c}"/><path d="M0-86L4 0H12L14-60Z" fill="${d}"/><path d="M10 0L20-30L32-42L38-24L28 0Z" fill="${c}"/></g>`;
+const BACK = {
+  cave: () => `<path d="M120-10H300L370 300H40Z" fill="#ffd98a" opacity=".13"/><circle cx="212" cy="66" r="40" fill="#ffeeb5"/><circle cx="198" cy="58" r="7" fill="#f3d584"/><circle cx="222" cy="80" r="5" fill="#f3d584"/>
+    <path d="M0 0H390V60Q372 96 362 40Q350 116 334 34Q322 70 312 24Q290 54 280 14Q200-6 128 12Q116 60 104 22Q92 96 78 32Q62 132 46 40Q30 104 0 70Z" fill="#2e1760"/><path d="M0 300V120Q34 150 26 200Q44 230 40 300ZM390 300V110Q356 150 364 196Q344 232 350 300Z" fill="#371c70"/>
+    ${crys(38, 262, 1, "#ff8fd0", "#b8489c")}${crys(352, 266, .95, "#8ae7ff", "#3b93cf")}${star(120, 60, 8)}${star(300, 100, 10)}${star(86, 150, 6, .8)}${star(330, 150, 6, .8)}<g fill="#ffd45e"><circle class="up" cx="110" cy="270" r="3"/><circle class="up b" cx="290" cy="270" r="3.5"/><circle class="up c" cx="320" cy="280" r="2.5"/></g>`,
+  sea: () => `<path d="M90-10H140L70 300H-30ZM190-10H270L280 300H160ZM320-10H370L440 300H360Z" fill="#eaffff" opacity=".13"/><path d="M0 300V214Q60 190 110 226T250 220T390 204V300Z" fill="#0c5f7e"/>
+    <g fill="none" stroke-linecap="round" stroke-width="9"><path d="M24 290Q6 250 28 222Q46 196 26 160" stroke="#3fd0a4"/><path d="M46 290Q62 256 48 232" stroke="#249a86"/><path d="M370 290Q388 250 366 214Q352 188 372 150" stroke="#3fd0a4"/></g>
+    <g stroke="#ff7fa8" stroke-width="10" stroke-linecap="round" fill="none"><path d="M330 280V222M330 256L308 234V218M330 246L350 228V210"/></g><path d="M72 280V240M72 262L56 248M72 256L88 238" stroke="#ffb05c" stroke-width="9" stroke-linecap="round"/>
+    <g class="dr"><path d="M296 92Q316 74 336 92Q316 110 296 92L280 80V104Z" fill="#ffd768"/><circle cx="326" cy="89" r="2.5" fill="#40230a"/></g><g class="dr b"><path d="M352 130Q338 118 324 130Q338 142 352 130L362 122V138Z" fill="#ff9fc0"/><circle cx="332" cy="128" r="2" fill="#40230a"/></g>
+    <g fill="none" stroke="#e9ffff" stroke-width="2"><circle class="up" cx="98" cy="260" r="7"/><circle class="up b" cx="292" cy="260" r="9"/><circle class="up c" cx="310" cy="270" r="5"/></g>`,
+  fair: () => `<g stroke="#ffd45e" stroke-width="3" stroke-linecap="round" opacity=".85">${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), n = Math.sin(a); return `<path d="M${340 + c * 13} ${104 + n * 13}L${340 + c * 28} ${104 + n * 28}"/>`; }).join("")}</g><g stroke="#ffb0d0" stroke-width="2.5" stroke-linecap="round">${[...Array(10)].map((_, i) => { const a = i * Math.PI / 5, c = Math.cos(a), n = Math.sin(a); return `<path d="M${120 + c * 8} ${160 + n * 8}L${120 + c * 20} ${160 + n * 20}"/>`; }).join("")}</g>
+    <path d="M0 300V214L-10 206Q30 196 52 168Q74 196 114 206L104 214V300ZM390 300V204L402 196Q360 184 338 156Q316 184 274 196L284 204V300Z" fill="#7d1c3c"/><path d="M-10 206Q30 196 52 168Q74 196 114 206M402 196Q360 184 338 156Q316 184 274 196" fill="none" stroke="#ffb03b" stroke-width="5" stroke-linecap="round"/><g fill="#ffce62"><rect x="20" y="226" width="20" height="28" rx="3"/><rect x="62" y="226" width="20" height="28" rx="3"/><rect x="304" y="218" width="20" height="28" rx="3"/><rect x="350" y="218" width="20" height="28" rx="3"/></g>
+    <path d="M-5 38Q100 74 195 46T395 40" fill="none" stroke="#ffd45e" stroke-width="2"/>${lamp(184, 80, .72)}${lamp(246, 74, .62, "b")}`
+};
+const FACE = {
+  happy: `<path d="M66 86Q80 100 94 86" fill="#a82f3f" stroke="#40230a" stroke-width="2.5" stroke-linejoin="round"/>`, ok: `<path d="M69 87Q75 94 80 88Q85 94 91 87" fill="none" stroke="#40230a" stroke-width="3" stroke-linecap="round"/>`,
+  worry: `<path d="M68 92Q74 85 80 91T92 90" fill="none" stroke="#40230a" stroke-width="3" stroke-linecap="round"/><path d="M48 42L64 37M112 42L96 37" stroke="#40230a" stroke-width="4" stroke-linecap="round"/><path d="M126 34Q136 48 126 52Q116 48 126 34" fill="#d5f6ff"/>`, sleep: `<path d="M74 89Q80 93 86 89" fill="none" stroke="#40230a" stroke-width="3" stroke-linecap="round"/>` };
+const pet = (mood, [c, d], x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="pet" data-pet><g transform="translate(-80 -168)">
+  <g class="tl"><path d="M106 146Q152 154 152 112" fill="none" stroke="${d}" stroke-width="17" stroke-linecap="round"/><path d="M152 118Q132 100 150 80Q172 98 152 118" fill="#ffd45e"/></g>
+  <path d="M50 108Q18 62 6 74Q4 92 12 104Q20 98 24 112Q32 106 38 122ZM110 108Q142 62 154 74Q156 92 148 104Q140 98 136 112Q128 106 122 122Z" fill="#ffd45e" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  <g class="bd"><ellipse cx="80" cy="126" rx="42" ry="40" fill="${c}"/><ellipse cx="80" cy="132" rx="27" ry="32" fill="#fff0cf"/><path d="M58 146Q80 154 102 146M62 156Q80 162 98 156" stroke="#edc98a" stroke-width="3" fill="none"/>
+  <ellipse cx="54" cy="161" rx="18" ry="10" fill="${d}"/><ellipse cx="106" cy="161" rx="18" ry="10" fill="${d}"/><g fill="#fff6e0"><circle cx="43" cy="164" r="3.5"/><circle cx="53" cy="166" r="3.5"/><circle cx="97" cy="166" r="3.5"/><circle cx="107" cy="166" r="3.5"/><circle cx="117" cy="164" r="3.5"/></g>
+  <circle cx="80" cy="130" r="18" fill="#ffc94d" stroke="#c96f16" stroke-width="3"/><rect x="74" y="124" width="12" height="12" rx="2" fill="#fff0cf" stroke="#c96f16" stroke-width="2.5"/><ellipse cx="59" cy="129" rx="11" ry="8" fill="${d}" transform="rotate(20 59 129)"/><ellipse cx="101" cy="129" rx="11" ry="8" fill="${d}" transform="rotate(-20 101 129)"/>
+  <path d="M38 56Q12 40 14 66Q18 82 42 74ZM122 56Q148 40 146 66Q142 82 118 74Z" fill="${d}"/><path d="M50 34Q32 18 40 0Q50 14 66 22ZM110 34Q128 18 120 0Q110 14 94 22Z" fill="#ffd45e" stroke="#c96f16" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="80" cy="60" rx="48" ry="40" fill="${c}"/><path d="M68 24L74 8L80 21L87 6L93 24Q80 30 68 24" fill="#ffd45e" stroke="#c96f16" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="62" cy="36" rx="12" ry="6" fill="#fff" opacity=".3" transform="rotate(-24 62 36)"/>
+  <ellipse cx="80" cy="81" rx="31" ry="18" fill="#fff0cf"/><circle cx="72" cy="74" r="2.5" fill="#8f5a2a"/><circle cx="88" cy="74" r="2.5" fill="#8f5a2a"/><circle cx="43" cy="74" r="8" fill="#ff7d8f" opacity=".65"/><circle cx="117" cy="74" r="8" fill="#ff7d8f" opacity=".65"/>
+  ${mood === "sleep" ? `<path d="M50 58Q59 66 68 58M92 58Q101 66 110 58" fill="none" stroke="#2b1730" stroke-width="4" stroke-linecap="round"/>` : `<g class="ey"><ellipse cx="59" cy="56" rx="10" ry="12" fill="#2b1730"/><ellipse cx="101" cy="56" rx="10" ry="12" fill="#2b1730"/><g fill="#fff"><circle cx="63" cy="51" r="4.2"/><circle cx="105" cy="51" r="4.2"/><circle cx="56" cy="62" r="2"/><circle cx="98" cy="62" r="2"/></g></g>`}${FACE[mood]}</g></g></g></g>`;
+/* 金幣堆：高度就是剩下的比例 lv 0～1 */
+function hoard(lv, cx) {
+  const rows = Math.round(lv * 6), o = []; let k = 7; const rnd = () => (k = (k * 73 + 41) % 211) / 211;
+  for (let i = rows; i >= 0; i--) { const w = 66 + (rows - i) * 15, y = 288 - i * 11; for (let x = -w; x <= w; x += 21) o.push([cx + x + rnd() * 8 - 4, y + rnd() * 4]); }
+  return o.map(([x, y], i) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" rx="15" ry="7" fill="#b8620f"/><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="15" ry="7" fill="${i % 3 ? "#ffc94d" : "#ffe07f"}" stroke="#d98220" stroke-width="1.5"/>`).join("")
+    + (rows > 1 ? gem(cx - 70, 270, 1.1, "#ff7fb0", "#b8336e") + gem(cx + 84, 274, 1, "#7fe7ff", "#2a86c4") : "") + (rows > 4 ? gem(cx + 58, 240, .9, "#a9f59b", "#3b9a58") : "");
+}
+const chest = (cx, y, lv) => `<g transform="translate(${cx} ${y})"><path d="M-62-42Q-62-88 0-88T62-42Z" fill="#8c3f1d" stroke="#ffc94d" stroke-width="5"/><path d="M-34-82V-42M34-82V-42" stroke="#ffc94d" stroke-width="7"/><ellipse cy="-40" rx="58" ry="${10 + lv * 16}" fill="#ffc94d"/>${lv > 0 ? [-40, -20, 0, 20, 40].map((x, i) => `<circle cx="${x}" cy="${-46 - lv * 12 + Math.abs(x) / 6}" r="11" fill="${i % 2 ? "#ffe07f" : "#ffc94d"}" stroke="#d98220" stroke-width="2"/>`).join("") + gem(-10, -58 - lv * 12, 1.3, "#ff7fb0", "#b8336e") + gem(28, -52 - lv * 10, 1.1, "#7fe7ff", "#2a86c4") : ""}<path d="M-64-38H64V0Q64 8 56 8H-56Q-64 8-64 0Z" fill="#a8501f" stroke="#ffc94d" stroke-width="5"/><path d="M-34-38V8M34-38V8" stroke="#ffc94d" stroke-width="7"/><rect x="-13" y="-46" width="26" height="28" rx="6" fill="#ffe07f" stroke="#c96f16" stroke-width="3"/><circle cy="-34" r="4" fill="#6b2f0c"/><path d="M0-32V-25" stroke="#6b2f0c" stroke-width="4"/></g>`;
+const pic = (th, low, inner) => `<svg viewBox="${low ? "0 84 390 216" : "0 0 390 300"}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sk${th}" x2="0" y2="1"><stop stop-color="${COL[th][0]}"/><stop offset=".72" stop-color="${COL[th][1]}"/><stop offset="1" stop-color="${COL[th][2]}"/></linearGradient></defs><rect x="-400" width="1200" height="300" fill="url(#sk${th})"/>${BACK[th]()}${inner}</svg>`;
+let quip = 0;
+const SAY = { happy: ["寶庫還滿滿的！", "今天想吃什麼？", "金幣亮晶晶的"], ok: ["花得剛剛好", "還剩不少喔", "記得記帳"], low: ["剩一點點，省著用", "快見底了"], worry: ["超支了，先用備用金補"], sleep: ["記完了，我來守夜", "呼……晚安"], late: ["前面的帳還沒記完喔"], save: ["這些我都守著", "慢慢存，不急"], month: ["這個月的帳都在這"], set: ["想換個地方住嗎？"], friends: ["找朋友的龍玩！"], hi: ["你好，我來幫你守錢"] };
+function scene(title, right, { lv = 0, mood = "happy", say = mood, low = false, box = null, plq = false } = {}) {
+  const t = TH[theme], q = SAY[say], cx = 252, lift = plq ? 30 : 0;
+  lv = Math.min(lv, low ? .5 : .84); const up = Math.round(lv * 6) * 11;
+  const body = `<g transform="translate(0 ${-lift})">` + (box === null ? hoard(lv, cx) + pet(mood, V ? t.pal : t.pet, cx, 288 - up, low ? .76 : .9) : pet(mood, V ? t.pal : t.pet, 306, 296, .74) + chest(180, 286, box)) + "</g>";
+  return `<div class="scene ${low ? "low" : ""}">${pic(theme, low, body)}<div class="hd"><h1>${title}</h1>${right || ""}</div><div class="say" aria-hidden="true">${esc(q[quip % q.length])}</div></div>`;
+}
+const ICON = [[/餐|飯|食|早|午|晚|吃|宵/, "🍜"], [/飲|咖啡|茶/, "🧋"], [/交通|車|捷運|油|高鐵/, "🚃"], [/娛樂|遊戲|玩|電影/, "🎮"], [/書|學|文具|課/, "📚"], [/衣|鞋|服/, "👕"], [/日用|生活|家/, "🧺"], [/醫|藥|健/, "🩹"], [/房|租/, "🏠"], [/電話|網路|手機/, "📱"], [/訂閱|會員|影音/, "📺"], [/約|禮|情/, "🎁"], [/寵|貓|狗/, "🐾"], [/水電|電費|水費/, "💡"]];
+const icon = n => (ICON.find(x => x[0].test(n)) || [0, "💰"])[1];
+const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+function coins(from, to, n = 9) {
+  if (calm() || !from || !to) return; const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2, dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y;
+  for (let i = 0; i < n; i++) { const c = document.createElement("i"); c.className = "fly"; c.style.left = x + "px"; c.style.top = y + "px"; document.body.append(c); const s = (i - n / 2) * 13;
+    c.animate([{ transform: "scale(.4)" }, { transform: `translate(${dx * .4 + s * 2}px,${dy * .4 - 50}px) rotate(200deg)`, offset: .5 }, { transform: `translate(${dx + s * .4}px,${dy}px) rotate(500deg) scale(.7)`, opacity: .9 }], { duration: 620 + i * 35, easing: "ease-in-out" }).onfinish = () => c.remove(); }
+}
+let shown = null;
+function roll() { const e = $("[data-roll]"); if (!e) { shown = null; return; } const to = +e.dataset.roll, k = (V?.id || "") + D.active, from = shown?.k === k ? shown.v : to; shown = { k, v: to }; if (from === to || calm()) return;
+  const t0 = performance.now(), step = t => { if (!e.isConnected) return; const p = Math.min(1, (t - t0) / 550); e.textContent = f(from + (to - from) * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+/* 每個 h2 和它底下的內容包成一塊掛著緞帶的面板 */
+function panels() { for (const h of [...app.children].filter(x => x.tagName === "H2")) { const s = document.createElement("section"); s.className = "pn"; h.before(s); let n = h; do { const next = n.nextElementSibling; s.append(n); n = next; } while (n && n.tagName !== "H2" && !n.matches(".main,.stop")); } }
+
 /* ---------- 開始使用與每月開帳 ---------- */
-const catList = () => live().map(c => `<${V ? "div" : "button"} class="li" data-go="cat" data-id="${c.id}"><span class="n">${esc(c.name)}</span><b>${f(c.daily)} 元／天</b></${V ? "div" : "button"}>`).join("") || `<p class="dim">還沒有類別</p>`;
-const fixList = () => D.fixed.map(x => `<${V ? "div" : "button"} class="li" data-go="fix" data-id="${x.id}"><span class="n">${esc(x.name)}<small>${x.due_day ? `每月 ${x.due_day} 號` : "沒有固定日期"}</small></span><b>${f(x.amount)} 元</b></${V ? "div" : "button"}>`).join("") || `<p class="dim">還沒有固定開銷</p>`;
+const catList = () => live().map(c => `<${V ? "div" : "button"} class="li" data-go="cat" data-id="${c.id}"><span class="ic" aria-hidden="true">${icon(c.name)}</span><span class="n">${esc(c.name)}</span><b>${f(c.daily)} 元／天</b></${V ? "div" : "button"}>`).join("") || `<p class="dim">還沒有類別</p>`;
+const fixList = () => D.fixed.map(x => `<${V ? "div" : "button"} class="li" data-go="fix" data-id="${x.id}"><span class="ic" aria-hidden="true">${icon(x.name)}</span><span class="n">${esc(x.name)}<small>${x.due_day ? `每月 ${x.due_day} 號` : "沒有固定日期"}</small></span><b>${f(x.amount)} 元</b></${V ? "div" : "button"}>`).join("") || `<p class="dim">還沒有固定開銷</p>`;
 function setup() {
   $("#nav").innerHTML = "";
   if (!D.prev && step < 2) {
     app.innerHTML = step === 0
-      ? `<h1>序光金庫</h1><p class="dim">第 1 步，共 3 步</p><h2>每個月一定要付的錢</h2><p class="dim">房租、電話費、訂閱這類。沒有的話可以直接下一步。</p>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><button class="main" data-go="step" data-n="1">下一步</button>`
-      : `<h1>序光金庫</h1><p class="dim">第 2 步，共 3 步</p><h2>每天打算花多少</h2><p class="dim">點一下常用的，或自己新增類別。</p>${catList()}
+      ? `${scene("序光金庫", `<span class="dim">第 1 步，共 3 步</span>`, { lv: .2, say: "hi" })}<h2>每個月一定要付的錢</h2><p class="dim">房租、電話費、訂閱這類。沒有的話可以直接下一步。</p>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><button class="main" data-go="step" data-n="1">下一步</button>`
+      : `${scene("序光金庫", `<span class="dim">第 2 步，共 3 步</span>`, { lv: .5, say: "hi" })}<h2>每天打算花多少</h2><p class="dim">點一下常用的，或自己新增類別。</p>${catList()}
         <div class="row2">${["餐費", "交通", "娛樂"].filter(n => !live().some(c => c.name === n)).map(n => `<button class="sub" data-go="cat" data-name="${n}">＋ ${n}</button>`).join("")}</div>
         <button class="link" data-go="cat">＋ 自訂類別</button><p style="margin-top:12px">一天合計 <b class="g">${f(daily())}</b> 元</p>
-        <button class="main" data-go="step" data-n="2" ${daily() ? "" : "disabled"}>下一步</button><button class="link" data-go="step" data-n="0">上一步</button>`;
+        <button class="main" data-go="step" data-n="2" ${daily() ? "" : "disabled"}>下一步</button><button class="link stop" data-go="step" data-n="0">上一步</button>`;
     return;
   }
   const p = D.prev, m = +D.today.slice(5, 7);
-  app.innerHTML = `<h1>${m} 月開帳</h1>${p ? review(p) : `<p class="dim">第 3 步，共 3 步</p>`}
+  app.innerHTML = `${scene(`${m} 月開帳`, p ? "" : `<span class="dim">第 3 步，共 3 步</span>`, { lv: .9, low: !!p, say: p ? "month" : "hi" })}${p ? review(p) : ""}
+    <h2>這個月的錢</h2>
     ${monthForm({ opening: p ? Math.max(0, p.left) : "", has_allowance: true, received_on: null, save_amount: "" }, p)}
     ${p ? "" : `<h2>原本就有的（沒有就空著）</h2>${inp("ir", "備用金")}${inp("is", "存款")}`}
-    <p id="fc" class="note" aria-live="polite"></p><button class="main" data-go="mopen">開始這個月</button>${p ? "" : `<button class="link" data-go="step" data-n="1">上一步</button>`}`;
+    <p id="fc" class="note stop" aria-live="polite"></p><button class="main" data-go="mopen">開始這個月</button>${p ? "" : `<button class="link" data-go="step" data-n="1">上一步</button>`}`;
   forecast();
 }
 const review = p => `<div class="note"><b>上個月回顧</b><p>花了 ${f(p.spent)} 元，${p.to_reserve >= 0 ? `存進備用金 ${f(p.to_reserve)} 元` : `動用備用金 ${f(-p.to_reserve)} 元`}。</p><p class="dim">${p.cats.map(c => `${esc(c.name)} ${f(c.total)}`).join("、")}</p></div>`;
@@ -121,26 +241,28 @@ function today() {
   const spent = c => sum(rows.filter(s => s.cat_id === c.id && s.src === "day"), "amount");
   let why = "";
   if (!D.closed && D.budget < want) why = wait && !late ? "零用錢還沒到，先用手上的錢平均分。" : "剩下的錢或前幾天的超支，讓這天的預算調低了。";
-  const head = D.closed ? (r => `<p class="dim" style="margin-top:22px">今天記完了</p><div class="big sm ${r.spent > r.budget ? "r" : "s"}">${r.skipped ? "已跳過" : r.spent > r.budget ? `超支 ${f(r.spent - r.budget)}` : `省下 ${f(r.budget - r.spent)}`}</div>
-      <p class="dim">預算 ${f(r.budget)}，花了 ${f(r.spent)}。${r.short ? `備用金不夠，有 ${f(r.short)} 元會分攤到後面幾天。` : r.spent > r.budget ? "已從備用金扣掉。" : r.skipped ? "" : "已放進備用金。"}</p>
-      ${D.last_closed === a ? `<button class="link" data-go="reopen">漏記了，重新打開</button>` : ""}`)(D.closed_row)
-    : `<p class="dim" style="margin-top:22px">${late ? `${md(a)} 還能花` : "今天還能花"}</p><div class="big ${left < 0 ? "r" : ""}">${f(left)}</div>
-      <div class="bar"><i style="width:${D.budget ? Math.max(0, Math.min(100, left / D.budget * 100)) : 0}%"></i></div>
-      <p class="dim">預算 ${f(D.budget)}，已花 ${f(D.spent)}${left < 0 ? `。超出的會先從備用金（${f(D.reserve)}）扣` : ""}</p>${why ? `<p class="dim">${why}</p>` : ""}`;
-  app.innerHTML = `<div class="top"><h1>序光金庫</h1><span class="dim">${md(a)}（${wk(a)}）</span></div>
+  const rate = D.budget ? Math.max(0, Math.min(1, left / D.budget)) : 0, cr = D.closed_row;
+  const mood = D.closed ? "sleep" : left < 0 ? "worry" : rate > .6 ? "happy" : "ok", say = late ? "late" : mood === "ok" && rate < .3 ? "low" : mood;
+  const head = D.closed ? `<div class="plq"><p class="dim">今天記完了</p><div class="big sm ${cr.spent > cr.budget ? "r" : "s"}">${cr.skipped ? "已跳過" : cr.spent > cr.budget ? `超支 ${f(cr.spent - cr.budget)}` : `省下 ${f(cr.budget - cr.spent)}`}</div>
+      <p class="dim">預算 ${f(cr.budget)}，花了 ${f(cr.spent)}。${cr.short ? `備用金不夠，有 ${f(cr.short)} 元會分攤到後面幾天。` : cr.spent > cr.budget ? "已從備用金扣掉。" : cr.skipped ? "" : "已放進備用金。"}</p>
+      ${D.last_closed === a ? `<button class="link" data-go="reopen">漏記了，重新打開</button>` : ""}</div>`
+    : `<div class="plq"><p class="dim">${late ? `${md(a)} 還能花` : "今天還能花"}</p><div class="big ${left < 0 ? "r" : "g"}" data-roll="${left}">${f(left)}</div>
+      <div class="bar"><i style="width:${rate * 100}%"></i></div>
+      <p class="dim">預算 ${f(D.budget)}，已花 ${f(D.spent)}${left < 0 ? `。超出的會先從備用金（${f(D.reserve)}）扣` : ""}</p>${why ? `<p class="dim">${why}</p>` : ""}</div>`;
+  app.innerHTML = `${scene("序光金庫", `<span class="dim">${md(a)}（${wk(a)}）</span>`, { lv: D.closed ? Math.max(0, Math.min(1, 1 - cr.spent / (cr.budget || 1))) : rate, mood, say, plq: true })}
+    ${head}
     ${late ? `<div class="note">${V ? `<b>${md(a)} 的帳還沒記完</b>` : `<b>先補 ${md(a)} 的帳</b><p class="dim">那天沒有按「記完了」。補上花費後結算；不記得就跳過，不會算進備用金。</p>`}</div>` : ""}
     ${wait && !late ? `<div class="note"><b>${V ? "這個月的零用錢還沒拿到" : "這個月的零用錢拿到了嗎？"}</b><p class="dim">預計 ${f(m.allowance)} 元</p><button class="sub" data-go="got">拿到了</button></div>` : ""}
-    ${head}
-    ${V ? `<h2>各類別</h2>${live().map(c => `<div class="li"><span class="n">${esc(c.name)}</span><b>${f(spent(c))} / ${f(c.daily)}</b></div>`).join("") || `<p class="dim">還沒有類別</p>`}` : `<h2>${D.closed ? "還有大筆支出要記？" : "記一筆"}</h2>
-    <input id="amt" class="amt" inputmode="numeric" autocomplete="off" placeholder="金額" aria-label="金額">
-    <input id="nt" style="margin-top:8px" maxlength="60" placeholder="備註（可不填）" aria-label="備註">
-    <label class="ck"><input type="checkbox" id="ur" ${D.closed || useRes ? "checked" : ""} ${D.closed ? "disabled" : ""}>用備用金付（有 ${f(D.reserve)} 元，不算今天的預算）</label>
-    <p class="dim">點類別就會存起來</p>
-    <div class="chips">${live().map(c => `<button data-go="spend" data-id="${c.id}">${esc(c.name)}<small>${f(spent(c))} / ${f(c.daily)}</small></button>`).join("")}<button data-go="spend" data-id="">其他</button></div>`}
+    ${V ? `<h2>各類別</h2>${live().map(c => `<div class="li"><span class="ic" aria-hidden="true">${icon(c.name)}</span><span class="n">${esc(c.name)}</span><b>${f(spent(c))} / ${f(c.daily)}</b></div>`).join("") || `<p class="dim">還沒有類別</p>`}` : `<h2>${D.closed ? "還有大筆支出要記？" : "記一筆"}</h2>
+    <div class="ent"><input id="amt" class="amt" inputmode="numeric" autocomplete="off" placeholder="金額" aria-label="金額">
+    <input id="nt" maxlength="60" placeholder="備註，可不填" aria-label="備註"></div>
+    <label class="ck"><input type="checkbox" id="ur" ${D.closed || useRes ? "checked" : ""} ${D.closed ? "disabled" : ""}>用備用金付（剩 ${f(D.reserve)} 元）</label>
+    <p class="dim">輸入金額，再點類別就存好了</p>
+    <div class="chips">${live().map(c => `<button data-go="spend" data-id="${c.id}"><span class="md ${spent(c) > c.daily ? "over" : ""}" style="--p:${c.daily ? Math.min(100, spent(c) / c.daily * 100) : 0}" aria-hidden="true">${icon(c.name)}</span>${esc(c.name)}<small>${f(spent(c))} / ${f(c.daily)}</small></button>`).join("")}<button data-go="spend" data-id=""><span class="md" style="--p:0" aria-hidden="true">💰</span>其他</button></div>`}
     ${rows.length ? `<h2>${late ? md(a) : "今天"}的紀錄</h2>${rows.map(spendRow).join("")}` : ""}
     ${D.closed ? "" : `<button class="main" data-go="close">${late ? `${md(a)} 記完了` : "今天記完了"}</button>${late ? `<button class="link" data-go="skip">不記得了，跳過這天</button>` : ""}`}`;
 }
-const spendRow = s => `<div class="li"><span class="n">${esc(cname(s.cat_id))}<small>${[s.src === "reserve" ? "備用金付" : "", esc(s.note || "")].filter(Boolean).join("・")}</small></span><b>${f(s.amount)}</b>${D.closed && s.src === "day" ? "" : `<button class="x" data-go="unspend" data-id="${s.id}" aria-label="刪除 ${esc(cname(s.cat_id))} ${s.amount} 元">✕</button>`}</div>`;
+const spendRow = s => `<div class="li"><span class="ic" aria-hidden="true">${icon(cname(s.cat_id))}</span><span class="n">${esc(cname(s.cat_id))}<small>${[s.src === "reserve" ? "備用金付" : "", esc(s.note || "")].filter(Boolean).join("・")}</small></span><b>${f(s.amount)}</b>${D.closed && s.src === "day" ? "" : `<button class="x" data-go="unspend" data-id="${s.id}" aria-label="刪除 ${esc(cname(s.cat_id))} ${s.amount} 元">✕</button>`}</div>`;
 
 /* ---------- 本月 ---------- */
 function month() {
@@ -148,31 +270,31 @@ function month() {
   const inc = sum(D.income, "amount"), fx = sum(D.month_fixed, "amount"), all = m.opening + (m.received_on ? m.allowance : 0) + inc - fx - m.saved, res = all - day - D.avail_now;
   const by = [...new Set(inM.map(s => s.cat_id))].map(i => ({ n: cname(i), t: sum(inM.filter(s => s.cat_id === i), "amount") })).sort((a, b) => b.t - a.t), mx = by[0]?.t || 1;
   const L = (n, v, c = "") => `<div class="li ${c}"><span class="n">${n}</span><b>${v < 0 ? "−" : ""}${f(Math.abs(v))}</b></div>`;
-  app.innerHTML = `<div class="top"><h1>${+m.month.slice(5, 7)} 月</h1><button class="link" data-go="medit">調整</button></div>
-    <p class="dim" style="margin-top:14px">這個月還能用</p><div class="big sm">${f(D.avail_now)}</div><p class="dim">含今天還有 ${daysLeft()} 天</p>
+  app.innerHTML = `${scene(`${+m.month.slice(5, 7)} 月`, `<button class="sub" data-go="medit">調整</button>`, { lv: all > 0 ? Math.max(0, Math.min(1, D.avail_now / all)) : 0, low: true, say: "month", plq: true })}
+    <div class="plq"><p class="dim">這個月還能用</p><div class="big sm g">${f(D.avail_now)}</div><p class="dim">含今天還有 ${daysLeft()} 天</p></div>
     <h2>錢去哪了</h2>${L("月初手上的錢", m.opening)}${m.has_allowance ? (m.received_on ? L("零用錢", m.allowance) : `<div class="li"><span class="n">零用錢<small>還沒拿到，先不算</small></span><button class="sub" data-go="got">拿到了</button></div>`) : ""}${inc ? L("其他收入", inc) : ""}${L("固定開銷", -fx)}${L("存款", -m.saved)}${L("每日花費", -day)}${L(res < 0 ? "備用金補回來" : "放進備用金", -res)}${L("還能用", D.avail_now, "sum")}
     <button class="link" data-go="inc">＋ 其他收入</button>
     ${D.income.map(x => `<div class="li"><span class="n">${esc(x.note || "收入")}<small>${md(x.day)}</small></span><b>${f(x.amount)}</b><button class="x" data-go="incdel" data-id="${x.id}" aria-label="刪除這筆收入">✕</button></div>`).join("")}
     <h2>固定開銷</h2>${D.month_fixed.map(x => `<label class="li"><input type="checkbox" data-paid="${x.id}" ${x.paid ? "checked" : ""}><span class="n">${esc(x.name)}<small>${x.due_day ? `${x.due_day} 號` : ""}${x.paid ? " 已付" : ""}</small></span><b>${f(x.amount)}</b></label>`).join("") || `<p class="dim">這個月沒有</p>`}
-    <h2>花在哪一類</h2>${by.map(c => `<div style="margin:10px 0"><div class="top"><span>${esc(c.n)}</span><b>${f(c.t)}</b></div><div class="bar" style="margin:4px 0"><i style="width:${c.t / mx * 100}%"></i></div></div>`).join("") || `<p class="dim">還沒有花費</p>`}
-    ${inM.length ? `<h2>所有花費</h2>${inM.map(s => `<div class="li"><span class="n">${esc(cname(s.cat_id))}<small>${md(s.day)}${s.src === "reserve" ? "・備用金付" : ""}${s.note ? "・" + esc(s.note) : ""}</small></span><b>${f(s.amount)}</b></div>`).join("")}` : ""}`;
+    <h2>花在哪一類</h2>${by.map(c => `<div style="margin:10px 0"><div class="top"><span>${icon(c.n)} ${esc(c.n)}</span><b>${f(c.t)}</b></div><div class="bar" style="margin:4px 0"><i style="width:${c.t / mx * 100}%"></i></div></div>`).join("") || `<p class="dim">還沒有花費</p>`}
+    ${inM.length ? `<h2>所有花費</h2>${inM.map(s => `<div class="li"><span class="ic" aria-hidden="true">${icon(cname(s.cat_id))}</span><span class="n">${esc(cname(s.cat_id))}<small>${md(s.day)}${s.src === "reserve" ? "・備用金付" : ""}${s.note ? "・" + esc(s.note) : ""}</small></span><b>${f(s.amount)}</b></div>`).join("")}` : ""}`;
 }
 
 /* ---------- 存款、設定 ---------- */
 function save() {
-  app.innerHTML = `<h1>存款</h1><p class="dim" style="margin-top:14px">存著的錢，超支也不會動到</p><div class="big g">${f(D.saving)}</div>
-    <div class="row2"><button class="sub" data-go="move" data-k="adds">存一筆</button><button class="sub" data-go="move" data-k="s2r">拿出來</button></div>
-    <h2>備用金</h2><p class="dim">每天沒花完的放這裡，超支時先從這裡扣</p><div class="big sm s">${f(D.reserve)}</div>
+  app.innerHTML = `${scene("存款", "", { box: Math.min(1, D.saving / 20000), say: "save", plq: true })}<div class="plq"><p class="dim">存著的錢，超支也不會動到</p><div class="big g">${f(D.saving)}</div>
+    <div class="row2"><button class="sub" data-go="move" data-k="adds">存一筆</button><button class="sub" data-go="move" data-k="s2r">拿出來</button></div></div>
+    <h2>備用金</h2><p class="dim">每天沒花完的放這裡，超支時先從這裡扣</p><div class="big sm s" style="text-align:center">${f(D.reserve)}</div>
     <div class="row2"><button class="sub" data-go="move" data-k="r2s">轉到存款</button><button class="sub" data-go="move" data-k="addr">放一筆進來</button></div>
     <h2>最近進出</h2>${D.ledger.map(x => `<div class="li"><span class="n">${x.pot === "saving" ? "存款" : "備用金"}<small>${md(x.day)}・${esc(x.note || (x.kind === "spend" ? "付大筆支出" : ""))}</small></span><b class="${x.amount < 0 ? "r" : "s"}">${x.amount < 0 ? "−" : "+"}${f(Math.abs(x.amount))}</b></div>`).join("") || `<p class="dim">還沒有紀錄</p>`}`;
 }
 function settings() {
-  app.innerHTML = `<h1>設定</h1><h2>每日預算</h2>${catList()}<p style="margin-top:10px">一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="cat">＋ 新增類別</button>
+  app.innerHTML = `${scene("設定", "", { lv: .4, low: true, say: "set" })}${V ? "" : `<h2>金庫主題</h2><div class="ths">${Object.entries(TH).map(([k, t]) => `<button data-go="theme" data-k="${k}" aria-pressed="${k === theme}">${pic(k, false, hoard(.5, 195) + pet("happy", t.pet, 195, 255, .95))}${t.n}</button>`).join("")}</div>`}<h2>每日預算</h2>${catList()}<p style="margin-top:10px">一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="cat">＋ 新增類別</button>
     <h2>固定開銷</h2>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><p class="dim">改金額會同步到這個月還沒付的項目。</p>
     <h2>其他</h2><p class="dim">每天凌晨 2 點換日。</p><a class="link keep" href="index.html" style="display:inline-block;padding:10px 4px">回序光計畫</a>`;
 }
 function friends() {
-  app.innerHTML = `<h1>好友</h1><p class="dim" style="margin-top:8px">兩個人都開啟，才會看到彼此的金庫。對方有變動會馬上更新。</p>
+  app.innerHTML = `${scene("好友", "", { lv: .4, low: true, say: "friends" })}<p class="dim" style="margin-top:16px">兩個人都開啟，才會看到彼此的金庫。對方有變動會馬上更新。</p>
     ${FL.map(x => `<div class="note"><b>${esc(x.name)}</b><p class="dim">${x.both_on ? "正在互看" : x.mine ? "你開啟了，等對方也開啟" : x.theirs ? "對方已開啟，等你同意" : "還沒開啟"}</p>
       <div class="row2">${x.both_on ? `<button class="main" style="margin:0" data-go="peer" data-id="${x.id}">看${esc(x.name)}的金庫</button>` : ""}${x.mine ? `<button class="sub" data-go="unshare" data-id="${x.id}">${x.both_on ? "停止互看" : "取消"}</button>` : `<button class="sub" data-go="share" data-id="${x.id}">開啟互看</button>`}</div></div>`).join("") || `<div class="note">還沒有好友。到序光計畫右上角的「好友」加好友，再回來這裡。</div>`}
     <a class="link" href="index.html" style="display:inline-block;padding:10px 4px">去序光計畫加好友</a>`;
@@ -181,16 +303,17 @@ function render() {
   document.body.classList.toggle("ro", !!V);
   if (!V && tab === "friends" && (D.month || D.pending || D.prev)) { nav(); return friends(); }
   if (!D.month && !D.pending) {
-    if (!V) return setup();
+    if (!V) { setup(); return panels(); }
     if (tab === "today" || tab === "month") tab = "set";
   }
   nav();
   if (!D.month && tab === "month") tab = V && !D.pending ? "set" : "today";
   ({ today, month, save, set: settings })[tab]();
+  panels(); roll();
   if (V) app.insertAdjacentHTML("afterbegin", `<div class="peer"><span>${esc(V.name)}的金庫${D.month ? "" : "（這個月還沒開帳）"}</span><button class="link keep" data-go="home">回我的</button></div>`);
 }
 function nav() {
-  $("#nav").innerHTML = `<nav><div>${[["today", "今天"], ["month", "本月"], ["save", "存款"], ["set", "設定"]].concat(V ? [] : [["friends", "好友"]]).filter(x => D.month || x[0] !== "month" && !(V && !D.pending && x[0] === "today")).map(([k, n]) => `<button data-go="tab" data-k="${k}" ${tab === k ? 'aria-current="page"' : ""}>${n}</button>`).join("")}</div></nav>`;
+  $("#nav").innerHTML = `<nav><div>${[["today", "今天"], ["month", "本月"], ["save", "存款"], ["set", "設定"]].concat(V ? [] : [["friends", "好友"]]).filter(x => D.month || x[0] !== "month" && !(V && !D.pending && x[0] === "today")).map(([k, n]) => `<button data-go="tab" data-k="${k}" ${tab === k ? 'aria-current="page"' : ""}><span aria-hidden="true">${{ today: "🪙", month: "📜", save: "💎", set: "🎨", friends: "🐲" }[k]}</span>${n}</button>`).join("")}</div></nav>`;
 }
 
 /* ---------- 動作 ---------- */
@@ -201,6 +324,7 @@ let cur = null;
 const MV = { adds: ["存一筆到存款", "另外放錢進存款，不從這個月的預算扣。"], s2r: ["從存款拿出來", "會放進備用金，要花的時候勾「用備用金付」。"], r2s: ["備用金轉到存款", "轉過去之後，超支就不會動到它。"], addr: ["放一筆進備用金", "另外放錢進來，不從這個月的預算扣。"] };
 const fr = d => FL.find(x => x.id === d.id);
 const GO = {
+  theme: d => { theme = d.k; try { localStorage.setItem("treasury_theme", theme); } catch (_) {} applyTheme(); const y = scrollY; render(); scrollTo(0, y); },
   share: d => { cur = fr(d); sheet(`<h2>跟${esc(cur.name)}互看？</h2><p style="margin-top:10px">${esc(cur.name)}會看到你金庫的全部內容：零用錢、每筆花費和備註、其他收入、固定開銷、每日預算、存款和備用金。</p><p class="dim" style="margin-top:8px">${cur.theirs ? "對方已經開啟，你按下去就會開始互看。" : "要等對方也開啟才會開始互看。"}只能看，不能改。隨時可以關掉。</p>`, "開啟互看", "shareok"); },
   shareok: async () => { const w = cur.theirs; await rpc("share_set", { p_friend: cur.id, p_on: true }); await done(w ? "開始互看了" : "已開啟，等對方也開啟"); },
   unshare: async d => { await rpc("share_set", { p_friend: d.id, p_on: false }); await done("已關閉，對方看不到了"); },
@@ -218,9 +342,9 @@ const GO = {
   meditok: async () => { const v = readMonth(); if (v.p_has && !v.p_allowance) throw new Error("請輸入零用錢金額，或取消勾選"); await rpc("month_save", v); await done("已更新"); },
   got: () => sheet(`<h2>零用錢拿到了</h2>${inp("ga", "實際拿到多少", D.month.allowance)}${inp("gs", "這個月存多少（拿得少就調低）", D.month.save_amount)}`, "確認", "gotok"),
   gotok: async () => { if (!num("#ga")) throw new Error("請輸入金額"); await rpc("month_save", { p_opening: D.month.opening, p_has: true, p_allowance: num("#ga"), p_due: null, p_received: true, p_save: num("#gs") }); await done("零用錢入帳了"); },
-  spend: async d => { const n = num("#amt"); if (!n) { $("#amt").focus(); throw new Error("先輸入金額"); } const r = $("#ur").checked; await rpc("spend_add", { p_day: D.active, p_cat: d.id ? +d.id : null, p_amount: n, p_note: $("#nt").value, p_src: r ? "reserve" : "day" }); useRes = false; await done(`記下 ${f(n)} 元`); },
+  spend: async d => { const n = num("#amt"); if (!n) { $("#amt").focus(); throw new Error("先輸入金額"); } const r = $("#ur").checked; await rpc("spend_add", { p_day: D.active, p_cat: d.id ? +d.id : null, p_amount: n, p_note: $("#nt").value, p_src: r ? "reserve" : "day" }); useRes = false; coins($(".pet"), document.querySelector(`[data-go="spend"][data-id="${d.id}"]`)); await done(`記下 ${f(n)} 元`); },
   unspend: async (d, b) => { if (!arm(b, "確定？")) return; await rpc("spend_del", { p_id: +d.id }); await done("已刪除"); },
-  close: async () => { const r = await rpc("close", { p_day: D.active }); await done(r.short ? `備用金補了 ${f(r.cover)}，剩 ${f(r.short)} 元分攤到後面` : r.cover ? `從備用金扣了 ${f(r.cover)} 元` : `${f(r.to_reserve)} 元進備用金`); scrollTo(0, 0); },
+  close: async () => { const r = await rpc("close", { p_day: D.active }); if (r.to_reserve) coins($("[data-roll]"), $('nav [data-k="save"]'), 12); await done(r.short ? `備用金補了 ${f(r.cover)}，剩 ${f(r.short)} 元分攤到後面` : r.cover ? `從備用金扣了 ${f(r.cover)} 元` : `${f(r.to_reserve)} 元進備用金`); scrollTo(0, 0); },
   skip: async () => { await rpc("close", { p_day: D.active, p_skip: true }); await done("已跳過"); scrollTo(0, 0); },
   reopen: async () => { await rpc("reopen", { p_day: D.active }); await done("重新打開了"); },
   inc: () => { sheet(`<h2>其他收入</h2>${inp("ia", "金額")}<label class="f">從哪來<input id="in" maxlength="60" placeholder="打工、紅包"></label>`, "加入", "incok"); $("#ia").focus(); },
@@ -232,6 +356,7 @@ const GO = {
   login: async () => { const { error } = await db.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value }); if (error) throw new Error("登入失敗，請檢查 Email 和密碼"); await load(); render(); listen(); }
 };
 let busy = false;
+document.addEventListener("click", e => { const p = e.target.closest("[data-pet]"); if (!p) return; p.classList.remove("hop"); p.getBoundingClientRect(); p.classList.add("hop"); quip++; const s = $(".say"), k = Object.values(SAY).find(a => a.includes(s?.textContent)); if (k) s.textContent = k[quip % k.length]; });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-go]"); if (!b || busy || (V && !["tab", "home", "shut"].includes(b.dataset.go))) return; busy = true; try { await GO[b.dataset.go](b.dataset, b); } catch (x) { toast(x.message); if (dlg.open) { let w = $("#derr"); if (!w) { w = document.createElement("p"); w.id = "derr"; w.className = "r"; w.setAttribute("role", "alert"); dlg.querySelector(".main").before(w); } w.textContent = x.message; } } finally { busy = false; } });
 document.addEventListener("input", e => { if (/^m[ohars]$/.test(e.target.id)) forecast(); if (e.target.id === "ur") useRes = e.target.checked; });
 document.addEventListener("change", async e => { const i = e.target.dataset.paid; if (!i || V) return; try { await rpc("fixed_paid", { p_id: +i, p_paid: e.target.checked }); await done(); } catch (x) { e.target.checked = !e.target.checked; toast(x.message); } });
@@ -253,12 +378,13 @@ function listen() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
 const lerr = /[?&#]error=/.test(location.search + location.hash);
-const loginPage = () => { app.innerHTML = `<h1>序光金庫</h1><p class="dim" style="margin-top:8px">用序光計畫的帳號登入</p>${lerr ? `<p class="r" role="alert" style="margin-top:10px">Google 登入沒有完成，請再試一次。</p>` : ""}<button class="main" data-go="google">用 Google 登入</button><p class="dim" style="margin-top:24px">或用 Email 和密碼</p><label class="f">Email<input id="em" type="email" autocomplete="username"></label><label class="f">密碼<input id="pw" type="password" autocomplete="current-password"></label><button class="sub" data-go="login" style="width:100%;margin-top:16px">登入</button>`; };
+const loginPage = () => { app.innerHTML = `${scene("序光金庫", "", { lv: .7, say: "hi" })}<p style="margin-top:18px;text-align:center">用序光計畫的帳號登入</p>${lerr ? `<p class="r" role="alert" style="margin-top:10px">Google 登入沒有完成，請再試一次。</p>` : ""}<button class="main" data-go="google">用 Google 登入</button><p class="dim" style="margin-top:24px">或用 Email 和密碼</p><label class="f">Email<input id="em" type="email" autocomplete="username"></label><label class="f">密碼<input id="pw" type="password" autocomplete="current-password"></label><button class="sub" data-go="login" style="width:100%;margin-top:16px">登入</button>`; };
+applyTheme();
 (async () => { try {
   if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; s.onload = ok; s.onerror = () => no(new Error("網路連不上")); document.head.append(s); });
   db = supabase.createClient(URL_, KEY); const { data } = await db.auth.getSession();
   if (!data.session) return loginPage(); await load(); render(); listen();
-} catch (e) { app.innerHTML = `<h1>序光金庫</h1><p style="margin:12px 0">打不開：${esc(e.message)}</p><button class="main" onclick="location.reload()">再試一次</button>`; } })();
+} catch (e) { app.innerHTML = `<h1 style="padding-top:30px">序光金庫</h1><p style="margin:12px 0">打不開：${esc(e.message)}</p><button class="main" onclick="location.reload()">再試一次</button>`; } })();
 </script>
 </body>
 </html>
