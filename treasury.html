@@ -41,6 +41,8 @@ button.li{width:100%;text-align:left;border-radius:0;padding:0}
 .sum{border-top:1px solid var(--gold)}
 nav{position:fixed;inset:auto 0 0;background:#171b24;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav div{max-width:520px;margin:auto;display:flex}nav button{flex:1;min-height:58px;color:var(--dim)}nav button[aria-current]{color:var(--gold);font-weight:650}
+.ro .main,.ro .sub,.ro .link:not(.keep),.ro .x{display:none}.ro input{pointer-events:none}
+.peer{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#20302f;border-radius:12px;padding:4px 14px;margin-bottom:16px}.peer span{min-width:0;overflow-wrap:anywhere}
 dialog{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;background:var(--card);color:var(--ink);border:0;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto}
 dialog::backdrop{background:#0009}dialog h2{margin:0}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--ink);color:#1a1d26;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}
@@ -58,10 +60,11 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const f = n => Math.round(n || 0).toLocaleString("en-US");
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`, wk = d => "日一二三四五六"[new Date(d + "T12:00").getDay()];
 const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+let V = null, FL = [];   // V：正在看的好友 {id,name}；FL：好友清單
 let db, D, tab = "today", step = 0, useRes = false, tt;
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 3200); };
 const rpc = async (n, a) => { const { data, error } = await db.rpc("treasury_" + n, a); if (error) throw new Error(/fetch|network/i.test(error.message) ? "網路連不上，這筆還沒存" : /violates check/.test(error.message) ? "名稱或金額不對，請檢查一下" : error.message); return data; };
-const load = async () => { D = await rpc("state"); };
+const load = async () => { const v = V, [d, fl] = await Promise.all([v ? rpc("friend_state", { p_friend: v.id }) : rpc("state"), rpc("friends")]); if (v !== V) return; D = d; FL = fl; };
 const num = id => { const v = $(id).value.replace(/[,\s]/g, ""); if (v === "") return 0; if (!/^\d{1,9}$/.test(v)) throw new Error("金額請輸入整數"); return +v; };
 const inp = (id, label, v, ph = "0") => `<label class="f">${label}<input id="${id}" inputmode="numeric" autocomplete="off" value="${v ?? ""}" placeholder="${ph}"></label>`;
 const live = () => D.cats.filter(c => !c.archived);
@@ -70,8 +73,8 @@ const daysLeft = () => +D.month_end.slice(8) - +D.today.slice(8) + 1;
 const cname = id => (D.cats.find(c => c.id === id) || { name: "其他" }).name;
 
 /* ---------- 開始使用與每月開帳 ---------- */
-const catList = () => live().map(c => `<button class="li" data-go="cat" data-id="${c.id}"><span class="n">${esc(c.name)}</span><b>${f(c.daily)} 元／天</b></button>`).join("") || `<p class="dim">還沒有類別</p>`;
-const fixList = () => D.fixed.map(x => `<button class="li" data-go="fix" data-id="${x.id}"><span class="n">${esc(x.name)}<small>${x.due_day ? `每月 ${x.due_day} 號` : "沒有固定日期"}</small></span><b>${f(x.amount)} 元</b></button>`).join("") || `<p class="dim">還沒有固定開銷</p>`;
+const catList = () => live().map(c => `<${V ? "div" : "button"} class="li" data-go="cat" data-id="${c.id}"><span class="n">${esc(c.name)}</span><b>${f(c.daily)} 元／天</b></${V ? "div" : "button"}>`).join("") || `<p class="dim">還沒有類別</p>`;
+const fixList = () => D.fixed.map(x => `<${V ? "div" : "button"} class="li" data-go="fix" data-id="${x.id}"><span class="n">${esc(x.name)}<small>${x.due_day ? `每月 ${x.due_day} 號` : "沒有固定日期"}</small></span><b>${f(x.amount)} 元</b></${V ? "div" : "button"}>`).join("") || `<p class="dim">還沒有固定開銷</p>`;
 function setup() {
   $("#nav").innerHTML = "";
   if (!D.prev && step < 2) {
@@ -125,15 +128,15 @@ function today() {
       <div class="bar"><i style="width:${D.budget ? Math.max(0, Math.min(100, left / D.budget * 100)) : 0}%"></i></div>
       <p class="dim">預算 ${f(D.budget)}，已花 ${f(D.spent)}${left < 0 ? `。超出的會先從備用金（${f(D.reserve)}）扣` : ""}</p>${why ? `<p class="dim">${why}</p>` : ""}`;
   app.innerHTML = `<div class="top"><h1>序光金庫</h1><span class="dim">${md(a)}（${wk(a)}）</span></div>
-    ${late ? `<div class="note"><b>先補 ${md(a)} 的帳</b><p class="dim">那天沒有按「記完了」。補上花費後結算；不記得就跳過，不會算進備用金。</p></div>` : ""}
-    ${wait && !late ? `<div class="note"><b>這個月的零用錢拿到了嗎？</b><p class="dim">預計 ${f(m.allowance)} 元</p><button class="sub" data-go="got">拿到了</button></div>` : ""}
+    ${late ? `<div class="note">${V ? `<b>${md(a)} 的帳還沒記完</b>` : `<b>先補 ${md(a)} 的帳</b><p class="dim">那天沒有按「記完了」。補上花費後結算；不記得就跳過，不會算進備用金。</p>`}</div>` : ""}
+    ${wait && !late ? `<div class="note"><b>${V ? "這個月的零用錢還沒拿到" : "這個月的零用錢拿到了嗎？"}</b><p class="dim">預計 ${f(m.allowance)} 元</p><button class="sub" data-go="got">拿到了</button></div>` : ""}
     ${head}
-    <h2>${D.closed ? "還有大筆支出要記？" : "記一筆"}</h2>
+    ${V ? `<h2>各類別</h2>${live().map(c => `<div class="li"><span class="n">${esc(c.name)}</span><b>${f(spent(c))} / ${f(c.daily)}</b></div>`).join("") || `<p class="dim">還沒有類別</p>`}` : `<h2>${D.closed ? "還有大筆支出要記？" : "記一筆"}</h2>
     <input id="amt" class="amt" inputmode="numeric" autocomplete="off" placeholder="金額" aria-label="金額">
     <input id="nt" style="margin-top:8px" maxlength="60" placeholder="備註（可不填）" aria-label="備註">
     <label class="ck"><input type="checkbox" id="ur" ${D.closed || useRes ? "checked" : ""} ${D.closed ? "disabled" : ""}>用備用金付（有 ${f(D.reserve)} 元，不算今天的預算）</label>
     <p class="dim">點類別就會存起來</p>
-    <div class="chips">${live().map(c => `<button data-go="spend" data-id="${c.id}">${esc(c.name)}<small>${f(spent(c))} / ${f(c.daily)}</small></button>`).join("")}<button data-go="spend" data-id="">其他</button></div>
+    <div class="chips">${live().map(c => `<button data-go="spend" data-id="${c.id}">${esc(c.name)}<small>${f(spent(c))} / ${f(c.daily)}</small></button>`).join("")}<button data-go="spend" data-id="">其他</button></div>`}
     ${rows.length ? `<h2>${late ? md(a) : "今天"}的紀錄</h2>${rows.map(spendRow).join("")}` : ""}
     ${D.closed ? "" : `<button class="main" data-go="close">${late ? `${md(a)} 記完了` : "今天記完了"}</button>${late ? `<button class="link" data-go="skip">不記得了，跳過這天</button>` : ""}`}`;
 }
@@ -166,13 +169,28 @@ function save() {
 function settings() {
   app.innerHTML = `<h1>設定</h1><h2>每日預算</h2>${catList()}<p style="margin-top:10px">一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="cat">＋ 新增類別</button>
     <h2>固定開銷</h2>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><p class="dim">改金額會同步到這個月還沒付的項目。</p>
-    <h2>其他</h2><p class="dim">每天凌晨 2 點換日。</p><a class="link" href="index.html" style="display:inline-block;padding:10px 4px">回序光計畫</a>`;
+    <h2>其他</h2><p class="dim">每天凌晨 2 點換日。</p><a class="link keep" href="index.html" style="display:inline-block;padding:10px 4px">回序光計畫</a>`;
+}
+function friends() {
+  app.innerHTML = `<h1>好友</h1><p class="dim" style="margin-top:8px">兩個人都開啟，才會看到彼此的金庫。對方有變動會馬上更新。</p>
+    ${FL.map(x => `<div class="note"><b>${esc(x.name)}</b><p class="dim">${x.both_on ? "正在互看" : x.mine ? "你開啟了，等對方也開啟" : x.theirs ? "對方已開啟，等你同意" : "還沒開啟"}</p>
+      <div class="row2">${x.both_on ? `<button class="main" style="margin:0" data-go="peer" data-id="${x.id}">看${esc(x.name)}的金庫</button>` : ""}${x.mine ? `<button class="sub" data-go="unshare" data-id="${x.id}">${x.both_on ? "停止互看" : "取消"}</button>` : `<button class="sub" data-go="share" data-id="${x.id}">開啟互看</button>`}</div></div>`).join("") || `<div class="note">還沒有好友。到序光計畫右上角的「好友」加好友，再回來這裡。</div>`}
+    <a class="link" href="index.html" style="display:inline-block;padding:10px 4px">去序光計畫加好友</a>`;
 }
 function render() {
-  if (!D.month && !D.pending) return setup();
-  $("#nav").innerHTML = `<nav><div>${[["today", "今天"], ["month", "本月"], ["save", "存款"], ["set", "設定"]].filter(x => D.month || x[0] !== "month").map(([k, n]) => `<button data-go="tab" data-k="${k}" ${tab === k ? 'aria-current="page"' : ""}>${n}</button>`).join("")}</div></nav>`;
-  if (!D.month && tab === "month") tab = "today";
+  document.body.classList.toggle("ro", !!V);
+  if (!V && tab === "friends" && (D.month || D.pending || D.prev)) { nav(); return friends(); }
+  if (!D.month && !D.pending) {
+    if (!V) return setup();
+    if (tab === "today" || tab === "month") tab = "set";
+  }
+  nav();
+  if (!D.month && tab === "month") tab = V && !D.pending ? "set" : "today";
   ({ today, month, save, set: settings })[tab]();
+  if (V) app.insertAdjacentHTML("afterbegin", `<div class="peer"><span>${esc(V.name)}的金庫${D.month ? "" : "（這個月還沒開帳）"}</span><button class="link keep" data-go="home">回我的</button></div>`);
+}
+function nav() {
+  $("#nav").innerHTML = `<nav><div>${[["today", "今天"], ["month", "本月"], ["save", "存款"], ["set", "設定"]].concat(V ? [] : [["friends", "好友"]]).filter(x => D.month || x[0] !== "month" && !(V && !D.pending && x[0] === "today")).map(([k, n]) => `<button data-go="tab" data-k="${k}" ${tab === k ? 'aria-current="page"' : ""}>${n}</button>`).join("")}</div></nav>`;
 }
 
 /* ---------- 動作 ---------- */
@@ -181,7 +199,13 @@ const arm = (b, t) => { if (b.classList.contains("arm")) return true; b.classLis
 const done = async m => { if (dlg.open) dlg.close(); await load(); render(); if (m) toast(m); };
 let cur = null;
 const MV = { adds: ["存一筆到存款", "另外放錢進存款，不從這個月的預算扣。"], s2r: ["從存款拿出來", "會放進備用金，要花的時候勾「用備用金付」。"], r2s: ["備用金轉到存款", "轉過去之後，超支就不會動到它。"], addr: ["放一筆進備用金", "另外放錢進來，不從這個月的預算扣。"] };
+const fr = d => FL.find(x => x.id === d.id);
 const GO = {
+  share: d => { cur = fr(d); sheet(`<h2>跟${esc(cur.name)}互看？</h2><p style="margin-top:10px">${esc(cur.name)}會看到你金庫的全部內容：零用錢、每筆花費和備註、其他收入、固定開銷、每日預算、存款和備用金。</p><p class="dim" style="margin-top:8px">${cur.theirs ? "對方已經開啟，你按下去就會開始互看。" : "要等對方也開啟才會開始互看。"}只能看，不能改。隨時可以關掉。</p>`, "開啟互看", "shareok"); },
+  shareok: async () => { const w = cur.theirs; await rpc("share_set", { p_friend: cur.id, p_on: true }); await done(w ? "開始互看了" : "已開啟，等對方也開啟"); },
+  unshare: async d => { await rpc("share_set", { p_friend: d.id, p_on: false }); await done("已關閉，對方看不到了"); },
+  peer: async d => { const x = fr(d); V = { id: x.id, name: x.name }; try { await load(); } catch (e) { V = null; throw e; } tab = "today"; render(); scrollTo(0, 0); },
+  home: async () => { V = null; tab = "friends"; await load(); render(); scrollTo(0, 0); },
   shut: () => dlg.close(), tab: d => { tab = d.k; render(); scrollTo(0, 0); }, step: d => { step = +d.n; render(); scrollTo(0, 0); },
   cat: d => { cur = D.cats.find(c => c.id === +d.id) || null; sheet(`<h2>${cur ? "修改類別" : "新增類別"}</h2><label class="f">名稱<input id="cn" maxlength="12" value="${esc(cur?.name || d.name || "")}"></label>${inp("cd", "每天多少錢", cur?.daily || "")}`, "儲存", "catok", cur ? `<button class="link r" data-go="catdel" style="width:100%">移除這個類別</button>` : ""); $(d.name ? "#cd" : "#cn").focus(); },
   catok: async () => { if (!$("#cn").value.trim()) throw new Error("請輸入名稱"); await rpc("cat_save", { p_id: cur?.id ?? null, p_name: $("#cn").value, p_daily: num("#cd") }); await done(); },
@@ -205,21 +229,35 @@ const GO = {
   move: d => { cur = d.k; sheet(`<h2>${MV[d.k][0]}</h2><p class="dim">${MV[d.k][1]}</p>${inp("va", "金額")}`, "確認", "moveok"); $("#va").focus(); },
   moveok: async () => { await rpc("move", { p_kind: cur, p_amount: num("#va") }); await done("完成"); },
   google: async () => { const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (error) throw new Error("Google 登入打不開，請再試一次"); },
-  login: async () => { const { error } = await db.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value }); if (error) throw new Error("登入失敗，請檢查 Email 和密碼"); await load(); render(); }
+  login: async () => { const { error } = await db.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value }); if (error) throw new Error("登入失敗，請檢查 Email 和密碼"); await load(); render(); listen(); }
 };
 let busy = false;
-document.addEventListener("click", async e => { const b = e.target.closest("[data-go]"); if (!b || busy) return; busy = true; try { await GO[b.dataset.go](b.dataset, b); } catch (x) { toast(x.message); if (dlg.open) { let w = $("#derr"); if (!w) { w = document.createElement("p"); w.id = "derr"; w.className = "r"; w.setAttribute("role", "alert"); dlg.querySelector(".main").before(w); } w.textContent = x.message; } } finally { busy = false; } });
+document.addEventListener("click", async e => { const b = e.target.closest("[data-go]"); if (!b || busy || (V && !["tab", "home", "shut"].includes(b.dataset.go))) return; busy = true; try { await GO[b.dataset.go](b.dataset, b); } catch (x) { toast(x.message); if (dlg.open) { let w = $("#derr"); if (!w) { w = document.createElement("p"); w.id = "derr"; w.className = "r"; w.setAttribute("role", "alert"); dlg.querySelector(".main").before(w); } w.textContent = x.message; } } finally { busy = false; } });
 document.addEventListener("input", e => { if (/^m[ohars]$/.test(e.target.id)) forecast(); if (e.target.id === "ur") useRes = e.target.checked; });
-document.addEventListener("change", async e => { const i = e.target.dataset.paid; if (!i) return; try { await rpc("fixed_paid", { p_id: +i, p_paid: e.target.checked }); await done(); } catch (x) { e.target.checked = !e.target.checked; toast(x.message); } });
+document.addEventListener("change", async e => { const i = e.target.dataset.paid; if (!i || V) return; try { await rpc("fixed_paid", { p_id: +i, p_paid: e.target.checked }); await done(); } catch (x) { e.target.checked = !e.target.checked; toast(x.message); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && ["em", "pw"].includes(e.target.id)) GO.login().catch(x => toast(x.message)); });
-/* 回到畫面時更新，但不打斷正在輸入的內容 */
-document.addEventListener("visibilitychange", async () => { if (document.hidden || !D || dlg.open || busy || (!D.month && !D.pending) || $("#amt")?.value || $("#nt")?.value) return; try { await load(); render(); } catch (_) {} });
+/* 即時更新：自己或互看的好友有變動就重讀；正在輸入時先不打斷，等輸入完再更新 */
+let st, late = false;
+const typing = () => dlg.open || busy || (!V && !D.month && !D.pending) || $("#amt")?.value || $("#nt")?.value;
+async function sync() {
+  if (!D || document.hidden) return;
+  if (typing()) { late = true; return; }
+  late = false;
+  try { const o = JSON.stringify([D, FL]); await load(); if (typing()) { late = true; return; } if (o !== JSON.stringify([D, FL])) render(); }
+  catch (e) { if (V && /互看/.test(e.message)) { const n = V.name; V = null; tab = "friends"; try { await load(); render(); toast(`${n}已停止互看`); } catch (_) {} } }
+}
+const soon = () => { clearTimeout(st); st = setTimeout(sync, 250); };
+function listen() {
+  db.channel("treasury").on("postgres_changes", { event: "*", schema: "public", table: "treasury_pulse" }, soon).subscribe(s => { if (s === "SUBSCRIBED") soon(); });
+  setInterval(() => { if (late || new Date().getSeconds() < 5) sync(); }, 5000);   // 斷線時的備援：約每分鐘一次
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
 const lerr = /[?&#]error=/.test(location.search + location.hash);
 const loginPage = () => { app.innerHTML = `<h1>序光金庫</h1><p class="dim" style="margin-top:8px">用序光計畫的帳號登入</p>${lerr ? `<p class="r" role="alert" style="margin-top:10px">Google 登入沒有完成，請再試一次。</p>` : ""}<button class="main" data-go="google">用 Google 登入</button><p class="dim" style="margin-top:24px">或用 Email 和密碼</p><label class="f">Email<input id="em" type="email" autocomplete="username"></label><label class="f">密碼<input id="pw" type="password" autocomplete="current-password"></label><button class="sub" data-go="login" style="width:100%;margin-top:16px">登入</button>`; };
 (async () => { try {
   if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; s.onload = ok; s.onerror = () => no(new Error("網路連不上")); document.head.append(s); });
   db = supabase.createClient(URL_, KEY); const { data } = await db.auth.getSession();
-  if (!data.session) return loginPage(); await load(); render();
+  if (!data.session) return loginPage(); await load(); render(); listen();
 } catch (e) { app.innerHTML = `<h1>序光金庫</h1><p style="margin:12px 0">打不開：${esc(e.message)}</p><button class="main" onclick="location.reload()">再試一次</button>`; } })();
 </script>
 </body>
