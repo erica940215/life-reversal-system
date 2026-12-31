@@ -204,6 +204,7 @@ const GO = {
   incdel: async (d, b) => { if (!arm(b, "確定？")) return; await rpc("income_del", { p_id: +d.id }); await done("已刪除"); },
   move: d => { cur = d.k; sheet(`<h2>${MV[d.k][0]}</h2><p class="dim">${MV[d.k][1]}</p>${inp("va", "金額")}`, "確認", "moveok"); $("#va").focus(); },
   moveok: async () => { await rpc("move", { p_kind: cur, p_amount: num("#va") }); await done("完成"); },
+  google: async () => { const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (error) throw new Error("Google 登入打不開，請再試一次"); },
   login: async () => { const { error } = await db.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value }); if (error) throw new Error("登入失敗，請檢查 Email 和密碼"); await load(); render(); }
 };
 let busy = false;
@@ -213,7 +214,8 @@ document.addEventListener("change", async e => { const i = e.target.dataset.paid
 document.addEventListener("keydown", e => { if (e.key === "Enter" && ["em", "pw"].includes(e.target.id)) GO.login().catch(x => toast(x.message)); });
 /* 回到畫面時更新，但不打斷正在輸入的內容 */
 document.addEventListener("visibilitychange", async () => { if (document.hidden || !D || dlg.open || busy || (!D.month && !D.pending) || $("#amt")?.value || $("#nt")?.value) return; try { await load(); render(); } catch (_) {} });
-const loginPage = () => { app.innerHTML = `<h1>序光金庫</h1><p class="dim" style="margin-top:8px">用序光計畫的帳號登入</p><label class="f">Email<input id="em" type="email" autocomplete="username"></label><label class="f">密碼<input id="pw" type="password" autocomplete="current-password"></label><button class="main" data-go="login">登入</button>`; };
+const lerr = /[?&#]error=/.test(location.search + location.hash);
+const loginPage = () => { app.innerHTML = `<h1>序光金庫</h1><p class="dim" style="margin-top:8px">用序光計畫的帳號登入</p>${lerr ? `<p class="r" role="alert" style="margin-top:10px">Google 登入沒有完成，請再試一次。</p>` : ""}<button class="main" data-go="google">用 Google 登入</button><p class="dim" style="margin-top:24px">或用 Email 和密碼</p><label class="f">Email<input id="em" type="email" autocomplete="username"></label><label class="f">密碼<input id="pw" type="password" autocomplete="current-password"></label><button class="sub" data-go="login" style="width:100%;margin-top:16px">登入</button>`; };
 (async () => { try {
   if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; s.onload = ok; s.onerror = () => no(new Error("網路連不上")); document.head.append(s); });
   db = supabase.createClient(URL_, KEY); const { data } = await db.auth.getSession();
