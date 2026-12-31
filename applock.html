@@ -553,6 +553,88 @@ async function chronPage() {
   const keep = isleMode; isleMode = "zone"; drawIsle($("#pastIsle"), past, buildTiles(past)); isleMode = keep;
 }
 
+/* ───────── 每日打卡 ───────── */
+const SEG = { am: ["🌅 早上", "晨露匣"], noon: ["☀️ 中午", "日光匣"], pm: ["🌙 晚上", "月光匣"] }, WT = ["", "💧 日常", "⭐ 重要", "🔥 關鍵"], WD = "一二三四五六日";
+const BLOOM = ["flower_alpha", "flower_tree", "flower_lattice", "flower_compass", "flower_fiber", "flower_circuit"];
+const flowerOf = (score, day) => score >= 100 ? BLOOM[[...day].reduce((a, c) => a + c.charCodeAt(0), 0) % 6] : score >= 80 ? "flower_3" : score >= 60 ? "flower_2" : score >= 40 ? "flower_1" : score >= 20 ? "flower_0" : "item_seed";
+const pic = (n, px, st = "") => `<img src="${IMG + n}.png" style="width:${px}px;height:${px}px;object-fit:contain;${st}" alt="">`;
+const ring = (score, day, px = 92) => `<div style="position:relative;width:${px}px;height:${px}px;flex:none;border-radius:50%;background:conic-gradient(var(--gold) ${score * 3.6}deg,#ffffff1c 0)"><div style="position:absolute;inset:6px;border-radius:50%;background:#141a45;display:flex;align-items:center;justify-content:center">${pic(flowerOf(score, day), px * .66, score >= 100 ? "filter:drop-shadow(0 0 8px #F5D58A)" : "")}</div></div>`;
+const segNow = () => { const h = +new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Taipei" }) % 24; return h >= 2 && h < 12 ? "am" : h >= 12 && h < 18 ? "noon" : "pm"; };
+const hRow = (i, lucky) => `<div class="row" data-h="${i.id}" data-d="${i.done ? 1 : 0}" style="padding:10px 0;cursor:pointer;border-bottom:1px solid #ffffff12"><span style="width:26px;height:26px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;${i.done ? "background:var(--mint);color:#0B1030" : "border:2px solid #7E88C0"}">${i.done ? "✓" : ""}</span>
+  <div class="grow" style="${i.done ? "color:var(--muted)" : ""}">${esc(i.title)}${lucky === i.id ? " 🍀" : ""}${i.by_timer ? `<span class="small">　⏱ 計時器打勾</span>` : i.auto && !i.done ? `<span class="small">　⏱ 專注 10 分鐘自動打勾</span>` : ""}</div><span class="small">${i.done && i.at ? i.at : WT[i.weight].slice(0, 2)}</span></div>`;
+function gifts(list) { if (!list?.length) return; const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div class="box card" style="text-align:center"><div style="font-size:44px">🎁</div><h2 style="margin:6px 0 12px">打卡獎勵</h2>${list.map((g, i) => `<div style="font-weight:700;color:var(--gold);margin:8px 0;opacity:0;animation:stIn .4s ${.15 + i * .3}s forwards">${esc(g)}</div>`).join("")}<button class="btn" style="width:100%;margin-top:14px">收下 ✦</button></div><style>@keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}</style>`; document.body.appendChild(m); m.querySelector("button").onclick = () => m.remove(); }
+/** 點一下打勾：畫面先變，再等伺服器回來 */
+function wireH(el, done) { el.querySelectorAll("[data-h]").forEach(r => r.onclick = async () => { if (r.dataset.busy) return; r.dataset.busy = 1; r.style.opacity = .5; navigator.vibrate?.(20);
+  try { const d = await rpc("applock_habit_check", { p_id: +r.dataset.h, p_done: r.dataset.d !== "1" }); done(d); gifts(d.new); } catch (e) { toast(/BY_TIMER/.test(e.message) ? "這項是專注計時器打的勾，不能取消" : "沒存成功，再點一次"); r.style.opacity = 1; delete r.dataset.busy; } }); }
+async function habitCard() {
+  let d; try { d = await rpc("applock_habit_today"); } catch (e) { return; }
+  const draw = d => { const el = $("#habitCard"); if (!el) return; const sg = segNow(), left = d.items.filter(i => !i.done), now = left.filter(i => i.seg === sg), show3 = (now.length ? now : left).slice(0, 4);
+    el.innerHTML = `<div class="card" style="margin-top:12px;border-color:#F5D58A55"><div class="row" id="hTop" style="cursor:pointer">${ring(d.score, d.day, 78)}<div class="grow"><b style="color:var(--gold);font-size:17px">今日秩序 ${d.score} 分</b><div class="small">完成 ${d.items.length - left.length}/${d.items.length}・🔥 連續 ${d.streak} 天・🎴 星印 ${d.stamps % 7}/7</div><div class="small" style="color:var(--gold)">全部・統計・編輯 ›</div></div></div>
+      ${show3.map(i => hRow(i, d.lucky)).join("") || (d.items.length ? `<div style="text-align:center;margin-top:8px">🌸 今天全部完成！</div>` : "")}</div>`;
+    $("#hTop").onclick = () => show("habit"); wireH(el, draw); };
+  draw(d); gifts(d.new);
+}
+let hTab = "do";
+async function habitPage() {
+  const tabs = [["do", "✅ 打卡"], ["stat", "📊 統計"], ["edit", "✏️ 編輯"]];
+  $("#app").innerHTML = `${back}<h1>☀️ 每日打卡</h1><div class="sub">每勾一項，今天的秩序之花就長大一點</div><div class="row" style="gap:8px;margin-bottom:12px">${tabs.map(([k, n]) => `<button class="btn grow ${hTab === k ? "" : "ghost"}" onclick="hGo('${k}')">${n}</button>`).join("")}</div><div id="hBox"></div>`;
+  window.hGo = k => { hTab = k; habitPage(); };
+  await ({ do: habitDo, stat: habitStat, edit: habitEdit })[hTab]();
+}
+async function habitDo() {
+  const draw = d => { const el = $("#hBox"); if (!el) return; const next = [40, 60, 80, 100].find(x => d.score < x);
+    el.innerHTML = `<div class="card row">${ring(d.score, d.day, 110)}<div class="grow"><div style="font-size:34px;font-weight:800;color:var(--gold)">${d.score}<span style="font-size:15px"> 分</span></div>
+      <div class="small">${next ? `再 ${next - d.score} 分到 ${next} 分獎勵` : "🌸 秩序之花盛開了！"}</div><div>🔥 連續 ${d.streak} 天</div><div class="small">80 分以上就算連續</div></div></div>
+      <div class="card"><b>🎴 星印卡</b><span class="small">　80 分蓋一枚，集滿 7 枚換 🎟＋💎10</span><div class="row" style="justify-content:space-between;margin-top:8px">${Array.from({ length: 7 }, (_, i) => `<span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;${i < d.stamps % 7 ? "background:var(--gold);color:#14183A" : "border:2px dashed #7E88C0;color:#7E88C0"}">${i < d.stamps % 7 ? "★" : i + 1}</span>`).join("")}</div>
+        <div class="small" style="margin-top:8px">💐 秩序之花 ${d.flowers} 朵・每 5 朵換星之碎片（下一片 ${d.flowers % 5}/5）</div></div>
+      ${Object.entries(SEG).map(([k, [n, box]]) => { const l = d.items.filter(i => i.seg === k); if (!l.length) return ""; const ok = l.filter(i => i.done).length; return `<div class="card"><div class="row"><b class="grow" style="font-size:17px">${n}</b><span class="small" style="color:${ok === l.length ? "var(--gold)" : "var(--muted)"}">${ok}/${l.length}・${ok === l.length ? "🎁 " + box + "已開" : "全完成開" + box}</span></div>${l.map(i => hRow(i, d.lucky)).join("")}</div>`; }).join("")}
+      ${d.gifts.length ? `<h2>🎁 今天拿到的</h2><div class="card">${d.gifts.map(g => `<div style="padding:4px 0">${esc(g)}</div>`).join("")}</div>` : ""}
+      <h2>獎勵說明</h2><div class="card small" style="line-height:1.9">🍀 每天有一個幸運項目，做到 💎+2<br>🎁 早、中、晚各自全部完成，開一個寶匣（10% 開出金光）<br>✦ 40 分 🐚1・60 分 🐚2・80 分 💎3＋星印・100 分 💎5＋秩序之花<br>🔥 連續 3／7／14／21／30／50／100 天有大獎（星願券、稀有種子、星之碎片）<br>🤝 連續漏 3 次的項目重新做到，歸隊禮 💎+2</div>`;
+    wireH(el, draw); };
+  const d = await rpc("applock_habit_today"); draw(d); gifts(d.new);
+}
+const scCol = v => v >= 100 ? "#F5D58A" : v >= 80 ? "#8EF0C8" : v >= 60 ? "#7FA2FF" : v >= 40 ? "#6A74C8" : v > 0 ? "#4A5090" : "#ffffff14";
+async function habitStat() {
+  const s = await rpc("applock_habit_stats"), by = Object.fromEntries(s.days.map(d => [d.day, d])), add = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }, dow = d => (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const mon = add(s.today, -dow(s.today)), avg = l => l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : null, vals = (a, n) => Array.from({ length: n }, (_, i) => by[add(a, i)]).filter(d => d && d.day < s.today).map(d => d.score), wk = avg(vals(mon, 7)), pv = avg(vals(add(mon, -7), 7));
+  const box = (v, l) => `<div class="card" style="margin:0;text-align:center;padding:12px 4px"><div style="font-size:22px;font-weight:800;color:var(--gold)">${v}</div><div class="small">${l}</div></div>`;
+  const l7 = Array.from({ length: 7 }, (_, i) => add(s.today, i - 6)), start = add(mon, -28), seg = k => avg(s.days.filter(d => d.day < s.today).map(d => d[k]));
+  const cmp = s.items.filter(i => i.with != null).sort((a, b) => Math.abs(b.with - b.without) - Math.abs(a.with - a.without)).slice(0, 3);
+  $("#hBox").innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${box(wk ?? "–", "本週平均")}${box(s.best, "最長連續")}${box(s.good + "/" + s.recorded, "80 分天數")}${box(s.total, "總打卡次數")}</div>
+    <div class="small" style="text-align:center;margin:8px 0">${wk != null && pv != null ? `和上週平均 ${pv} 分比，${wk > pv ? `進步 ${wk - pv} 分 📈` : wk < pv ? `少了 ${pv - wk} 分` : "一樣"}` : "平均不含今天，累積到下週就能比較"}</div>
+    <h2>📊 最近 7 天</h2><div class="card" style="display:flex;align-items:flex-end;height:170px;gap:8px">${l7.map(d => { const v = by[d]?.score; return `<div style="flex:1;text-align:center;font-size:12px"><div>${v ?? "–"}</div><div style="height:${Math.max(3, (v || 0) * .95)}px;border-radius:6px 6px 0 0;background:${scCol(v || 0)};margin:3px 0"></div><div class="small" style="${d === s.today ? "color:var(--gold)" : ""}">${d === s.today ? "今天" : WD[dow(d)]}</div></div>`; }).join("")}</div>
+    <h2>🌷 秩序花圃</h2><div class="card"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${[...WD].map(w => `<div class="small" style="text-align:center">${w}</div>`).join("")}${Array.from({ length: 35 }, (_, i) => add(start, i)).map(d => { const v = by[d]; return d > s.today ? "<div></div>" : `<div style="aspect-ratio:1;border-radius:9px;background:${scCol(v?.score || 0)}${v?.score > 0 ? "55" : ""};display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;${d === s.today ? "outline:2px solid var(--gold)" : ""}">${v?.score >= 20 ? pic(flowerOf(v.score, d), 24) : ""}<span style="color:var(--muted)">${+d.slice(8)}</span></div>`; }).join("")}</div></div>
+    <h2>🕐 哪個時段最穩</h2><div class="card">${Object.entries(SEG).map(([k, [n]]) => { const v = seg(k); return `<div class="row" style="margin:6px 0"><span style="width:70px">${n}</span><div class="grow" style="height:10px;border-radius:5px;background:#ffffff18"><div style="height:10px;border-radius:5px;width:${v || 0}%;background:${scCol(v || 0)}"></div></div><b style="width:44px;text-align:right">${v == null ? "–" : v + "%"}</b></div>`; }).join("")}<div class="small">過去 35 天，不含今天</div></div>
+    <h2>🎯 每一項的完成率（30 天）</h2><div class="card">${s.items.map(i => `<div style="margin:8px 0"><div class="row"><span class="grow">${SEG[i.seg][0].slice(0, 2)} ${esc(i.title)}</span><span class="small">${i.done}/${i.n} 次</span><b style="width:44px;text-align:right">${i.rate}%</b></div><div style="height:6px;border-radius:3px;background:#ffffff18;margin-top:4px"><div style="height:6px;border-radius:3px;width:${i.rate}%;background:${scCol(i.rate)}"></div></div></div>`).join("") || `<div class="small">先打卡一天，明天就會有數字</div>`}<div class="small">最常漏掉的排最上面</div></div>
+    <h2>🔍 打卡和專注的關係</h2><div class="card">${cmp.length ? cmp.map(i => `<div style="margin:8px 0"><b>${esc(i.title)}</b><div>有做的日子平均專注 <b style="color:var(--gold)">${hm(i.with)}</b>，沒做 <b>${hm(i.without)}</b></div></div>`).join("") + `<div class="small">只是一起發生，不代表是它造成的</div>` : `<div class="small">滿 14 天、而且做到和沒做到各有 4 天以上，這裡就會比較</div>`}</div>`;
+}
+async function habitEdit() {
+  const l = await rpc("applock_habit_all");
+  $("#hBox").innerHTML = `<button class="btn" style="width:100%;margin-bottom:12px" id="hNew">＋ 新增項目</button>${Object.entries(SEG).map(([k, [n]]) => `<div class="card"><b>${n}</b>${l.filter(i => i.seg === k).map(i => `<div class="row" style="padding:9px 0;border-bottom:1px solid #ffffff12"><div class="grow" style="cursor:pointer" data-e="${i.id}">${esc(i.title)}<div class="small">${WT[i.weight]} ${i.weight} 分${i.auto ? "・⏱ 自動" : ""}・${i.days ? "週" + i.days.map(d => WD[d - 1]).join("") : "每天"}</div></div>
+      <button class="btn ghost" style="padding:6px 12px" data-m="${i.id},-1">↑</button><button class="btn ghost" style="padding:6px 12px" data-m="${i.id},1">↓</button></div>`).join("") || `<div class="small" style="margin-top:6px">還沒有項目</div>`}</div>`).join("")}<div class="small">點名稱可以改。改了今天就生效，以前的紀錄和分數不會變。</div>`;
+  $("#hNew").onclick = () => hForm(null); $("#hBox").querySelectorAll("[data-e]").forEach(e => e.onclick = () => hForm(l.find(i => i.id === +e.dataset.e)));
+  $("#hBox").querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { const [id, n] = b.dataset.m.split(",").map(Number), me = l.find(i => i.id === id), g = l.filter(i => i.seg === me.seg), o = g[g.indexOf(me) + n]; if (!o) return; const a = l.indexOf(me), c = l.indexOf(o); [l[a], l[c]] = [l[c], l[a]];
+    try { await rpc("applock_habit_sort", { p_ids: l.map(i => i.id) }); habitEdit(); } catch (e) { toast("沒存成功"); } });
+}
+function hForm(i) {
+  const v = { title: i?.title || "", seg: i?.seg || segNow(), weight: i?.weight || 1, auto: !!i?.auto, days: i?.days || [1, 2, 3, 4, 5, 6, 7] }, m = document.createElement("div"); m.className = "modal"; document.body.appendChild(m);
+  const chip = (on, a, t) => `<button class="btn ${on ? "" : "ghost"}" style="padding:8px 12px;font-size:14px" data-a="${a}">${t}</button>`;
+  const draw = () => { m.innerHTML = `<div class="box card" style="max-height:88vh;overflow:auto"><h2 style="margin-top:0">${i ? "修改項目" : "新增項目"}</h2><input id="hT" maxlength="30" placeholder="要做什麼？" style="width:100%;font-size:17px;padding:12px;border-radius:14px;border:1px solid #7E88C0;background:#0B1030;color:var(--star)">
+    <div class="small" style="margin:12px 0 6px">時段</div><div class="row" style="gap:6px">${Object.entries(SEG).map(([k, [n]]) => chip(v.seg === k, "seg:" + k, n)).join("")}</div>
+    <div class="small" style="margin:12px 0 6px">份量</div><div class="row" style="gap:6px;flex-wrap:wrap">${[1, 2, 3].map(w => chip(v.weight === w, "w:" + w, WT[w] + " " + w)).join("")}</div>
+    <div class="small" style="margin:12px 0 6px">星期幾出現</div><div class="row" style="gap:4px;flex-wrap:wrap">${[1, 2, 3, 4, 5, 6, 7].map(d => chip(v.days.includes(d), "d:" + d, WD[d - 1])).join("")}</div>
+    <div class="small" style="margin:12px 0 6px">打勾方式</div><div class="row" style="gap:6px;flex-wrap:wrap">${chip(!v.auto, "auto:0", "自己點")}${chip(v.auto, "auto:1", "⏱ 該時段專注 10 分鐘自動")}</div>
+    <div class="row" style="gap:8px;margin-top:18px">${i ? `<button class="btn ghost" style="color:var(--rose)" data-a="del:1">刪除</button>` : ""}<button class="btn ghost grow" data-a="x:1">取消</button><button class="btn grow" data-a="ok:1">儲存</button></div></div>`;
+    const t = m.querySelector("#hT"); t.value = v.title; t.oninput = () => v.title = t.value;
+    m.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { const [k, x] = b.dataset.a.split(":");
+      if (k === "x") return m.remove(); if (k === "seg") v.seg = x; if (k === "w") v.weight = +x; if (k === "auto") v.auto = x === "1";
+      if (k === "d") { v.days = v.days.includes(+x) ? v.days.filter(d => d !== +x) : [...v.days, +x].sort(); if (!v.days.length) { v.days = [+x]; toast("至少要選一天"); } }
+      if (k === "del") { if (!confirm(`刪除「${i.title}」？\n以前的紀錄會留著`)) return; try { await rpc("applock_habit_remove", { p_id: i.id }); m.remove(); habitEdit(); } catch (e) { toast("沒刪成功"); } return; }
+      if (k === "ok") { if (!v.title.trim()) return toast("先寫名稱"); try { await rpc("applock_habit_save", { p_id: i?.id ?? null, p_title: v.title, p_seg: v.seg, p_weight: v.weight, p_auto: v.auto, p_days: v.days }); m.remove(); toast("✦ 已儲存"); habitEdit(); } catch (e) { toast("沒存成功：" + e.message); } return; }
+      draw(); }); };
+  draw(); if (!i) m.querySelector("#hT").focus();
+}
+
 /* ───────── 釣魚・考古・訪客船 ───────── */
 const SEAFISH = [["琥珀小丑魚", "普"], ["薄荷翻車魚", "普"], ["紫水晶劍魚", "珍"], ["青花瓷鯉", "珍"], ["熔岩燈籠魚", "華"], ["極光飛魚", "華"], ["黃金齒輪魚", "仙"], ["星座腔棘魚", "仙"]];
 const SEASMALL = ["霞光鯉", "晨光孔雀魚", "虹光燈魚", "彩虹蝶魚", "星斑魟", "螢火燈籠魚", "夜光烏賊", "星夜鬥魚", "月影水母", "深淵鮟鱇", "幽靈魟", "幽光鰻"];
@@ -859,14 +941,14 @@ const TABS = [["home", "⏳<br>星時"], ["gacha", "✦<br>祈願"], ["spirit", 
 function show(t) {
   tab = t; timers.forEach(clearInterval); timers = []; isleStop = true;
   $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === t ? "on" : ""}" onclick="show('${k}')">${l}</button>`).join("");
-  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap, level: levelPage, lab: labPage, talent: talentPage, market: marketPage, chron: chronPage, sea: seaPage, dig: digPage, ship: shipPage })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
+  ({ home: home, gacha: gacha, spirit: spirit, isle: isle, apps: apps, report: report, achv: achv, bag: bag, stars: stars, year: yearMap, level: levelPage, lab: labPage, talent: talentPage, market: marketPage, chron: chronPage, sea: seaPage, dig: digPage, ship: shipPage, habit: habitPage })[t]().catch(e => { $("#app").innerHTML += `<div class="card" style="color:var(--rose)">載入失敗：${esc(e.message)}</div>`; });
 }
 
 /* ───────── 星時 ───────── */
 let target = null;
 async function home() {
   const app = $("#app");
-  app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div>
+  app.innerHTML = `<h1>✦ 序光鎖</h1><div class="sub">以秩序為始，以成長為證 ・ 網頁版（鎖定只在安卓手機上執行）</div><div id="habitCard"></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" onclick="show('report')">📊 週報</button><button class="btn ghost grow" onclick="show('stars')">🌌 星座</button><button class="btn ghost grow" onclick="show('achv')">🏅 成就</button><button class="btn ghost grow" onclick="show('bag')">🎒 背包</button></div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost grow" onclick="show('talent')">🌳 天賦</button><button class="btn ghost grow" onclick="show('market')">🏮 夜市</button><button class="btn ghost grow" onclick="show('chron')">📜 編年史</button></div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost grow" onclick="show('sea')">🎣 釣魚</button><button class="btn ghost grow" onclick="show('dig')">⛏ 考古</button><button class="btn ghost grow" onclick="show('ship')">⛵ 訪客船</button></div>
@@ -875,7 +957,7 @@ async function home() {
     <h2>💰 星時錢包</h2><div id="wallet"></div>
     <div class="row"><h2 class="grow">📜 今日星約</h2><button class="btn ghost" onclick="toast('更新星約中…');sigReset()">↻ 更新</button></div><div class="small" style="margin-bottom:8px">＝ 序光計畫今天的任務，打勾就算完成，獎勵自動進錢包</div><div id="tasks"></div>`;
   rpc("applock_level").then(l => { Object.assign(COS, l.cosmetics || {}); $("#lv").textContent = `✨ 星光等級 Lv ${l.level}　${l.into}/${l.need} XP　›`; }).catch(() => {});
-  timerCard();
+  timerCard(); habitCard();
   rpc("applock_boss").then(b => {
     const left = Math.max(0, b.hp - b.dmg), dead = left === 0;
     $("#boss").innerHTML = `<div class="card row" style="margin-top:12px">${imgTag("boss_" + b.idx, "", "width:64px;height:64px;object-fit:contain")}<div class="grow">
