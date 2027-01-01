@@ -15,6 +15,16 @@
 :root,[data-th=cave]{--bg:#090e2a;--panel:#111a46;--deep:#070b22;--line:#3c4c90;--ink:#fbf3df;--dim:#bcc4e6;--gold:#f3cf74;--gold2:#b9782a;--on:#2b1603;--sea:#a5dcff;--red:#ffa08f}
 [data-th=sea]{--bg:#04212c;--panel:#083847;--deep:#031820;--line:#23687a;--ink:#f4fbf7;--dim:#b2d5da;--gold:#f3d48a;--gold2:#b58138;--on:#2b1603;--sea:#b9f0ee;--red:#ffab9a}
 [data-th=fair]{--bg:#260509;--panel:#4d0d17;--deep:#1d0306;--line:#8a3038;--ink:#fff2dc;--dim:#ebc3b4;--gold:#f8d078;--gold2:#bd7a28;--on:#2f0d02;--sea:#ffe6b8;--red:#ffb3a0}
+/* 星空版：銀月色金屬、半透明面板，整頁底下是固定的星空 */
+[data-th=sky]{--fr:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 viewBox=%220 0 96 96%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x2=%221%22 y2=%221%22%3E%3Cstop stop-color=%22%23ffffff%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23b9c0f2%22/%3E%3Cstop offset=%221%22 stop-color=%22%236d74bd%22/%3E%3C/linearGradient%3E%3Cg id=%22c%22%3E%3Cpath d=%22M3 30V12Q3 3 12 3H30M8 30V17Q8 8 17 8H30M12 12Q22 11 22 19Q22 25 17 24.500Q13 23 16 19.500M12 12Q11 22 19 22%22 fill=%22none%22 stroke=%22%23c3c9f5%22 stroke-width=%221.800%22/%3E%3Cpath d=%22M3-1L7 3L3 7L-1 3Z%22 transform=%22translate%281.500 1.500%29%22 fill=%22%23ffffff%22/%3E%3C/g%3E%3C/defs%3E%3Cuse href=%22%23c%22/%3E%3Cuse href=%22%23c%22 transform=%22matrix%28-1 0 0 1 96 0%29%22/%3E%3Cuse href=%22%23c%22 transform=%22matrix%281 0 0 -1 0 96%29%22/%3E%3Cuse href=%22%23c%22 transform=%22matrix%28-1 0 0 -1 96 96%29%22/%3E%3Cpath d=%22M30 3H66M30 93H66M3 30V66M93 30V66%22 stroke=%22%23c3c9f5%22 stroke-width=%221.800%22/%3E%3Cpath d=%22M30 8H66M30 88H66M8 30V66M88 30V66%22 stroke=%22%235f66ad%22 stroke-width=%221.200%22/%3E%3C/svg%3E");--gt:linear-gradient(#fff 12%,#d3d8ff 50%,#8d96ea 95%);--bg:#05061a;--panel:#15184a;--deep:#090a28;--line:#474d95;--ink:#f5f4ff;--dim:#c6c9f0;--gold:#dfe2ff;--gold2:#7f87d6;--on:#11123c;--sea:#a4e6ff;--red:#ffa6b6}
+[data-th=sky] body:before{content:"";position:fixed;z-index:-1;inset:0;background:var(--stars) 50% 0/390px 844px}
+[data-th=sky] .pn,[data-th=sky] .note,[data-th=sky] dialog{background:linear-gradient(#1b1f5ce0,#0c0e33e6) border-box}
+[data-th=sky] dialog{background:linear-gradient(#1b1f5c,#0c0e33) border-box}
+[data-th=sky] .main{background:linear-gradient(#fff,#ccd2ff 40%,#949dec 64%,#d9ddff)}[data-th=sky] .main:before{border-color:#4a50a8}
+[data-th=sky] .fly{width:20px;height:20px;margin:-10px;background:#fff;box-shadow:none;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%)}
+div.wall{background:var(--sky) 50% 30%/cover}.scene>div.wall{height:auto;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}[data-th=sky] .scene:after{display:none}[data-th=sky] .low>.wall{filter:brightness(.5)}[data-th=sky] .low h1{background:none;color:#fff}[data-th=sky] .cap p{width:max-content;max-width:100%;margin:2px auto 0;padding:0 10px;background:#05061a;border-radius:8px}.ths .wall{position:absolute;inset:0}div.wall svg{position:absolute;inset:0;width:100%;height:100%}
+.orb{transform-origin:150px 150px;animation:sp 90s linear infinite}.orb.b{animation-duration:60s;animation-direction:reverse}
+.met{animation:met 11s ease-in infinite;opacity:0}@keyframes met{0%,88%{opacity:0;transform:none}90%{opacity:1}97%,100%{opacity:0;transform:translate(-150px,90px)}}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:500 16px/1.65 var(--f);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
@@ -90,11 +100,11 @@ nav button{position:relative;flex:1;min-height:66px;color:var(--dim);font-size:1
 nav button svg{display:block;width:26px;height:26px;margin:0 auto 3px}
 nav button[aria-current]{color:var(--gold);font-weight:900}
 nav button[aria-current]:before{content:"";position:absolute;top:-6px;left:50%;width:11px;height:11px;margin-left:-5.5px;rotate:45deg;background:linear-gradient(135deg,#fff6d0,var(--gold) 50%,var(--gold2))}
-.ths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ths{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .ths button{border:1px solid var(--line);padding:0 0 8px;overflow:hidden;font-weight:700;font-size:14px}
 .ths button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 2px var(--deep),0 0 0 3px var(--gold)}
-.ths span{position:relative;display:block;height:104px;margin-bottom:6px;overflow:hidden;pointer-events:none}.ths svg{position:absolute;inset:0;width:100%;height:100%}
-.ths svg+svg{inset:12px 0;height:80px}
+.ths span{position:relative;display:block;height:112px;margin-bottom:6px;overflow:hidden;pointer-events:none}.ths svg{position:absolute;inset:0;width:100%;height:100%}
+.ths .wall+svg{inset:12px 0;height:88px}
 .ro .main,.ro .sub,.ro .link:not(.keep),.ro .x{display:none}.ro input{pointer-events:none}
 .peer{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(#f7dc92,#d9a441);color:var(--on);font-weight:900;margin:0 -14px;padding:env(safe-area-inset-top) 16px 0}.peer .link{color:var(--on);text-decoration:underline}.peer span{min-width:0;overflow-wrap:anywhere}
 dialog{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;color:var(--ink);padding:4px 2px env(safe-area-inset-bottom);overflow:auto}
@@ -135,10 +145,11 @@ const cname = id => (D.cats.find(c => c.id === id) || { name: "其他" }).name;
 const TH = {
   cave: { n: "星夜金殿", c: ["#050818", "#2b3f96", "#0c1338"], gem: ["#e2f5ff", "#5cb6ff", "#1c4fb8"] },
   sea: { n: "滄海珠宮", c: ["#02141b", "#157084", "#062c38"], gem: ["#ffffff", "#d9f1ee", "#7fb0b8"] },
-  fair: { n: "緋紅宮闕", c: ["#170204", "#a3202c", "#3d0810"], gem: ["#fff6da", "#ffc861", "#c2701a"] } };
+  fair: { n: "緋紅宮闕", c: ["#170204", "#a3202c", "#3d0810"], gem: ["#fff6da", "#ffc861", "#c2701a"] },
+  sky: { n: "星穹天儀", c: ["#05061a", "#3b3a9c", "#12123f"], gem: ["#ffffff", "#a9c4ff", "#5b6fe0"] } };
 const PEER = ["#fbe6ff", "#d08cff", "#7a2fc0"], RUBY = ["#ffd9d2", "#ff5a4c", "#9c1420"];
 let theme = "cave"; try { const t = localStorage.getItem("treasury_theme"); if (TH[t]) theme = t; } catch (_) {}
-const applyTheme = () => { document.documentElement.dataset.th = theme; $("meta[name=theme-color]").content = TH[theme].c[0]; };
+const applyTheme = () => { if (theme === "sky") paintSky(); document.documentElement.dataset.th = theme; $("meta[name=theme-color]").content = TH[theme].c[0]; };
 const at = (r, a, c = 150) => `${(c + r * Math.sin(a)).toFixed(1)} ${(c - r * Math.cos(a)).toFixed(1)}`;
 const ring = (n, fn) => [...Array(n)].map((_, i) => fn(i * 2 * Math.PI / n, i, i * 360 / n)).join("");
 const GOLD = id => `<linearGradient id="${id}" x2=".5" y2="1"><stop stop-color="#fff6d0"/><stop offset=".45" stop-color="#e8bd5c"/><stop offset="1" stop-color="#8f571b"/></linearGradient>`;
@@ -153,6 +164,7 @@ const MOTIF = {
   sea: `<g fill="none" stroke-width="1.5"><path d="M0 20A20 20 0 0 1 40 20M7 20A13 13 0 0 1 33 20M14 20A6 6 0 0 1 26 20M-20 40A20 20 0 0 1 20 40M20 40A20 20 0 0 1 60 40M-13 40A13 13 0 0 1 13 40M27 40A13 13 0 0 1 53 40M-6 40A6 6 0 0 1 6 40M34 40A6 6 0 0 1 46 40"/></g>`,
   fair: `<g fill="none" stroke-width="2"><path d="M0 4H36V36H8V12H28V28H16V20M40 0V40H0"/></g>` };
 function wall(th) {
+  if (th === "sky") return skyWall();
   const [a, b, c] = TH[th].c, u = th + (wall.k = (wall.k || 0) + 1), G = `url(#o${u})`, side = `<rect width="30" height="400" fill="url(#p${u})"/><path d="M6 60V400M12 60V400M18 60V400M24 60V400" stroke="#000" stroke-opacity=".28" stroke-width="2"/><path d="M30 0V400" stroke="${G}" stroke-width="2"/><path d="M-2 0H38V10H33Q33 22 30 26V34H-2Z" fill="${G}"/><path d="M-2 40H32V46H-2ZM-2 52H32V54H-2Z" fill="${G}"/><path d="M15 10Q24 16 15 26Q6 16 15 10" fill="${a}"/>`;
   const drop = { cave: `<path d="M38 0H122Q108 44 38 74Z" fill="${b}"/><path d="M38 0H100Q86 34 38 56Z" fill="${a}" opacity=".5"/><path d="M122 0Q108 44 38 74" fill="none" stroke="${G}" stroke-width="4"/><path d="M118 4Q104 50 40 80" fill="none" stroke="${G}" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round"/>`,
     sea: [[56, 92], [74, 62], [92, 40], [110, 24]].map(([x, h]) => `<path d="M${x} 0V${h}" stroke="#eefcff" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 8"/><circle cx="${x}" cy="${h + 6}" r="6" fill="#fff"/><circle cx="${x + 1.5}" cy="${h + 7.500}" r="4.500" fill="#bfe0e2"/>`).join(""),
@@ -160,8 +172,46 @@ function wall(th) {
   return `<svg class="wall" viewBox="0 0 390 350" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>${GOLD("o" + u)}<radialGradient id="w${u}" cx=".5" cy=".46" r=".62"><stop stop-color="${b}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${a}"/></radialGradient><linearGradient id="p${u}"><stop stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><pattern id="m${u}" width="40" height="40" patternUnits="userSpaceOnUse"><g fill="#f3cf74" stroke="#f3cf74" stroke-width="0" opacity=".17">${MOTIF[th]}</g></pattern></defs>
     <rect x="-300" width="990" height="420" fill="url(#w${u})"/><rect x="-300" width="990" height="420" fill="url(#m${u})"/><path d="M195 0L60 420H330Z" fill="#fff3c4" opacity=".07"/><g>${side}${drop}</g><g transform="matrix(-1 0 0 1 390 0)">${side}${drop}</g></svg>`;
 }
+/* ---------- 星空版：星雲用 canvas 畫一次後重複使用，星座與天儀用 SVG ---------- */
+function paintSky() {
+  const root = document.documentElement.style; if (root.getPropertyValue("--sky")) return;
+  let k = 20270101; const rnd = () => ((k = (k * 1664525 + 1013904223) >>> 0) / 4294967296), mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
+  const blob = (g, x, y, q, c, o) => { const d = g.createRadialGradient(x, y, 0, x, y, q); d.addColorStop(0, `rgba(${c},${o})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - q, y - q, q * 2, q * 2); };
+  const dots = (g, w, h, n, band) => { for (let i = 0; i < n; i++) { const x = rnd() * w, y = band ? band(x) + (rnd() + rnd() + rnd() - 1.5) * h * .2 : rnd() * h, m = rnd(), q = m > .985 ? 2.2 : m > .9 ? 1.4 : .75; g.fillStyle = `rgba(${["255,255,255", "190,210,255", "255,226,196", "222,200,255"][rnd() * 4 | 0]},${.35 + rnd() * .65})`; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); if (q > 2) blob(g, x, y, 11, "190,205,255", .5); } };
+  const [c, g] = mk(780, 700), b = g.createLinearGradient(0, 0, 0, 700), way = x => 560 - x * .62 + Math.sin(x / 120) * 26;
+  b.addColorStop(0, "#070822"); b.addColorStop(.6, "#14154a"); b.addColorStop(1, "#05061a"); g.fillStyle = b; g.fillRect(0, 0, 780, 700);
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 150; i++) { const x = rnd() * 860 - 40, o = (rnd() + rnd() - 1) * 120; blob(g, x, way(x) + o, 40 + rnd() * 95, ["84,70,214", "150,62,190", "52,104,220", "214,92,170", "60,160,214"][rnd() * 5 | 0], .07 + rnd() * .09); }
+  for (let i = 0; i < 46; i++) { const x = rnd() * 800; blob(g, x, way(x) + (rnd() - .5) * 46, 20 + rnd() * 42, "226,214,255", .11); }
+  g.globalCompositeOperation = "source-over"; for (let i = 0; i < 34; i++) { const x = rnd() * 800; blob(g, x, way(x) + 14 + (rnd() - .5) * 34, 14 + rnd() * 30, "8,7,32", .3); }
+  dots(g, 780, 700, 420); dots(g, 780, 700, 900, way); root.setProperty("--sky", `url(${c.toDataURL("image/jpeg", .86)})`);
+  const [e, t] = mk(780, 1688); t.scale(2, 2); blob(t, 60, 600, 260, "70,50,170", .3); blob(t, 340, 300, 240, "40,70,180", .22); dots(t, 390, 844, 260); root.setProperty("--stars", `url(${e.toDataURL()})`);
+}
+const flare = (x, y, q, o = 1) => `<path transform="translate(${x} ${y})" opacity="${o}" d="M0-${q}Q${q * .09}-${q * .09} ${q} 0Q${q * .09} ${q * .09} 0 ${q}Q-${q * .09} ${q * .09}-${q} 0Q-${q * .09}-${q * .09} 0-${q}Z" fill="#fff"/>`;
+/* 獵戶座、北斗七星、仙后座 */
+const MAP = [[[[16, 74], [44, 82], [34, 112], [41, 116], [48, 120], [24, 152], [58, 148]], [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]]], [[[262, 24], [288, 18], [308, 27], [326, 36], [330, 58], [362, 62], [368, 38]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]], [[[326, 232], [342, 250], [356, 236], [370, 256], [384, 240]], [[0, 1], [1, 2], [2, 3], [3, 4]]]];
+function skyWall() {
+  paintSky();
+  return `<div class="wall" aria-hidden="true"><svg viewBox="0 0 390 350" preserveAspectRatio="xMidYMin slice">${MAP.map(([p, l]) => `<path d="${l.map(([a, b]) => `M${p[a]}L${p[b]}`).join("")}" stroke="#cfd6ff" stroke-opacity=".55" fill="none"/>${p.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="#a9b8ff" opacity=".25"/>${flare(x, y, i % 3 ? 6 : 9)}`).join("")}`).join("")}<g class="met"><path d="M330 20L270 56" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="270" cy="56" r="2.5" fill="#fff"/></g></svg></div>`;
+}
+/* 天儀：12 顆星連成一圈星座，代表剩下的比例 */
+function orrery(rate, gem, u) {
+  const lit = rate <= 0 ? 0 : Math.max(1, Math.round(rate * 12)), G = `url(#d${u})`, tilt = (d, rx, ry, w, o) => `<ellipse cx="150" cy="150" rx="${rx}" ry="${ry}" transform="rotate(${d} 150 150)" fill="none" stroke="${G}" stroke-width="${w}" opacity="${o}"/>`;
+  const planet = (q, a, z, c, d, more = "") => `<g transform="translate(${at(q, a)})"><circle r="${z + 5}" fill="${c}" opacity=".25"/><circle r="${z}" fill="${c}"/><path d="M${-z * .2}-${z * .98}A${z} ${z} 0 0 1 ${-z * .2} ${z * .98}A${z * 1.3} ${z * 1.3} 0 0 0 ${-z * .2}-${z * .98}" fill="${d}"/>${more}</g>`;
+  return `<svg viewBox="0 0 300 300" aria-hidden="true"><defs><linearGradient id="d${u}" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#c3caf8"/><stop offset="1" stop-color="#6a72c4"/></linearGradient><radialGradient id="h${u}"><stop offset=".45" stop-color="${gem[1]}" stop-opacity=".5"/><stop offset="1" stop-color="${gem[1]}" stop-opacity="0"/></radialGradient><radialGradient id="i${u}"><stop stop-color="#1c1f5e"/><stop offset="1" stop-color="#080923"/></radialGradient></defs>
+    <circle cx="150" cy="150" r="150" fill="url(#h${u})"/>${tilt(-28, 148, 62, 1.6, .75)}${tilt(28, 148, 62, 1.6, .75)}${tilt(90, 146, 66, 1.2, .5)}
+    <g class="spin">${ring(16, (a, i) => `<path d="M${at(112, a - .07)}L${at(i % 2 ? 126 : i % 4 ? 135 : 147, a)}L${at(112, a + .07)}Z" fill="${G}"/><path d="M${at(112, a)}L${at(i % 2 ? 126 : i % 4 ? 135 : 147, a)}L${at(112, a + .07)}Z" fill="#3c4399" opacity=".75"/>`)}</g>
+    <circle cx="150" cy="150" r="114" fill="#0a0b2c" stroke="${G}" stroke-width="2.5"/>${ring(72, (a, i) => `<path d="M${at(112, a)}L${at(i % 6 ? 108.5 : 105, a)}" stroke="#cdd4ff" stroke-width="${i % 6 ? .8 : 1.6}"/>`)}<circle cx="150" cy="150" r="104" fill="none" stroke="#5f66b4"/>
+    ${ring(12, (a, i) => i + 1 < lit || (lit === 12 && i === 11) ? `<path d="M${at(i % 2 ? 91 : 98, a)}L${at(i % 2 ? 98 : 91, a + Math.PI / 6)}" stroke="${gem[1]}" stroke-width="1.5"/>` : "")}
+    ${ring(12, (a, i) => `<g transform="translate(${at(i % 2 ? 91 : 98, a)})">${i < lit ? `<circle r="9" fill="${gem[1]}" opacity=".35"/><path d="M0-11Q1.500-1.500 11 0Q1.500 1.500 0 11Q-1.500 1.500-11 0Q-1.500-1.500 0-11Z" fill="${gem[0]}"/><circle r="3.200" fill="#fff"/><path class="tw" style="animation-delay:${(i * 1.7) % 5}s" d="M0-17Q0 0 17 0Q0 0 0 17Q0 0-17 0Q0 0 0-17Z" fill="#fff"/>` : `<circle r="3" fill="#0a0b2c" stroke="#6f77c4" stroke-width="1.2"/>`}</g>`)}
+    <circle cx="150" cy="150" r="82" fill="url(#i${u})" stroke="${G}" stroke-width="2.5"/><circle cx="150" cy="150" r="77" fill="none" stroke="#aeb6f2" stroke-dasharray="1 5" stroke-linecap="round"/>
+    <g class="orb">${planet(126, 2.2, 8, "#f0c89a", "#a86d5c", `<ellipse rx="15" ry="4" transform="rotate(-20)" fill="none" stroke="#ffe6c4" stroke-width="1.8"/>`)}${planet(126, 5.1, 5, "#8fd8ff", "#3a78c8")}</g><g class="orb b">${planet(139, .9, 6, "#e3a4ff", "#8049c4")}</g>
+    <g transform="translate(150 268)"><path d="M14-23A25 25 0 1 0 22 12A20 20 0 1 1 14-23Z" transform="rotate(48)" fill="${G}"/>${flare(2, -7, 13)}</g>
+    <circle cx="150" cy="30" r="17" fill="${gem[1]}" opacity=".3"/>${flare(150, 30, 27)}${flare(150, 30, 11, .9).replace('transform="', 'transform="rotate(45 150 30) ')}<circle cx="150" cy="30" r="4" fill="#fff"/></svg>`;
+}
 /* 寶庫徽章：12 顆寶石代表剩下的比例，用掉就熄滅 */
-function medal(rate, gem, u = "x") {
+function medal(rate, gem, u = "x", th = theme) {
+  if (th === "sky") return orrery(rate, gem, u);
   const lit = rate <= 0 ? 0 : Math.max(1, Math.round(rate * 12)), G = `url(#d${u})`;
   return `<svg viewBox="0 0 300 300" aria-hidden="true"><defs>${GOLD("d" + u)}<radialGradient id="h${u}"><stop offset=".5" stop-color="${gem[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${gem[1]}" stop-opacity="0"/></radialGradient><radialGradient id="i${u}"><stop stop-color="var(--panel)"/><stop offset="1" stop-color="var(--deep)"/></radialGradient></defs>
     <circle cx="150" cy="150" r="150" fill="url(#h${u})"/>
@@ -175,7 +225,7 @@ function medal(rate, gem, u = "x") {
     <g transform="translate(150 30)"><path d="M-30 6Q-26-12-14-4Q-10-26 0-30Q10-26 14-4Q26-12 30 6Q0-4-30 6Z" fill="${G}"/><g transform="translate(0 -8)">${jewel(10, gem)}</g><circle cx="-30" cy="4" r="3.500" fill="#fff6d0"/><circle cx="30" cy="4" r="3.500" fill="#fff6d0"/></g></svg>`;
 }
 function scene(title, right, { rate = null, core = "", bad = false } = {}) {
-  const gem = bad ? RUBY : V ? PEER : TH[theme].gem;
+  const gem = bad ? RUBY : V ? theme === "sky" ? ["#fffbe6", "#ffd98a", "#c98a32"] : PEER : TH[theme].gem;
   return `<div class="scene ${rate === null ? "low" : ""}">${wall(theme)}<div class="hd"><h1>${title}</h1>${right || ""}</div>${rate === null ? "" : `<div class="med">${medal(bad ? 1 : rate, gem)}<div class="core">${core}</div></div>`}</div>`;
 }
 const wide = t => Math.min(8, String(t).length);
@@ -289,7 +339,7 @@ function save() {
     <h2>最近進出</h2>${D.ledger.map(x => `<div class="li"><span class="n">${x.pot === "saving" ? "存款" : "備用金"}<small>${md(x.day)}・${esc(x.note || (x.kind === "spend" ? "付大筆支出" : ""))}</small></span><b class="${x.amount < 0 ? "r" : "s"}">${x.amount < 0 ? "−" : "+"}${f(Math.abs(x.amount))}</b></div>`).join("") || `<p class="dim">還沒有紀錄</p>`}`;
 }
 function settings() {
-  app.innerHTML = `${scene("設定", "", {})}${V ? "" : `<h2>金庫主題</h2><div class="ths">${Object.entries(TH).map(([k, t]) => `<button data-go="theme" data-k="${k}" aria-pressed="${k === theme}"><span data-th="${k}">${wall(k)}${medal(1, t.gem, k)}</span>${t.n}</button>`).join("")}</div>`}<h2>每日預算</h2>${catList()}<p style="margin-top:10px">一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="cat">＋ 新增類別</button>
+  app.innerHTML = `${scene("設定", "", {})}${V ? "" : `<h2>金庫主題</h2><div class="ths">${Object.entries(TH).map(([k, t]) => `<button data-go="theme" data-k="${k}" aria-pressed="${k === theme}"><span data-th="${k}">${wall(k)}${medal(1, t.gem, k, k)}</span>${t.n}</button>`).join("")}</div>`}<h2>每日預算</h2>${catList()}<p style="margin-top:10px">一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="cat">＋ 新增類別</button>
     <h2>固定開銷</h2>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><p class="dim">改金額會同步到這個月還沒付的項目。</p>
     <h2>其他</h2><p class="dim">每天凌晨 2 點換日。</p><a class="link keep" href="index.html" style="display:inline-block;padding:10px 4px">回序光計畫</a>`;
 }
