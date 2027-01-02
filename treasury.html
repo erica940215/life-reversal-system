@@ -155,6 +155,17 @@ const dow = d => new Date(d + "T12:00").getDay(), weekly = (c, d) => !!(c.dows >
 const onDay = (c, d) => { const o = D.cat_days.find(x => x.cat_id === c.id && x.day === d); return o ? o.on : weekly(c, d); };
 const baseOf = d => sum(live().filter(c => onDay(c, d)), "daily");
 const range = (a, b) => { const o = []; for (; a <= b; a = shift(a, 1)) o.push(a); return o; };
+/* 還沒到的零用錢先算進來；整個月夠不夠照設定花 */
+const waitAmt = () => { const m = D.month; return m && m.has_allowance && !m.received_on ? m.allowance - m.save_amount : 0; };
+function plan() {
+  if (!D.month) return null;
+  const done = D.closed && D.active === D.today, a = D.pending && D.pending >= D.month.month ? D.pending : done ? shift(D.today, 1) : D.today, ds = range(a, D.month_end).filter(d => !D.days.some(x => x.day === d));
+  const late = sum(D.spends.filter(x => x.src === "day" && x.day >= a && x.day < D.today), "amount");
+  const need = ds.reduce((t, d) => t + baseOf(d), 0), have = (done ? D.avail_now : D.avail + late) + waitAmt();
+  return { need, have, lack: Math.max(0, need - have), n: ds.filter(baseOf).length, rate: need ? Math.max(0, Math.min(1, have / need)) : 1 };
+}
+let hush = ""; try { hush = localStorage.getItem("treasury_hush") || ""; } catch (_) {}
+const lackNote = () => { const p = V ? null : plan(); return !p || !p.lack || hush === D.today ? "" : `<div class="note"><b>這個月的錢不夠照設定花</b><p class="dim">有預算的 ${p.n} 天還需要 ${f(p.need)} 元，能用的有 ${f(p.have)} 元${waitAmt() ? "（含還沒到的零用錢）" : ""}，<span class="r">差 ${f(p.lack)} 元</span>。要不要改由你決定，不改就照原本的預算。</p><div class="row2"><button class="sub" data-go="tune">調整每日預算</button><button class="sub" data-go="hush">今天先不改</button></div></div>`; };
 /* 今天還沒結算的超支，先算進備用金的顯示 */
 const overNow = () => D.closed || D.budget === null ? 0 : Math.max(0, D.spent - D.budget), resNow = () => D.reserve - Math.min(overNow(), Math.max(0, D.reserve));
 const WD = [1, 2, 3, 4, 5, 6, 0];
@@ -290,12 +301,12 @@ function setup() {
     <p id="fc" class="note stop" aria-live="polite"></p><button class="main" data-go="mopen">開始這個月</button>${p ? "" : `<button class="link" data-go="step" data-n="1">上一步</button>`}`;
   forecast();
 }
-const review = p => `<div class="note"><b>上個月回顧</b><p>花了 ${f(p.spent)} 元，${p.to_reserve >= 0 ? `存進備用金 ${f(p.to_reserve)} 元` : `動用備用金 ${f(-p.to_reserve)} 元`}。</p>${p.left > 0 ? `<p>沒分配到的還剩 <b class="g">${f(p.left)}</b> 元，開帳後全部進備用金。</p>` : ""}<p class="dim">${p.cats.map(c => `${esc(c.name)} ${f(c.total)}`).join("、")}</p></div>`;
+const review = p => `<div class="note"><b>上個月回顧</b><p>花了 ${f(p.spent)} 元，${p.to_reserve >= 0 ? `存進備用金 ${f(p.to_reserve)} 元` : `動用備用金 ${f(-p.to_reserve)} 元`}。</p>${p.left > 0 ? `<p>沒分配到的還剩 <b class="g">${f(p.left)}</b> 元，開帳後全部進備用金。</p>` : p.left < 0 ? `<p>上個月不夠 <b class="r">${f(-p.left)}</b> 元，開帳後先從備用金補。</p>` : ""}<p class="dim">${p.cats.map(c => `${esc(c.name)} ${f(c.total)}`).join("、")}</p></div>`;
 function monthForm(x, prev) {
   return `${inp("mo", prev ? "另外手上還有的錢（沒有就空著）" : "現在手上能用的錢（不含備用金和存款）", x.opening)}
     <label class="ck"><input type="checkbox" id="mh" ${x.has_allowance ? "checked" : ""}>這個月有固定零用錢</label>
     <div id="mhb">${inp("ma", "零用錢金額", x.allowance || "")}<label class="ck"><input type="checkbox" id="mr" ${x.received_on ? "checked" : ""}>已經拿到了</label></div>
-    ${prev ? inp("mf", `從備用金拿多少當這個月預算（備用金會有 ${f(D.reserve + Math.max(0, prev.left))} 元）`, "") : ""}
+    ${prev ? inp("mf", `從備用金拿多少當這個月預算（備用金會有 ${f(Math.max(0, D.reserve + prev.left))} 元）`, "") : ""}
     ${inp("ms", "這個月想存多少（拿得少就調低）", x.save_amount || "")}`;
 }
 const readMonth = () => ({ ...($("#mf") ? { p_fund: num("#mf") } : {}), p_opening: num("#mo", true), p_has: $("#mh").checked, p_allowance: num("#ma"), p_due: null, p_received: $("#mr").checked, p_save: num("#ms") });
@@ -307,7 +318,7 @@ function forecast() {
     const v = readMonth(), day = +D.today.slice(8), ds = range(D.prev ? D.today.slice(0, 8) + "01" : D.today, D.month_end).map(baseOf), n = ds.filter(x => x).length, want = ds.reduce((a, b) => a + b, 0);
     const fx = sum(D.fixed.filter(x => D.prev || !x.due_day || x.due_day >= day), "amount"), left = v.p_opening + (v.p_has ? v.p_allowance : 0) + (v.p_fund || 0) - fx - v.p_save;
     o.innerHTML = left < 0 ? `<span class="r">扣掉固定開銷 ${f(fx)} 和存款後，還差 ${f(-left)} 元。</span>`
-      : `扣掉固定開銷 ${f(fx)} 和存款後剩 <b class="g">${f(left)}</b> 元。有預算的 ${n} 天共需 ${f(want)} 元，${left < want ? `<span class="r">還差 ${f(want - left)} 元。可以少存一點，或${v.p_fund === undefined ? "" : "從備用金多拿一點，不然"}每日預算會自動調低。</span>` : `夠用${left > want ? `，多的 ${f(left - want)} 元月底會進備用金` : ""}。`}`;
+      : `扣掉固定開銷 ${f(fx)} 和存款後剩 <b class="g">${f(left)}</b> 元。有預算的 ${n} 天共需 ${f(want)} 元，${left < want ? `<span class="r">還差 ${f(want - left)} 元。可以少存一點，或${v.p_fund === undefined ? "" : "從備用金多拿一點"}，也可以開始後再調整每日預算。</span>` : `夠用${left > want ? `，多的 ${f(left - want)} 元月底會進備用金` : ""}。`}`;
   } catch (e) { o.textContent = e.message; }
 }
 
@@ -318,7 +329,7 @@ function today() {
   const spent = c => sum(rows.filter(s => s.cat_id === c.id && s.src === "day"), "amount");
   let why = "";
   if (!D.closed && !want) why = `${late ? "這天" : "今天"}沒有設預算，花了會從備用金扣。`;
-  else if (!D.closed && D.budget < want) why = wait && !late ? "零用錢還沒到，先用手上的錢平均分。" : `你設定 ${f(want)}，但這個月剩下的錢不夠每天都花這麼多，所以調低了。`;
+  else if (!D.closed && wait) why = "零用錢還沒到，先照你設定的預算算。";
   const rate = D.budget ? Math.max(0, Math.min(1, left / D.budget)) : 0, cr = D.closed_row;
   const over = Math.max(0, -left), took = Math.min(over, D.reserve), word = D.closed ? cr.skipped ? "已跳過" : f(Math.abs(cr.budget - cr.spent)) : f(Math.max(0, left));
   const core = D.closed ? `<p class="dim">${cr.skipped ? "今天記完了" : cr.spent > cr.budget ? "今天超支" : "今天省下"}</p><div class="big ${cr.spent > cr.budget ? "r" : "s"}" data-w="${wide(word)}">${word}</div><p class="dim">記完了</p>`
@@ -328,6 +339,7 @@ function today() {
   app.innerHTML = `${scene("序光金庫", `<span class="dim">${md(a)}（${wk(a)}）</span>`, { rate: D.closed ? Math.max(0, Math.min(1, 1 - cr.spent / (cr.budget || 1))) : rate, core, bad: D.closed ? cr.spent > cr.budget : left < 0 })}
     <div class="cap">${cap}</div>
     ${late ? `<div class="note">${V ? `<b>${md(a)} 的帳還沒記完</b>` : `<b>先補 ${md(a)} 的帳</b><p class="dim">那天沒有按「記完了」。補上花費後結算；不記得就跳過，不會算進備用金。</p>`}</div>` : ""}
+    ${late ? "" : lackNote()}
     ${wait && !late ? `<div class="note"><b>${V ? "這個月的零用錢還沒拿到" : "這個月的零用錢拿到了嗎？"}</b><p class="dim">預計 ${f(m.allowance)} 元</p><button class="sub" data-go="got">拿到了</button></div>` : ""}
     ${V ? `<h2>各類別</h2>${live().map(c => `<div class="li"><span class="ic" aria-hidden="true">${icon(c.name)}</span><span class="n">${esc(c.name)}</span><b>${f(spent(c))}${eff(c) ? ` / ${f(eff(c))}` : ""}</b></div>`).join("") || `<p class="dim">還沒有類別</p>`}` : `<h2>記一筆</h2>
     <div class="ent"><input id="amt" class="amt" inputmode="numeric" autocomplete="off" placeholder="金額" aria-label="金額">
@@ -345,11 +357,12 @@ const spendRow = (s, _, __, day) => `<div class="li"><span class="ic" aria-hidde
 /* ---------- 本月 ---------- */
 function month() {
   const m = D.month, inM = D.spends.filter(s => s.day >= m.month), day = sum(inM.filter(s => s.src === "day"), "amount");
-  const inc = sum(D.income, "amount"), fx = sum(D.month_fixed, "amount"), all = m.opening + (m.received_on ? m.allowance : 0) + inc + D.fund - fx - m.saved, res = all - day - D.avail_now;
+  const exp = waitAmt(), can = D.avail_now + exp, inc = sum(D.income, "amount"), fx = sum(D.month_fixed, "amount"), all = m.opening + (m.received_on ? m.allowance : 0) + inc + D.fund - fx - m.saved, res = all - day - D.avail_now;
   const by = [...new Set(inM.map(s => s.cat_id))].map(i => ({ n: cname(i), t: sum(inM.filter(s => s.cat_id === i), "amount") })).sort((a, b) => b.t - a.t), mx = by[0]?.t || 1;
   const L = (n, v, c = "") => `<div class="li ${c}"><span class="n">${n}</span><b>${v < 0 ? "−" : ""}${f(Math.abs(v))}</b></div>`;
-  app.innerHTML = `${scene(`${+m.month.slice(5, 7)} 月`, `<button class="sub" data-go="medit">調整</button>`, { rate: all > 0 ? Math.max(0, Math.min(1, D.avail_now / all)) : 0, bad: D.avail_now < 0, core: `<p class="dim">這個月還能用</p><div class="big" data-w="${wide(f(D.avail_now))}">${f(D.avail_now)}</div><p class="dim">含今天還有 ${daysLeft()} 天</p>` })}
-    <h2>錢去哪了</h2>${L("月初手上的錢", m.opening)}${D.fund ? L(D.fund > 0 ? "從備用金拿來" : "提早放進備用金", D.fund) : ""}${m.has_allowance ? (m.received_on ? `<div class="li"><span class="n">零用錢<small>已拿到</small></span><b>${f(m.allowance)}</b><button class="link" data-go="medit" aria-label="修改零用錢">修改</button></div>` : `<div class="li"><span class="n">零用錢<small>還沒拿到，先不算</small></span><button class="sub" data-go="got">拿到了</button></div>`) : ""}${inc ? L("其他收入", inc) : ""}${L("固定開銷", -fx)}${L("存款", -m.saved)}${L("每日花費", -day)}${L(res < 0 ? "備用金補回來" : "放進備用金", -res)}${L("還能用", D.avail_now, "sum")}
+  app.innerHTML = `${scene(`${+m.month.slice(5, 7)} 月`, `<button class="sub" data-go="medit">調整</button>`, { rate: all + exp > 0 ? Math.max(0, Math.min(1, can / (all + exp))) : 0, bad: can < 0, core: `<p class="dim">這個月還能用</p><div class="big" data-w="${wide(f(can))}">${f(can)}</div><p class="dim">${exp ? "含還沒到的零用錢" : `含今天還有 ${daysLeft()} 天`}</p>` })}
+    ${lackNote()}
+    <h2>錢去哪了</h2>${L("月初手上的錢", m.opening)}${D.fund ? L(D.fund > 0 ? "從備用金拿來" : "提早放進備用金", D.fund) : ""}${m.has_allowance ? (m.received_on ? `<div class="li"><span class="n">零用錢<small>已拿到</small></span><b>${f(m.allowance)}</b><button class="link" data-go="medit" aria-label="修改零用錢">修改</button></div>` : `<div class="li"><span class="n">零用錢<small>預計 ${f(m.allowance)}，還沒拿到</small></span><button class="sub" data-go="got">拿到了</button></div>`) : ""}${inc ? L("其他收入", inc) : ""}${L("固定開銷", -fx)}${L("存款", -m.saved)}${L("每日花費", -day)}${L(res < 0 ? "備用金補回來" : "放進備用金", -res)}${L(exp ? "目前實際有的" : "還能用", D.avail_now, "sum")}
     <button class="link" data-go="inc">＋ 其他收入</button>
     ${D.income.map(x => `<div class="li"><span class="n">${esc(x.note || "收入")}<small>${md(x.day)}</small></span><b>${f(x.amount)}</b><button class="link" data-go="iedit" data-id="${x.id}" aria-label="修改這筆收入">修改</button></div>`).join("")}
     <h2>固定開銷</h2>${D.month_fixed.map(x => `<div class="li"><label class="n" style="display:flex;gap:12px;align-items:center;min-height:54px"><input type="checkbox" data-paid="${x.id}" ${x.paid ? "checked" : ""}><span>${esc(x.name)}<small>${[x.due_day ? `${x.due_day} 號` : "", x.paid ? "已付" : ""].filter(Boolean).join(" ")}</small></span></label><b>${f(x.amount)}</b>${D.fixed.some(y => y.id === x.fixed_id) ? `<button class="link" data-go="fix" data-id="${x.fixed_id}" aria-label="修改${esc(x.name)}">修改</button>` : ""}</div>`).join("") || `<p class="dim">這個月沒有</p>`}<button class="link" data-go="fix">＋ 新增固定開銷</button>
@@ -379,7 +392,7 @@ function days() {
   if (!c) { app.innerHTML = `${scene("預算日", "")}<h2>還沒有類別</h2><button class="link" data-go="cat">＋ 自訂類別</button>`; return; }
   dc = c.id; const m0 = D.today.slice(0, 8) + "01", m1 = shift(D.month_end, 1); if (dm !== m1) dm = m0;
   const end = shift(shift(dm, 32).slice(0, 8) + "01", -1), lock = d => d < D.today || D.days.some(x => x.day === d), all = range(dm, end), open = all.filter(d => !lock(d)), on = open.filter(d => onDay(c, d)).length;
-  const need = open.reduce((a, d) => a + baseOf(d), 0), have = D.closed && D.active === D.today ? D.avail_now : D.avail;
+  const p = plan();
   app.innerHTML = `${scene("預算日", "")}
     <h2>類別</h2><select id="dc" aria-label="類別">${live().map(x => `<option value="${x.id}" ${x.id === c.id ? "selected" : ""}>${esc(x.name)}（${x.daily ? `${f(x.daily)} 元／天` : "暫不給預算"}）</option>`).join("")}</select>
     ${c.daily ? "" : `<p class="dim" style="margin-top:10px">這個類別還沒給預算。填了金額，下面選的日子才有作用。</p>`}<button class="link" data-go="cat" data-id="${c.id}">修改金額</button>
@@ -388,7 +401,7 @@ function days() {
     <h2>${ym(dm)}</h2><p class="dim" style="text-align:center">點日期可以單獨改那一天</p>
     <div class="cal">${WD.map(i => `<span>${"日一二三四五六"[i]}</span>`).join("")}${"<i></i>".repeat((dow(dm) + 6) % 7)}${all.map(d => { const o = onDay(c, d); return `<button data-go="dayt" data-d="${d}" aria-pressed="${o}" ${lock(d) ? "disabled" : ""} class="${o !== weekly(c, d) ? "ex" : ""} ${d === D.today ? "now" : ""}" aria-label="${md(d)}${o ? "有預算" : "沒有預算"}">${+d.slice(8)}</button>`; }).join("")}</div>
     <p style="text-align:center;margin-top:14px">${dm === m0 ? "到月底還有" : "共"} <b class="g">${on}</b> 天有${esc(c.name)}預算${on && c.daily ? `，${f(on * c.daily)} 元` : ""}</p>
-    ${dm === m0 && D.month ? `<p class="dim" style="text-align:center">所有類別共需 ${f(need)} 元，目前能用 ${f(have)} 元。${have < need ? `<span class="r">不夠 ${f(need - have)} 元，每日預算會自動調低。</span>` : have > need ? `多的 ${f(have - need)} 元月底會進備用金。` : ""}</p>` : ""}
+    ${dm === m0 && p ? `<p class="dim" style="text-align:center">所有類別共需 ${f(p.need)} 元，能用的有 ${f(p.have)} 元${waitAmt() ? "（含還沒到的零用錢）" : ""}。${p.lack ? `<span class="r">差 ${f(p.lack)} 元。</span>` : p.have > p.need ? `多的 ${f(p.have - p.need)} 元月底會進備用金。` : ""}</p>${p.lack ? `<button class="sub" data-go="tune" style="display:block;margin:10px auto 0">調整每日預算</button>` : ""}` : ""}
     <div class="row2"><button class="sub" data-go="dmon" data-m="${dm === m0 ? m1 : m0}">${dm === m0 ? "看下個月" : "回這個月"}</button>${D.cat_days.some(x => x.cat_id === c.id && x.day >= D.today) ? `<button class="sub" data-go="dclr">全部照每週固定</button>` : ""}</div>`;
 }
 /* 連點日期時畫面先變，再依序存；全部存完才重讀 */
@@ -420,6 +433,7 @@ function stepName(x) {
     case "fund": return `${l.amount < 0 ? "備用金拿來當本月預算" : "本月的錢放進備用金"} ${amt}`; case "ledger_edit": return of("ledger").new ? `修改存取紀錄為 ${amt}` : `刪除存取紀錄 ${amt}`;
     case "cat_save": return `${made("cats") ? "新增" : gone("cats") ? "移除" : "修改"}類別「${c.name}」`; case "fixed_save": return x1 ? `${made("fixed") ? "新增" : gone("fixed") ? "移除" : "修改"}固定開銷「${x1.name}」` : "修改固定開銷";
     case "fixed_paid": { const y = x.rows.find(z => z.t === "treasury_month_fixed" && z.old && z.new && z.old.paid !== z.new.paid); return y ? `${y.new.name}${y.new.paid ? "標記已付" : "取消已付"}` : "固定開銷付款狀態"; }
+    case "cats_daily": return "調整每日預算"; case "resettle": return "重新結算";
     case "cat_dows": case "cat_day": case "cat_days_clear": return "改了哪幾天有預算";
   }
   return "其他變更";
@@ -505,6 +519,9 @@ const GO = {
     return (async () => {
       if (D.closed && !r) await rpc("spend_back", { p_day: day, p_cat: d.id ? +d.id : null, p_amount: n, p_note: note }); else await rpc("spend_add", { p_day: day, p_cat: d.id ? +d.id : null, p_amount: n, p_note: note, p_src: r ? "reserve" : "day" });
       useRes = false; $("#amt").value = ""; $("#nt").value = ""; await done(`記下 ${f(n)} 元${b || r ? "，" + how : ""}`); coins($(".med"), document.querySelector(`[data-go="spend"][data-id="${d.id}"]`)); })(); },
+  hush: () => { hush = D.today; try { localStorage.setItem("treasury_hush", hush); } catch (_) {} const y = scrollY; render(); scrollTo(0, y); toast("今天不再提醒，預算照原本的"); },
+  tune: () => { const p = plan(), cs = live().filter(c => c.daily); sheet(`<h2>調整每日預算</h2><p class="dim" style="margin-top:8px">${p.lack ? `照現在的設定會差 ${f(p.lack)} 元。下面先填好剛好夠用的金額，可以自己改。` : "改好按儲存。"}</p>${cs.map(c => inp("t" + c.id, `${esc(c.name)}（現在 ${f(c.daily)}）`, Math.floor(c.daily * p.rate))).join("")}`, "儲存", "tuneok", `<button class="link" data-go="days" style="width:100%">改哪幾天有預算</button>${D.reserve > 0 && p.lack ? `<button class="link" data-go="move" data-k="r2m" style="width:100%">從備用金拿錢來補</button>` : ""}`); },
+  tuneok: async () => { await rpc("cats_daily", { p_items: live().filter(c => c.daily).map(c => ({ id: c.id, daily: num("#t" + c.id) })) }); await done("每日預算已調整"); },
   undo: async d => { const x = D.steps.find(y => String(y.tx) === d.tx), n = x ? stepName(x) : ""; await rpc("undo", { p_tx: +d.tx }); await done(); fresh = null; toast(`已復原：${n}`, D.redo ? { go: "redo", tx: D.redo.tx, label: "重做" } : null); },
   redo: async d => { const n = D.redo ? stepName(D.redo) : ""; await rpc("undo", { p_tx: +d.tx, p_redo: true }); await done(); toast(`已重做：${n}`); },
   sedit: d => { const x = cur = [...(H?.rows || []), ...D.spends].find(y => y.id === +d.id), cs = D.cats.filter(c => !c.archived || c.id === x.cat_id);
