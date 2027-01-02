@@ -9,7 +9,6 @@
 <meta name="apple-mobile-web-app-title" content="序光金庫">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171f'/%3E%3Crect x='12' y='14' width='40' height='36' rx='6' fill='none' stroke='%23e2b25c' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e2b25c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Noto+Serif+TC:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--fr:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 viewBox=%220 0 96 96%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x2=%221%22 y2=%221%22%3E%3Cstop stop-color=%22%23fff0b8%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23d9a441%22/%3E%3Cstop offset=%221%22 stop-color=%22%238f5a1c%22/%3E%3C/linearGradient%3E%3Cg id=%22c%22%3E%3Cpath d=%22M3 30V12Q3 3 12 3H30M8 30V17Q8 8 17 8H30M12 12Q22 11 22 19Q22 25 17 24.500Q13 23 16 19.500M12 12Q11 22 19 22%22 fill=%22none%22 stroke=%22%23e3b658%22 stroke-width=%221.800%22/%3E%3Cpath d=%22M3-1L7 3L3 7L-1 3Z%22 transform=%22translate%281.500 1.500%29%22 fill=%22%23fff0b8%22/%3E%3C/g%3E%3C/defs%3E%3Cuse href=%22%23c%22/%3E%3Cuse href=%22%23c%22 transform=%22matrix%28-1 0 0 1 96 0%29%22/%3E%3Cuse href=%22%23c%22 transform=%22matrix%281 0 0 -1 0 96%29%22/%3E%3Cuse href=%22%23c%22 transform=%22matrix%28-1 0 0 -1 96 96%29%22/%3E%3Cpath d=%22M30 3H66M30 93H66M3 30V66M93 30V66%22 stroke=%22%23e3b658%22 stroke-width=%221.800%22/%3E%3Cpath d=%22M30 8H66M30 88H66M8 30V66M88 30V66%22 stroke=%22%238f6a2c%22 stroke-width=%221.200%22/%3E%3C/svg%3E");--gt:linear-gradient(#fff6d0 8%,#f3cf74 45%,#b9782a 92%);--f:"Noto Serif TC","Songti TC",serif;--n:Cinzel,"Noto Serif TC",Georgia,serif}
 :root,[data-th=cave]{--bg:#090e2a;--panel:#111a46;--deep:#070b22;--line:#3c4c90;--ink:#fbf3df;--dim:#bcc4e6;--gold:#f3cf74;--gold2:#b9782a;--on:#2b1603;--sea:#a5dcff;--red:#ffa08f}
@@ -25,6 +24,13 @@
 div.wall{background:var(--sky) 50% 30%/cover}.scene>div.wall{height:auto;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}[data-th=sky] .scene:after{display:none}[data-th=sky] .low>.wall{filter:brightness(.5)}[data-th=sky] .low h1{background:none;color:#fff}[data-th=sky] .cap p{width:max-content;max-width:100%;margin:2px auto 0;padding:0 10px;background:#05061a;border-radius:8px}.ths .wall{position:absolute;inset:0}div.wall svg{position:absolute;inset:0;width:100%;height:100%}
 .orb{transform-origin:150px 150px;animation:sp 90s linear infinite}.orb.b{animation-duration:60s;animation-direction:reverse}
 .met{animation:met 11s ease-in infinite;opacity:0}@keyframes met{0%,88%{opacity:0;transform:none}90%{opacity:1}97%,100%{opacity:0;transform:translate(-150px,90px)}}
+/* 字體：原本的襯線是預設值，另外兩種覆蓋 */
+[data-ft=sans]{--f:"Noto Sans TC","PingFang TC",system-ui,sans-serif;--n:Outfit,"Noto Sans TC",sans-serif}
+[data-ft=kai]{--f:"LXGW WenKai TC","Kaiti TC","BiauKai",serif;--n:Marcellus,"LXGW WenKai TC",serif}
+html[data-ft=sans] .big,html[data-ft=kai] .big{font-weight:600}html[data-ft=sans] .amt,html[data-ft=kai] .amt{font-weight:600}
+[data-ft=kai] label.ck{font-size:15px;gap:10px}
+[data-ft=serif]{--f:"Noto Serif TC","Songti TC",serif;--n:Cinzel,"Noto Serif TC",Georgia,serif}
+.fts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fts button{border:1px solid var(--line);padding:10px 4px;background:var(--deep);font-family:var(--f);line-height:1.4}.fts b{display:block;font:600 26px/1.3 var(--n)}.fts [aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 2px var(--deep),0 0 0 3px var(--gold)}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:500 16px/1.65 var(--f);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
@@ -183,6 +189,11 @@ const TH = {
   sky: { n: "星穹天儀", c: ["#05061a", "#3b3a9c", "#12123f"], gem: ["#ffffff", "#a9c4ff", "#5b6fe0"] } };
 const PEER = ["#fbe6ff", "#d08cff", "#7a2fc0"], RUBY = ["#ffd9d2", "#ff5a4c", "#9c1420"];
 let theme = "cave"; try { const t = localStorage.getItem("treasury_theme"); if (TH[t]) theme = t; } catch (_) {}
+const FT = { sans: ["現代黑體", "family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600"], kai: ["楷體", "family=LXGW+WenKai+TC:wght@400;700&family=Marcellus"], serif: ["原本的", "family=Cinzel:wght@700&family=Noto+Serif+TC:wght@500;700;900"] };
+let face = "sans"; try { const t = localStorage.getItem("treasury_font"); if (FT[t]) face = t; } catch (_) {}
+const loadFont = k => { if (document.getElementById("ft-" + k)) return; const l = document.createElement("link"); l.id = "ft-" + k; l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?${FT[k][1]}&display=swap`; document.head.append(l); };
+const applyFont = () => { loadFont(face); document.documentElement.dataset.ft = face; };
+applyFont();
 const applyTheme = () => { if (theme === "sky") paintSky(); document.documentElement.dataset.th = theme; $("meta[name=theme-color]").content = TH[theme].c[0]; };
 const at = (r, a, c = 150) => `${(c + r * Math.sin(a)).toFixed(1)} ${(c - r * Math.cos(a)).toFixed(1)}`;
 const ring = (n, fn) => [...Array(n)].map((_, i) => fn(i * 2 * Math.PI / n, i, i * 360 / n)).join("");
@@ -439,7 +450,8 @@ function stepName(x) {
   return "其他變更";
 }
 function settings() {
-  app.innerHTML = `${scene("設定", "", {})}${V ? "" : `<h2>金庫主題</h2><div class="ths">${Object.entries(TH).map(([k, t]) => `<button data-go="theme" data-k="${k}" aria-pressed="${k === theme}"><span data-th="${k}">${wall(k)}${medal(1, t.gem, k, k)}</span>${t.n}</button>`).join("")}</div>`}<h2>每日預算</h2>${catList()}<p style="margin-top:10px">都有預算的日子，一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="days">設定哪幾天有預算</button>${V ? "" : presets()}<button class="link" data-go="cat">＋ 自訂類別</button>
+  if (!V) Object.keys(FT).forEach(loadFont);
+  app.innerHTML = `${scene("設定", "", {})}${V ? "" : `<h2>金庫主題</h2><div class="ths">${Object.entries(TH).map(([k, t]) => `<button data-go="theme" data-k="${k}" aria-pressed="${k === theme}"><span data-th="${k}">${wall(k)}${medal(1, t.gem, k, k)}</span>${t.n}</button>`).join("")}</div><h2>字體</h2><div class="fts">${Object.keys(FT).map(k => `<button data-go="font" data-k="${k}" data-ft="${k}" aria-pressed="${k === face}"><b>150</b>${FT[k][0]}</button>`).join("")}</div>`}<h2>每日預算</h2>${catList()}<p style="margin-top:10px">都有預算的日子，一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="days">設定哪幾天有預算</button>${V ? "" : presets()}<button class="link" data-go="cat">＋ 自訂類別</button>
     <h2>固定開銷</h2>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><p class="dim">點項目就能修改或移除，這個月的金額會一起更正。</p>
     ${V ? "" : `<h2>復原</h2><p class="dim">按錯或記錯時，從最近一步開始往回復原。最多保留 50 步。</p>
     <div class="row2"><button class="sub" data-go="undo" data-tx="${topStep() || ""}" ${topStep() ? "" : "disabled"}>復原上一步</button><button class="sub" data-go="redo" data-tx="${D.redo?.tx || ""}" ${D.redo ? "" : "disabled"}>重做</button></div>
@@ -481,6 +493,7 @@ let cur = null;
 const MV = { r2m: ["拿來當本月預算", "從備用金拿錢，加進這個月還能用的錢。"], m2r: ["本月的錢放進備用金", "從這個月還能用的錢拿一部分進備用金。拿太多的話，後面的每日預算會變少。"], adds: ["存一筆到存款", "另外放錢進存款，不從這個月的預算扣。"], s2r: ["從存款拿出來", "會放進備用金，要花的時候勾「用備用金付」。"], r2s: ["備用金轉到存款", "轉過去之後，超支就不會動到它。"], addr: ["放一筆進備用金", "另外放錢進來，不從這個月的預算扣。"] };
 const fr = d => FL.find(x => x.id === d.id);
 const GO = {
+  font: d => { face = d.k; try { localStorage.setItem("treasury_font", face); } catch (_) {} applyFont(); redraw(`[data-go="font"][data-k="${face}"]`); },
   askok: () => job(),
   days: d => { if (dlg.open) dlg.close(); if (d.id) dc = +d.id; dm = null; tab = "days"; render(); scrollTo(0, 0); },
   dmon: d => { dm = d.m; redraw("[data-go=dmon]"); },
