@@ -112,7 +112,7 @@ nav button[aria-current]:before{content:"";position:absolute;top:-6px;left:50%;w
 .peer{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(#f7dc92,#d9a441);color:var(--on);font-weight:900;margin:0 -14px;padding:env(safe-area-inset-top) 16px 0}.peer .link{color:var(--on);text-decoration:underline}.peer span{min-width:0;overflow-wrap:anywhere}
 dialog{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;color:var(--ink);padding:4px 2px env(safe-area-inset-bottom);overflow:auto}
 dialog::backdrop{background:#000b}dialog h2{margin:0}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--deep);color:var(--gold);font-weight:700;padding:11px 20px;border:1px solid var(--gold);box-shadow:inset 0 0 0 3px var(--deep),inset 0 0 0 4px var(--gold2),0 8px 20px #0008;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--deep);color:var(--gold);font-weight:700;padding:11px 20px;border:1px solid var(--gold);box-shadow:inset 0 0 0 3px var(--deep),inset 0 0 0 4px var(--gold2),0 8px 20px #0008;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}#toast.on.act{pointer-events:auto;display:flex;align-items:center;gap:14px;width:max-content;padding:4px 8px 4px 18px}#toast button{color:var(--on);background:linear-gradient(#fff,var(--gold) 50%,var(--gold2));font-weight:900;padding:0 16px;flex:none}
 .fly{position:fixed;z-index:8;width:12px;height:12px;margin:-6px;background:linear-gradient(135deg,#fffbe6,#f3cf74 50%,#b9782a);box-shadow:0 0 10px #f3cf74;pointer-events:none}
 .pre>*{flex:1 1 30%}
 .wk,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;text-align:center}.cal span{color:var(--dim);font-size:13px}
@@ -141,7 +141,8 @@ const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
 let H = null, hm = null, hc = "all";   // H：歷史花費；hm：正在看的月份；hc：篩選的類別
 let V = null, FL = [];   // V：正在看的好友 {id,name}；FL：好友清單
 let db, D, tab = "today", step = 0, useRes = false, tt;
-const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 3200); };
+let fresh = null;   // 剛做完、可以復原的那一步
+const toast = (m, act) => { const t = $("#toast"); act = act || (fresh ? { go: "undo", tx: fresh, label: "復原" } : null); t.innerHTML = `<span>${esc(m)}</span>${act ? `<button data-go="${act.go}" data-tx="${act.tx}">${act.label}</button>` : ""}`; t.classList.toggle("act", !!act); t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), act ? 7000 : 3200); };
 const rpc = async (n, a) => { const { data, error } = await db.rpc("treasury_" + n, a); if (error) throw new Error(/fetch|network/i.test(error.message) ? "網路連不上，這筆還沒存" : /violates check/.test(error.message) ? "名稱或金額不對，請檢查一下" : error.message); return data; };
 const load = async () => { const v = V, want = tab === "hist", [d, fl, h] = await Promise.all([v ? rpc("friend_state", { p_friend: v.id }) : rpc("state"), rpc("friends"), want ? rpc("history", { p_month: hm, p_friend: v ? v.id : null }) : null]); if (v !== V) return; D = d; FL = fl; if (want) { H = h; hm = h.month; } };
 const num = (id, neg) => { const v = $(id).value.replace(/[,\s]/g, ""); if (v === "") return 0; if (!(neg ? /^-?\d{1,9}$/ : /^\d{1,9}$/).test(v)) throw new Error("金額請輸入整數"); return +v; };
@@ -332,13 +333,14 @@ function today() {
     <div class="ent"><input id="amt" class="amt" inputmode="numeric" autocomplete="off" placeholder="金額" aria-label="金額">
     <input id="nt" maxlength="60" placeholder="備註，可不填" aria-label="備註"></div>
     <label class="ck"><input type="checkbox" id="ur" ${useRes ? "checked" : ""}>不算今天預算，直接扣備用金（剩 ${f(resNow())}）</label>
-    <p class="dim">輸入金額，再點類別，確認後就記好了</p>
+    <p class="dim">輸入金額，再點類別就記好了</p>
     <div class="chips">${live().map(c => `<button data-go="spend" data-id="${c.id}"><span class="md ${eff(c) && spent(c) > eff(c) ? "over" : ""}" style="--p:${eff(c) ? Math.min(100, spent(c) / eff(c) * 100) : 0}" aria-hidden="true">${icon(c.name)}</span>${esc(c.name)}<small>${eff(c) ? `${f(spent(c))} / ${f(eff(c))}` : spent(c) ? f(spent(c)) : "無預算"}</small></button>`).join("")}<button data-go="spend" data-id=""><span class="md" style="--p:0" aria-hidden="true">${svg("coin")}</span>其他</button></div>`}
     ${rows.length ? `<h2>${late ? md(a) : "今天"}的紀錄</h2>${rows.map(spendRow).join("")}` : ""}
     ${D.closed ? "" : `<button class="main" data-go="close">${late ? `${md(a)} 記完了` : "今天記完了"}</button>${late ? `<button class="link" data-go="skip">不記得了，跳過這天</button>` : ""}`}
+    ${V || !topStep() ? "" : `<button class="link stop" data-go="undo" data-tx="${topStep()}" style="display:block;margin:8px auto 0">復原上一步：${esc(stepName(D.steps[0]))}</button>`}
     <div class="row2 stop"><button class="sub" data-go="days">預算日</button><button class="sub" data-go="back">補記</button><button class="sub" data-go="hist">歷史花費</button></div>${V ? `<button class="link keep" data-go="hist">看歷史花費</button>` : ""}`;
 }
-const spendRow = s => `<div class="li"><span class="ic" aria-hidden="true">${icon(s.cat || cname(s.cat_id))}</span><span class="n">${esc(s.cat || cname(s.cat_id))}<small>${[s.src === "reserve" ? "備用金付" : s.src === "log" ? "只做紀錄" : "", esc(s.note || "")].filter(Boolean).join("・")}</small></span><b>${f(s.amount)}</b><button class="x" data-go="unspend" data-id="${s.id}" aria-label="刪除 ${esc(s.cat || cname(s.cat_id))} ${s.amount} 元">✕</button></div>`;
+const spendRow = (s, _, __, day) => `<div class="li"><span class="ic" aria-hidden="true">${icon(s.cat || cname(s.cat_id))}</span><span class="n">${esc(s.cat || cname(s.cat_id))}<small>${[day ? md(s.day) : "", s.src === "reserve" ? "備用金付" : s.src === "log" ? "只做紀錄" : "", esc(s.note || "")].filter(Boolean).join("・")}</small></span><b>${f(s.amount)}</b><button class="link" data-go="sedit" data-id="${s.id}" aria-label="修改 ${esc(s.cat || cname(s.cat_id))} ${s.amount} 元">修改</button></div>`;
 
 /* ---------- 本月 ---------- */
 function month() {
@@ -349,10 +351,10 @@ function month() {
   app.innerHTML = `${scene(`${+m.month.slice(5, 7)} 月`, `<button class="sub" data-go="medit">調整</button>`, { rate: all > 0 ? Math.max(0, Math.min(1, D.avail_now / all)) : 0, bad: D.avail_now < 0, core: `<p class="dim">這個月還能用</p><div class="big" data-w="${wide(f(D.avail_now))}">${f(D.avail_now)}</div><p class="dim">含今天還有 ${daysLeft()} 天</p>` })}
     <h2>錢去哪了</h2>${L("月初手上的錢", m.opening)}${D.fund ? L(D.fund > 0 ? "從備用金拿來" : "提早放進備用金", D.fund) : ""}${m.has_allowance ? (m.received_on ? `<div class="li"><span class="n">零用錢<small>已拿到</small></span><b>${f(m.allowance)}</b><button class="link" data-go="medit" aria-label="修改零用錢">修改</button></div>` : `<div class="li"><span class="n">零用錢<small>還沒拿到，先不算</small></span><button class="sub" data-go="got">拿到了</button></div>`) : ""}${inc ? L("其他收入", inc) : ""}${L("固定開銷", -fx)}${L("存款", -m.saved)}${L("每日花費", -day)}${L(res < 0 ? "備用金補回來" : "放進備用金", -res)}${L("還能用", D.avail_now, "sum")}
     <button class="link" data-go="inc">＋ 其他收入</button>
-    ${D.income.map(x => `<div class="li"><span class="n">${esc(x.note || "收入")}<small>${md(x.day)}</small></span><b>${f(x.amount)}</b><button class="x" data-go="incdel" data-id="${x.id}" aria-label="刪除這筆收入">✕</button></div>`).join("")}
+    ${D.income.map(x => `<div class="li"><span class="n">${esc(x.note || "收入")}<small>${md(x.day)}</small></span><b>${f(x.amount)}</b><button class="link" data-go="iedit" data-id="${x.id}" aria-label="修改這筆收入">修改</button></div>`).join("")}
     <h2>固定開銷</h2>${D.month_fixed.map(x => `<div class="li"><label class="n" style="display:flex;gap:12px;align-items:center;min-height:54px"><input type="checkbox" data-paid="${x.id}" ${x.paid ? "checked" : ""}><span>${esc(x.name)}<small>${[x.due_day ? `${x.due_day} 號` : "", x.paid ? "已付" : ""].filter(Boolean).join(" ")}</small></span></label><b>${f(x.amount)}</b>${D.fixed.some(y => y.id === x.fixed_id) ? `<button class="link" data-go="fix" data-id="${x.fixed_id}" aria-label="修改${esc(x.name)}">修改</button>` : ""}</div>`).join("") || `<p class="dim">這個月沒有</p>`}<button class="link" data-go="fix">＋ 新增固定開銷</button>
     <h2>花在哪一類</h2>${by.map(c => `<div style="margin:10px 0"><div class="top"><span>${icon(c.n)} ${esc(c.n)}</span><b>${f(c.t)}</b></div><div class="bar" style="margin:4px 0"><i style="width:${c.t / mx * 100}%"></i></div></div>`).join("") || `<p class="dim">還沒有花費</p>`}
-    <h2>最近花費</h2>${inM.slice(0, 5).map(s => `<div class="li"><span class="ic" aria-hidden="true">${icon(cname(s.cat_id))}</span><span class="n">${esc(cname(s.cat_id))}<small>${md(s.day)}${s.src === "reserve" ? "・備用金付" : ""}${s.note ? "・" + esc(s.note) : ""}</small></span><b>${f(s.amount)}</b></div>`).join("") || `<p class="dim">這個月還沒有花費</p>`}<button class="link keep" data-go="hist">看全部歷史花費</button>`;
+    <h2>最近花費</h2>${inM.slice(0, 5).map(x => spendRow(x, 0, 0, true)).join("") || `<p class="dim">這個月還沒有花費</p>`}<button class="link keep" data-go="hist">看全部歷史花費</button>`;
 }
 
 /* ---------- 歷史花費 ---------- */
@@ -400,11 +402,34 @@ function save() {
     <h2>備用金</h2><p class="dim">每天沒花完的放這裡，超支時先從這裡扣</p><div class="big sm s" style="text-align:center">${f(resNow())}</div>${resNow() !== D.reserve ? `<p class="dim" style="text-align:center">已先扣掉${dayWord()}超支的 ${f(D.reserve - resNow())} 元</p>` : ""}
     <div class="row2"><button class="sub" data-go="move" data-k="r2s">轉到存款</button><button class="sub" data-go="move" data-k="addr">放一筆進來</button></div>
     ${D.month ? `<div class="row2"><button class="sub" data-go="move" data-k="r2m">拿來當本月預算</button><button class="sub" data-go="move" data-k="m2r">本月的錢放進來</button></div>` : ""}
-    <h2>最近進出</h2>${D.ledger.map(x => `<div class="li"><span class="n">${x.pot === "saving" ? "存款" : "備用金"}<small>${md(x.day)}・${esc(x.note || (x.kind === "spend" ? "付大筆支出" : ""))}</small></span><b class="${x.amount < 0 ? "r" : "s"}">${x.amount < 0 ? "−" : "+"}${f(Math.abs(x.amount))}</b></div>`).join("") || `<p class="dim">還沒有紀錄</p>`}`;
+    <h2>最近進出</h2>${D.ledger.map(x => `<div class="li"><span class="n">${x.pot === "saving" ? "存款" : "備用金"}<small>${md(x.day)}・${esc(x.note || (x.kind === "spend" ? "付大筆支出" : ""))}</small></span><b class="${x.amount < 0 ? "r" : "s"}">${x.amount < 0 ? "−" : "+"}${f(Math.abs(x.amount))}</b>${!V && ["add", "init", "move"].includes(x.kind) || !V && x.kind === "fund" && x.day >= D.today.slice(0, 8) + "01" ? `<button class="link" data-go="ledit" data-id="${x.id}" aria-label="修改這筆">修改</button>` : ""}</div>`).join("") || `<p class="dim">還沒有紀錄</p>`}`;
+}
+/* 把一步操作說成人話 */
+const when = t => new Date(t).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+function stepName(x) {
+  const of = t => x.rows.find(y => y.t === "treasury_" + t), v = t => { const y = of(t); return y ? y.new || y.old : null; };
+  const sp = y => y ? `${cname(y.cat_id)} ${f(y.amount)} 元` : "", s = v("spend"), i = v("income"), c = v("cats"), x1 = v("fixed"), d = v("days"), l = x.rows.filter(y => y.t === "treasury_ledger").map(y => y.new || y.old)[0], amt = l ? `${f(Math.abs(l.amount))} 元` : "";
+  const made = t => !of(t)?.old, gone = t => of(t)?.new?.archived && !of(t)?.old?.archived;
+  switch (x.fn) {
+    case "spend_add": return `記了 ${sp(s)}`; case "spend_back": return `${md(s.day)} 補記 ${sp(s)}`; case "spend_del": return `刪除 ${sp(s)}`;
+    case "spend_edit": { const a = x.rows.filter(y => y.t === "treasury_spend"); return `花費 ${sp(a.find(y => y.old)?.old)} 改成 ${sp(a.findLast(y => y.new)?.new)}`; }
+    case "close": return d.skipped ? `跳過 ${md(d.day)}` : `${md(d.day)} 記完了`; case "reopen": return `取消 ${md(d.day)} 的記完了`;
+    case "month_save": return made("months") && of("months") ? "開帳" : "調整本月的錢";
+    case "income_add": return `加入收入 ${f(i.amount)} 元`; case "income_edit": return `修改收入為 ${f(i.amount)} 元`; case "income_del": return `刪除收入 ${f(i.amount)} 元`;
+    case "move": return `${{ "轉到存款": "備用金轉到存款", "從備用金轉入": "備用金轉到存款", "拿出來放備用金": "從存款拿出來", "從存款拿出": "從存款拿出來" }[l.note] || (l.pot === "saving" ? "存一筆" : "放一筆進備用金")} ${amt}`;
+    case "fund": return `${l.amount < 0 ? "備用金拿來當本月預算" : "本月的錢放進備用金"} ${amt}`; case "ledger_edit": return of("ledger").new ? `修改存取紀錄為 ${amt}` : `刪除存取紀錄 ${amt}`;
+    case "cat_save": return `${made("cats") ? "新增" : gone("cats") ? "移除" : "修改"}類別「${c.name}」`; case "fixed_save": return x1 ? `${made("fixed") ? "新增" : gone("fixed") ? "移除" : "修改"}固定開銷「${x1.name}」` : "修改固定開銷";
+    case "fixed_paid": { const y = x.rows.find(z => z.t === "treasury_month_fixed" && z.old && z.new && z.old.paid !== z.new.paid); return y ? `${y.new.name}${y.new.paid ? "標記已付" : "取消已付"}` : "固定開銷付款狀態"; }
+    case "cat_dows": case "cat_day": case "cat_days_clear": return "改了哪幾天有預算";
+  }
+  return "其他變更";
 }
 function settings() {
   app.innerHTML = `${scene("設定", "", {})}${V ? "" : `<h2>金庫主題</h2><div class="ths">${Object.entries(TH).map(([k, t]) => `<button data-go="theme" data-k="${k}" aria-pressed="${k === theme}"><span data-th="${k}">${wall(k)}${medal(1, t.gem, k, k)}</span>${t.n}</button>`).join("")}</div>`}<h2>每日預算</h2>${catList()}<p style="margin-top:10px">都有預算的日子，一天合計 <b class="g">${f(daily())}</b> 元</p><button class="link" data-go="days">設定哪幾天有預算</button>${V ? "" : presets()}<button class="link" data-go="cat">＋ 自訂類別</button>
     <h2>固定開銷</h2>${fixList()}<button class="link" data-go="fix">＋ 新增固定開銷</button><p class="dim">點項目就能修改或移除，這個月的金額會一起更正。</p>
+    ${V ? "" : `<h2>復原</h2><p class="dim">按錯或記錯時，從最近一步開始往回復原。最多保留 50 步。</p>
+    <div class="row2"><button class="sub" data-go="undo" data-tx="${topStep() || ""}" ${topStep() ? "" : "disabled"}>復原上一步</button><button class="sub" data-go="redo" data-tx="${D.redo?.tx || ""}" ${D.redo ? "" : "disabled"}>重做</button></div>
+    ${D.steps.map((x, i) => `<div class="li"><span class="n">${esc(stepName(x))}<small>${when(x.at)}${i ? "" : "，最近一步"}</small></span></div>`).join("") || `<p class="dim" style="margin-top:10px">還沒有可以復原的動作</p>`}`}
     <h2>其他</h2><p class="dim">每天凌晨 2 點換日。</p><a class="link keep" href="index.html" style="display:inline-block;padding:10px 4px">回序光計畫</a>`;
 }
 function friends() {
@@ -436,7 +461,8 @@ const sheet = (h, ok, act, extra = "") => { dlg.innerHTML = `${h}<button class="
 let job = null;
 const ask = (title, body, ok, fn) => { job = fn; sheet(`<h2>${title}</h2><p style="margin-top:10px;text-align:center">${body}</p>`, ok, "askok"); };
 const dayWord = () => D.active === D.today ? "今天" : md(D.active);
-const done = async m => { if (dlg.open) dlg.close(); await load(); render(); if (m) toast(m); };
+const topStep = () => D?.steps?.[0]?.tx;
+const done = async m => { if (dlg.open) dlg.close(); const o = topStep(); await load(); fresh = !V && topStep() !== o ? topStep() : null; render(); if (m) toast(m); };
 let cur = null;
 const MV = { r2m: ["拿來當本月預算", "從備用金拿錢，加進這個月還能用的錢。"], m2r: ["本月的錢放進備用金", "從這個月還能用的錢拿一部分進備用金。拿太多的話，後面的每日預算會變少。"], adds: ["存一筆到存款", "另外放錢進存款，不從這個月的預算扣。"], s2r: ["從存款拿出來", "會放進備用金，要花的時候勾「用備用金付」。"], r2s: ["備用金轉到存款", "轉過去之後，超支就不會動到它。"], addr: ["放一筆進備用金", "另外放錢進來，不從這個月的預算扣。"] };
 const fr = d => FL.find(x => x.id === d.id);
@@ -447,7 +473,7 @@ const GO = {
   wks: d => { const c = live().find(x => x.id === dc), n = +d.n; c.dows = n; D.cat_days = D.cat_days.filter(x => x.cat_id !== c.id || x.on !== weekly(c, x.day)); redraw(`[data-go="wks"][data-n="${n}"]`); queue(() => rpc("cat_dows", { p_id: c.id, p_dows: n })); },
   wkt: d => { const c = live().find(x => x.id === dc); GO.wks({ n: c.dows ^ 1 << +d.i }); $(`[data-go="wkt"][data-i="${d.i}"]`).focus({ preventScroll: true }); },
   dayt: d => { const c = live().find(x => x.id === dc), on = !onDay(c, d.d); D.cat_days = D.cat_days.filter(x => x.cat_id !== c.id || x.day !== d.d); if (on !== weekly(c, d.d)) D.cat_days.push({ cat_id: c.id, day: d.d, on }); redraw(`[data-d="${d.d}"]`); queue(() => rpc("cat_day", { p_id: c.id, p_day: d.d, p_on: on })); },
-  dclr: () => ask("改回每週固定？", "這個類別今天以後單獨調整過的日子，會全部照每週固定。", "確認", async () => { await rpc("cat_days_clear", { p_id: dc }); await done("已改回每週固定"); }),
+  dclr: async () => { await rpc("cat_days_clear", { p_id: dc }); await done("已改回每週固定"); },
   hist: async () => { const t = tab; tab = "hist"; hm = null; hc = "all"; try { await load(); } catch (e) { tab = t; throw e; } render(); scrollTo(0, 0); },
   back: () => { const y = shift(D.today, -1), d = tab === "hist" && H.month !== D.today.slice(0, 7) + "-01" ? H.month : y;
     sheet(`<h2>補記花費</h2><label class="f">哪一天<input id="bd" type="date" max="${D.today}" min="${shift(D.today, -1095)}" value="${d}"></label>${inp("ba", "金額", "")}<label class="f">類別<select id="bc">${live().map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}<option value="">其他</option></select></label><label class="f">備註（可不填）<input id="bn" maxlength="60"></label><p class="dim" style="margin-top:12px">那天已經記完的話，會從備用金補扣，不夠的從這個月剩下的錢扣。開始用金庫以前的日子只做紀錄，不影響現在的錢。</p>`, "補記", "backok"); $("#ba").focus(); },
@@ -457,7 +483,7 @@ const GO = {
   theme: d => { theme = d.k; try { localStorage.setItem("treasury_theme", theme); } catch (_) {} applyTheme(); const y = scrollY; render(); scrollTo(0, y); },
   share: d => { cur = fr(d); sheet(`<h2>跟${esc(cur.name)}互看？</h2><p style="margin-top:10px">${esc(cur.name)}會看到你金庫的全部內容：零用錢、每筆花費和備註、其他收入、固定開銷、每日預算、存款和備用金。</p><p class="dim" style="margin-top:8px">${cur.theirs ? "對方已經開啟，你按下去就會開始互看。" : "要等對方也開啟才會開始互看。"}只能看，不能改。隨時可以關掉。</p>`, "開啟互看", "shareok"); },
   shareok: async () => { const w = cur.theirs; await rpc("share_set", { p_friend: cur.id, p_on: true }); await done(w ? "開始互看了" : "已開啟，等對方也開啟"); },
-  unshare: d => ask("停止互看？", `關掉之後，你和${esc(fr(d).name)}就看不到彼此的金庫。`, "確認", async () => { await rpc("share_set", { p_friend: d.id, p_on: false }); await done("已關閉，對方看不到了"); }),
+  unshare: async d => { await rpc("share_set", { p_friend: d.id, p_on: false }); await done("已關閉，對方看不到了"); },
   peer: async d => { const x = fr(d); V = { id: x.id, name: x.name }; try { await load(); } catch (e) { V = null; throw e; } tab = "today"; render(); scrollTo(0, 0); },
   home: async () => { V = null; tab = "friends"; await load(); render(); scrollTo(0, 0); },
   shut: () => dlg.close(), tab: d => { tab = d.k; render(); scrollTo(0, 0); }, step: d => { step = +d.n; render(); scrollTo(0, 0); },
@@ -476,15 +502,26 @@ const GO = {
     if (r && n > now) throw new Error(`備用金只剩 ${f(now)} 元`);
     const a = Math.max(0, Math.min(n, left)), b = n - a, c = Math.min(b, D.closed ? D.reserve - Math.max(0, left) : now);
     const how = r ? `直接從備用金扣，剩 ${f(now - n)} 元` : !b ? `從${dayWord()}的預算扣，剩 ${f(left - n)} 元` : [a ? `${dayWord()}的預算扣 ${f(a)} 元` : `${dayWord()}的預算已經用完`, c > 0 ? `備用金扣 ${f(c)} 元` : "", b - Math.max(0, c) > 0 ? `這個月剩下的錢扣 ${f(b - Math.max(0, c))} 元` : ""].filter(Boolean).join("，");
-    ask(`${esc(d.id ? cname(+d.id) : "其他")} ${f(n)} 元`, `${note.trim() ? esc(note.trim()) + "<br>" : ""}${how}。`, "確認記下", async () => {
+    return (async () => {
       if (D.closed && !r) await rpc("spend_back", { p_day: day, p_cat: d.id ? +d.id : null, p_amount: n, p_note: note }); else await rpc("spend_add", { p_day: day, p_cat: d.id ? +d.id : null, p_amount: n, p_note: note, p_src: r ? "reserve" : "day" });
-      useRes = false; await done(`記下 ${f(n)} 元`); coins($(".med"), document.querySelector(`[data-go="spend"][data-id="${d.id}"]`)); }); },
+      useRes = false; $("#amt").value = ""; $("#nt").value = ""; await done(`記下 ${f(n)} 元${b || r ? "，" + how : ""}`); coins($(".med"), document.querySelector(`[data-go="spend"][data-id="${d.id}"]`)); })(); },
+  undo: async d => { const x = D.steps.find(y => String(y.tx) === d.tx), n = x ? stepName(x) : ""; await rpc("undo", { p_tx: +d.tx }); await done(); fresh = null; toast(`已復原：${n}`, D.redo ? { go: "redo", tx: D.redo.tx, label: "重做" } : null); },
+  redo: async d => { const n = D.redo ? stepName(D.redo) : ""; await rpc("undo", { p_tx: +d.tx, p_redo: true }); await done(); toast(`已重做：${n}`); },
+  sedit: d => { const x = cur = [...(H?.rows || []), ...D.spends].find(y => y.id === +d.id), cs = D.cats.filter(c => !c.archived || c.id === x.cat_id);
+    sheet(`<h2>修改花費</h2><label class="f">哪一天<input id="bd" type="date" max="${D.today}" min="${shift(D.today, -1095)}" value="${x.day}"></label>${inp("ba", "金額", x.amount)}<label class="f">類別<select id="bc">${cs.map(c => `<option value="${c.id}" ${c.id === x.cat_id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="" ${x.cat_id ? "" : "selected"}>其他</option></select></label><label class="f">備註（可不填）<input id="bn" maxlength="60" value="${esc(x.note || "")}"></label><label class="ck"><input type="checkbox" id="br" ${x.src === "reserve" ? "checked" : ""}>直接扣備用金，不算當天預算</label>`, "儲存", "seditok", `<button class="link r" data-go="unspend" data-id="${x.id}" style="width:100%">刪除這筆</button>`); },
+  seditok: async () => { const n = num("#ba"), d = $("#bd").value; if (!d) throw new Error("請選日期"); if (!n) throw new Error("請輸入金額，要刪掉請按「刪除這筆」"); if (d > D.today) throw new Error("只能選今天或以前的日期");
+    await rpc("spend_edit", { p_id: cur.id, p_day: d, p_cat: $("#bc").value ? +$("#bc").value : null, p_amount: n, p_note: $("#bn").value, p_reserve: $("#br").checked }); if (tab === "hist") { hm = d.slice(0, 7) + "-01"; hc = "all"; } await done("已修改，錢重新算好了"); },
+  iedit: d => { const x = cur = D.income.find(y => y.id === +d.id); sheet(`<h2>修改收入</h2>${inp("ia", "金額", x.amount)}<label class="f">從哪來<input id="in" maxlength="60" value="${esc(x.note || "")}"></label>`, "儲存", "ieditok", `<button class="link r" data-go="incdel" data-id="${x.id}" style="width:100%">刪除這筆</button>`); },
+  ieditok: async () => { if (!num("#ia")) throw new Error("請輸入金額"); await rpc("income_edit", { p_id: cur.id, p_amount: num("#ia"), p_note: $("#in").value }); await done("已修改"); },
+  ledit: d => { const x = cur = D.ledger.find(y => y.id === +d.id); sheet(`<h2>修改存取紀錄</h2><p class="dim">${md(x.day)} ${esc(x.note || "")}</p>${inp("va", "金額", Math.abs(x.amount))}`, "儲存", "leditok", `<button class="link r" data-go="ledel" style="width:100%">刪除這筆</button>`); },
+  leditok: async () => { if (!num("#va")) throw new Error("請輸入金額，要刪掉請按「刪除這筆」"); await rpc("ledger_edit", { p_id: cur.id, p_amount: num("#va") }); await done("已修改"); },
+  ledel: () => { const x = cur; ask("刪除這筆存取紀錄？", `${md(x.day)} ${esc(x.note || "")} ${f(Math.abs(x.amount))} 元`, "刪除", async () => { await rpc("ledger_edit", { p_id: x.id, p_amount: 0 }); await done("已刪除"); }); },
   unspend: d => { const x = [...(H?.rows || []), ...D.spends].find(y => y.id === +d.id); ask("刪除這筆花費？", `${md(x.day)} ${esc(x.cat || cname(x.cat_id))} ${f(x.amount)} 元${x.note ? `，${esc(x.note)}` : ""}`, "刪除", async () => { const o = D.reserve; await rpc("spend_del", { p_id: x.id }); await done(); toast(D.reserve > o ? `已刪除，${f(D.reserve - o)} 元回到備用金` : "已刪除"); }); },
   close: () => { const left = D.budget - D.spent, c = Math.min(-left, D.reserve);
     ask(`${dayWord()}記完了？`, `預算 ${f(D.budget)} 元，花了 ${f(D.spent)} 元。<br>${left > 0 ? `沒花完的 ${f(left)} 元會進備用金。` : left < 0 ? `超出的 ${f(-left)} 元，${c > 0 ? `從備用金扣 ${f(c)} 元` : ""}${c > 0 && c < -left ? "，" : ""}${c < -left ? `從這個月剩下的錢扣 ${f(-left - c)} 元` : ""}。` : "剛好花完。"}`, "確認記完", async () => {
       const r = await rpc("close", { p_day: D.active }), from = $("[data-roll]")?.getBoundingClientRect(); await done(r.to_reserve ? `${f(r.to_reserve)} 元進備用金` : "記完了"); if (r.to_reserve && from) coins({ getBoundingClientRect: () => from }, $('nav [data-k="save"]'), 12); scrollTo(0, 0); }); },
   skip: () => ask(`跳過 ${md(D.active)}？`, "那天沒花完的錢不會進備用金，之後想到還能補記。", "確認跳過", async () => { await rpc("close", { p_day: D.active, p_skip: true }); await done("已跳過"); scrollTo(0, 0); }),
-  reopen: () => ask(`取消${dayWord()}的「記完了」？`, "進備用金的錢會退回來，可以繼續記帳。", "確認取消", async () => { await rpc("reopen", { p_day: D.active }); await done("重新打開了"); }),
+  reopen: async () => { await rpc("reopen", { p_day: D.active }); await done("重新打開了"); },
   inc: () => { sheet(`<h2>其他收入</h2>${inp("ia", "金額")}<label class="f">從哪來<input id="in" maxlength="60" placeholder="打工、紅包"></label>`, "加入", "incok"); $("#ia").focus(); },
   incok: async () => { if (!num("#ia")) throw new Error("請輸入金額"); await rpc("income_add", { p_amount: num("#ia"), p_note: $("#in").value }); await done("已加入"); },
   incdel: d => { const x = D.income.find(y => y.id === +d.id); ask("刪除這筆收入？", `${esc(x.note || "收入")} ${f(x.amount)} 元`, "刪除", async () => { await rpc("income_del", { p_id: x.id }); await done("已刪除"); }); },
@@ -494,9 +531,9 @@ const GO = {
   login: async () => { const { error } = await db.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value }); if (error) throw new Error("登入失敗，請檢查 Email 和密碼"); await load(); render(); listen(); }
 };
 let busy = false;
-document.addEventListener("click", async e => { const b = e.target.closest("[data-go]"); if (!b || busy || (V && !["tab", "home", "shut", "hist"].includes(b.dataset.go))) return; busy = true; try { await GO[b.dataset.go](b.dataset, b); } catch (x) { toast(x.message); if (dlg.open) { let w = $("#derr"); if (!w) { w = document.createElement("p"); w.id = "derr"; w.className = "r"; w.setAttribute("role", "alert"); dlg.querySelector(".main").before(w); } w.textContent = x.message; } } finally { busy = false; } });
+document.addEventListener("click", async e => { const b = e.target.closest("[data-go]"); if (!b || busy || (V && !["tab", "home", "shut", "hist"].includes(b.dataset.go))) return; busy = true; fresh = null; try { await GO[b.dataset.go](b.dataset, b); } catch (x) { toast(x.message); if (dlg.open) { let w = $("#derr"); if (!w) { w = document.createElement("p"); w.id = "derr"; w.className = "r"; w.setAttribute("role", "alert"); dlg.querySelector(".main").before(w); } w.textContent = x.message; } } finally { busy = false; } });
 document.addEventListener("input", e => { if (/^m[oharsf]$/.test(e.target.id)) forecast(); if (e.target.id === "ur") useRes = e.target.checked; });
-document.addEventListener("change", async e => { if (e.target.id === "dc") { dc = +e.target.value; return redraw("#dc"); } if (e.target.id === "hc") { hc = e.target.value; return render(); } if (e.target.id === "hm") { const o = hm; hm = e.target.value; hc = "all"; try { await load(); render(); } catch (x) { hm = o; toast(x.message); render(); } return; } const i = e.target.dataset.paid; if (!i || V) return; try { await rpc("fixed_paid", { p_id: +i, p_paid: e.target.checked }); await done(); } catch (x) { e.target.checked = !e.target.checked; toast(x.message); } });
+document.addEventListener("change", async e => { if (e.target.id === "dc") { dc = +e.target.value; return redraw("#dc"); } if (e.target.id === "hc") { hc = e.target.value; return render(); } if (e.target.id === "hm") { const o = hm; hm = e.target.value; hc = "all"; try { await load(); render(); } catch (x) { hm = o; toast(x.message); render(); } return; } const i = e.target.dataset.paid; if (!i || V) return; try { const on = e.target.checked; await rpc("fixed_paid", { p_id: +i, p_paid: on }); await done(on ? "標記已付" : "取消已付"); } catch (x) { e.target.checked = !e.target.checked; toast(x.message); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && ["em", "pw"].includes(e.target.id)) GO.login().catch(x => toast(x.message)); });
 /* 即時更新：自己或互看的好友有變動就重讀；正在輸入時先不打斷，等輸入完再更新 */
 let st, late = false;
